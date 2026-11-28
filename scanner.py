@@ -86,6 +86,7 @@ from tools.redaction import (
     redact as _redact,
 )
 from tools.opportunity_policy import qualifies as _qualifies_impl
+from tools.feed_pages import _extract_balanced_json_object as _extract_balanced_json_object
 from tools.feed_checkpoint import (
     parse_feed_timestamp as _parse_feed_timestamp_impl,
     scan_checkpoint_requires_cold_start as _scan_checkpoint_requires_cold_start_impl,
@@ -315,40 +316,6 @@ def stable_listing_id(owner_url, receive_items, give_items, listing_url="", list
         owner_url, receive_items, give_items, listing_url, listing_key_hint,
         normalize_name=normalize_name,
     )
-
-
-def _extract_balanced_json_object(text, marker):
-    position = text.find(marker)
-    if position < 0:
-        return None
-    start = text.find("{", position + len(marker))
-    if start < 0:
-        return None
-    depth = 0
-    quoted = False
-    escaped = False
-    for index in range(start, len(text)):
-        char = text[index]
-        if quoted:
-            if escaped:
-                escaped = False
-            elif char == "\\":
-                escaped = True
-            elif char == '"':
-                quoted = False
-        else:
-            if char == '"':
-                quoted = True
-            elif char == "{":
-                depth += 1
-            elif char == "}":
-                depth -= 1
-                if depth == 0:
-                    try:
-                        return json.loads(text[start:index + 1])
-                    except (ValueError, TypeError):
-                        return None
-    return None
 
 
 def parse_structured_initial_page(html):
