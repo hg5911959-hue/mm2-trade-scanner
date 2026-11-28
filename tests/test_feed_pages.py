@@ -1,11 +1,12 @@
 import json
-import unittest
+
+from test_support import IsolatedDataTestCase
 
 import scanner
 from tools.feed_pages import _extract_balanced_json_object
 
 
-class BalancedJsonObjectTests(unittest.TestCase):
+class BalancedJsonObjectTests(IsolatedDataTestCase):
     def test_extracts_nested_object_and_ignores_braces_in_strings(self):
         payload = json.dumps({
             "initialPage": {"items": [{"name": 'brace } and quote " ok'}]}
@@ -29,4 +30,6 @@ class BalancedJsonObjectTests(unittest.TestCase):
 
 
 if __name__ == "__main__":
+    import unittest
+
     unittest.main()
