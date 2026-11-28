@@ -86,7 +86,7 @@ from tools.redaction import (
     redact as _redact,
 )
 from tools.opportunity_policy import qualifies as _qualifies_impl
-from tools.feed_pages import _extract_balanced_json_object as _extract_balanced_json_object
+from tools.feed_pages import _extract_balanced_json_object
 from tools.feed_checkpoint import (
     parse_feed_timestamp as _parse_feed_timestamp_impl,
     scan_checkpoint_requires_cold_start as _scan_checkpoint_requires_cold_start_impl,
