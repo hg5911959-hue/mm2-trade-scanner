@@ -6,8 +6,8 @@ from tools.feed_pages import _extract_balanced_json_object
 
 class BalancedJsonObjectTests(unittest.TestCase):
     def test_extracts_nested_object_and_ignores_braces_in_strings(self):
-        payload = '{"initialPage":{"items":[{"name":"brace } and quote \\""}]}} trailing'
-        expected = {"items": [{"name": 'brace } and quote "'}]}
+        payload = r'{"initialPage":{"items":[{"name":"brace } and quote \\" ok"}]}} trailing'
+        expected = {"items": [{"name": 'brace } and quote " ok'}]}
         self.assertEqual(
             _extract_balanced_json_object(payload, '"initialPage":'),
             expected,
