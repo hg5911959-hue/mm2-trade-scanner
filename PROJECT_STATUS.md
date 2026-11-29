@@ -141,7 +141,7 @@ Runs **#932 and #933** also completed successfully. Persisted metrics through **
 - `scan_once`: **432 lines** on current `main`; keep its non-idempotent Telegram delivery coordinator intact unless a proposed extraction preserves every caller patch point and has dedicated regression tests.
 - Feed reporting, listing persistence, and scan-state mutations now live in focused helpers.
 - CI runs the full isolated test suite twice, checks that tests do not mutate `data/`, runs repository-wide Ruff checks, stricter Ruff checks on typed utility modules, mypy on those modules, and the ROBASE pricing tests.
-- PR #299 MM2 Scanner Tests and ROBASE Pricing Tests both passed on head `bb5e8de5242a8c82815c08cc80eff20d0e156580` (835 scanner tests). PR #298 documentation-only head `24d403bbf6109b24e2c0534f402f8afced2e18d9` passed its full isolated suite twice, data-immutability check, dashboard JavaScript validation, repository Ruff checks, typed-module Ruff checks, and mypy (run `46208759484`, completed successfully at 00:57 UTC). No manual workflow dispatch was used.
+- PR #299 MM2 Scanner Tests and ROBASE Pricing Tests both passed on head `bb5e8de5242a8c82815c08cc80eff20d0e156580` (835 scanner tests). PR #298 head `24d403bbf6109b24e2c0534f402f8afced2e18d9` passed its full isolated suite twice (831 tests per run), data-immutability check, dashboard JavaScript validation, repository Ruff checks, typed-module Ruff checks, and mypy (run `46208759484`, completed successfully at 00:57 UTC). A subsequent documentation correction is on head `a411502aef5e74f74d979b24119e574d383745ef`; its identical CI rerun is in progress. No manual workflow dispatch was used.
 
 ## Remaining work — continue in this order
 
