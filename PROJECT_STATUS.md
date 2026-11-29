@@ -1,6 +1,6 @@
 # MM2 Trade Scanner — Current Project Status
 
-**Last verified:** 2026-11-29 01:29 UTC (PR #298 CI run #2631, production run #938, and a 340-post read-only cursor audit verified)  
+**Last verified:** 2026-11-29 01:31 UTC (PR #298 CI run #2631, production run #938, 340-post cursor audit, and quarantine source recheck verified)  
 **Production branch:** `main`  
 **Current main commit:** `26801450c4d024ba17621620c22d98ffaf36c040`
 
@@ -51,7 +51,7 @@ This file is the current hand-off checkpoint. It records verified production beh
 
 - Unmatched-name registry: **538** entries after 60 expired diagnostic entries were pruned.
 - Pending rechecks: **0**.
-- Telegram uncertain-delivery quarantine: **3** unresolved IDs. Two have a stored BloxSwaps listing and owner URL; one has only its source ad ID. One record was recovered at **2026-11-28 23:48:36 UTC** with its listing and owner URL. All three remain quarantined pending manual verification; do not replay automatically.
+- Telegram uncertain-delivery quarantine: **3** unresolved IDs. A read-only recheck at **2026-11-29 01:30 UTC** found that all three BloxSwaps source-post endpoints now return authoritative HTTP 404. This confirms the source listings are no longer available but does **not** prove whether Telegram delivered the messages. Keep all three records quarantined for audit; never auto-resend or delete them.
 - Latest persisted metrics are split by UTC date: **2026-11-28** — **2,105** scans, **334** alerts, **0** scan failures; **2026-11-29** through run #938 (**01:23:47 UTC**) — **134** scans, **19** alerts, **0** scan failures. State branch checkpoint commit: `0fa3c30daf9ef154ffa6221de6746afbf77dcd6c`.
 
 ## Earlier completed live scans
@@ -140,7 +140,7 @@ Runs **#932 and #933** also completed successfully. Run #936 is the latest verif
 - **161 pages / 3,220 API posts** were processed (page depth increased from 8 to 12). Candidate accounting balanced exactly: **904** cards = **32 Ajouts + 398 Offres + 77 single-sided posts + 397** remaining after wildcard filtering; direct owner-profile parsing succeeded for **397/397**.
 - **6** trade alerts were accepted by Telegram. Request confirmations took **463.5–502.6 ms**; feed-refresh-to-alert latency ranged **6.19–179.09 seconds** (median **27.40 seconds**; the maximum remains a latency outlier to monitor).
 - **72** watched listings were removed only after authoritative direct HTTP 404 checks; pending rechecks remained **0** and all **3** uncertain deliveries remained quarantined.
-- The run produced and persisted state/diagnostic artifacts; the state-persistence job and ten-minute chain-continuation job both succeeded. No scan failures; production RBLXValue requests remained **0**.
+- The run produced and persisted state/diagnostic artifacts; the state-persistence job and ten-minute chain-continuation job both succeeded. The complete run finished successfully at **01:25:37 UTC**, and automatic run **#939** started at **01:25:34 UTC** on unchanged production `main`. No scan failures; production RBLXValue requests remained **0**.
 
 **Run #937** (`46209523160`) completed its scan, state persistence, and ten-minute chain continuation successfully on unchanged production `main` commit `26801450c4d024ba17621620c22d98ffaf36c040`:
 
@@ -166,12 +166,12 @@ At **01:22:39 UTC**, a read-only cursor walk captured **340 BloxSwaps posts** (1
 - `scan_once`: **433 lines** on current `main`; keep its non-idempotent Telegram delivery coordinator intact unless a proposed extraction preserves every caller patch point and has dedicated regression tests.
 - Feed reporting, listing persistence, and scan-state mutations now live in focused helpers.
 - CI runs the full isolated test suite twice, checks that tests do not mutate `data/`, runs repository-wide Ruff checks, stricter Ruff checks on typed utility modules, mypy on those modules, and the ROBASE pricing tests.
-- PR #299 MM2 Scanner Tests and ROBASE Pricing Tests passed on head `bb5e8de5242a8c82815c08cc80eff20d0e156580` (835 scanner tests). PR #298 current documentation-only head `80e45043d7bd0a7434fa2a89e98fad767dca7bab` passed run #2631 (ID `46211144148`): full isolated suite twice, data-immutability, dashboard JavaScript, repository-wide Ruff, stricter typed-module Ruff, and mypy. No manual production workflow dispatch was used.
+- PR #299 MM2 Scanner Tests and ROBASE Pricing Tests passed on head `bb5e8de5242a8c82815c08cc80eff20d0e156580` (835 scanner tests). PR #298 head `80e45043d7bd0a7434fa2a89e98fad767dca7bab` passed run #2631 (ID `46211144148`): full isolated suite twice, data-immutability, dashboard JavaScript, repository-wide Ruff, stricter typed-module Ruff, and mypy. Current documentation-only head `30d174f7e6eccf9d99633a2f4ef7b916d15c0e14` is undergoing run #2632 (ID `46211387498`). No manual production workflow dispatch was used.
 
 ## Remaining work — continue in this order
 
-1. The adaptive chain is confirmed operational through run #937. Run #938 scan and persistence succeeded; its continuation job was still waiting at the last verification. Continue monitoring scheduled runs; do not manually dispatch production scans.
-2. Manually resolve the **3** quarantined Telegram deliveries from their source records. Read-only verification mapped the quarantine hashes to source posts: `cmwyy8scj08oynj01ftuljcdn` and `cmwuw7ijs02zkm601w99t5ob1` currently return HTTP 404; `cmx0zh39c0qdwm401n7kw92aj` still exists (listing URL/owner context is retained in `data/telegram_uncertain_context.json`). These source checks do **not** prove Telegram delivery; keep all three quarantined and do not auto-resend or delete.
+1. The adaptive chain is confirmed operational through run #938: scan, persistence, and continuation all succeeded, and run #939 started automatically. Run #939 was in progress at the last verification. Continue monitoring scheduled runs; do not manually dispatch production scans.
+2. The **3** quarantined Telegram deliveries remain unresolved at the transport layer. A fresh read-only check now returns HTTP 404 for all three source post IDs: `cmwyy8scj08oynj01ftuljcdn`, `cmx0zh39c0qdwm401n7kw92aj`, and `cmwuw7ijs02zkm601w99t5ob1`. This means there is no active listing to replay, but it does not prove whether Telegram delivered the original requests. Only Telegram-side message history can settle that; keep the records quarantined and never auto-resend or delete.
 3. Maintain the Chroma.gg **7-day** price and completed-sales basis, the 3-sale minimum, and all blocked-item reasons. Do not fall back to 30-day, StarPets, or All marketplaces.
 4. Continue the independent feed-coverage benchmark across multiple cursor pages and successive runs. The bounded first-page audit described above resolved the one ordinary post absent at #937: run #938 discovered and persisted it. This is useful evidence, but not yet a full source-to-scanner coverage proof; diagnostics artifacts still do not contain a complete per-post source-ID ledger.
 5. Continue refactoring only when test monkeypatch compatibility and exact behavior can be preserved. Existing tests patch `scanner.parse_structured_initial_page`; keep that function in `scanner.py` rather than moving it into `tools/feed_pages.py` as part of a superficial line-count reduction.
