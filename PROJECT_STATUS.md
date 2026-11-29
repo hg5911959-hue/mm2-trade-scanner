@@ -1,6 +1,6 @@
 # MM2 Trade Scanner — Current Project Status
 
-**Last verified:** 2026-11-29 00:15 UTC (persisted runtime-state checkpoint: 00:13 UTC)  
+**Last verified:** 2026-11-29 00:55 UTC (persisted runtime-state checkpoint: 00:53 UTC)  
 **Production branch:** `main`  
 **Current main commit:** `26801450c4d024ba17621620c22d98ffaf36c040`
 
@@ -53,7 +53,7 @@ This file is the current hand-off checkpoint. It records verified production beh
 - Unmatched-name registry: **538** entries after 60 expired diagnostic entries were pruned.
 - Pending rechecks: **0**.
 - Telegram uncertain-delivery quarantine: **3** unresolved IDs. Two have a stored BloxSwaps listing and owner URL; one has only its source ad ID. One record was recovered at **2026-11-28 23:48:36 UTC** with its listing and owner URL. All three remain quarantined pending manual verification; do not replay automatically.
-- Latest persisted metrics are split by UTC date: **2026-11-28** — **2,105** scans, **334** alerts, **0** scan failures; **2026-11-29** through **00:13:11 UTC** — **22** scans, **2** alerts, **0** scan failures. The last-success checkpoint is **2026-11-29 00:13:11 UTC**.
+- Latest persisted metrics are split by UTC date: **2026-11-28** — **2,105** scans, **334** alerts, **0** scan failures; **2026-11-29** through **00:53:40 UTC** — **86** scans, **9** alerts, **0** scan failures. The last-success checkpoint is **2026-11-29 00:53:40 UTC**.
 
 ## Latest completed live scans
 
@@ -84,7 +84,7 @@ Both runs had zero scan-cycle failures and zero pending rechecks.
 - The scan-results summary was also accepted. No send errors, no new uncertain deliveries, and no pagination warnings.
 - Persisted state after the run: **1,696** scans, **238** alerts sent, **0** scan failures, **0** pending rechecks, **538** unmatched-name entries, and the same **2** historical quarantine IDs.
 
-This validates the first adaptive live run. Repeatability has since been confirmed by successful scan and persistence jobs in runs #927–#930. The latest run #930 completed 16/16 cycles and persisted state successfully; its chain-continuation job was waiting for the next ten-minute dispatch when this checkpoint was verified.
+This validates the first adaptive live run. Repeatability has since been confirmed by successful scan and persistence jobs in runs #927–#930. Runs #930–#935 have continued to complete 16/16 scan cycles with pagination boundaries confirmed. Runs #932–#934 completed their persistence and continuation jobs; run #935's continuation wait remained in progress at the latest audit.
 
 ## Latest repeatability checks after the first adaptive run
 
@@ -117,17 +117,35 @@ This validates the first adaptive live run. Repeatability has since been confirm
 - **58** watched listings were removed only after authoritative direct HTTP 404 checks. Pending rechecks remained **0**; all **3** uncertain Telegram deliveries remained quarantined.
 - Persisted state commit: `3a020229ff671ed0f0a8bcc05dcfd3187a8db9ad`; last-success checkpoint: **2026-11-29 00:13:11 UTC**.
 
+## Latest live verification — runs #932–#935
+
+**Run #934** (`46207090879`) completed all scan, persistence, and chain-continuation jobs successfully on production `main`:
+
+- **16/16** scan cycles succeeded in **480 seconds**; all **16/16** pagination passes logged `complete=True` and `seen_boundary=True`.
+- **321 pages / 6,420 API posts** were processed. Candidate accounting balanced exactly: **1,348** cards = **63 Ajouts + 854 Offres + 58 single-sided posts + 373** remaining after the wildcard filter; owner-profile parsing succeeded for **373/373**.
+- **2** trade alerts were accepted; Telegram confirmation times were **514.4–549.3 ms**, with feed-refresh-to-alert latencies of **50.79 and 51.30 seconds**.
+- **46** watched listings were removed only after direct HTTP 404 checks; pending rechecks remained **0** and the same **3** uncertain Telegram deliveries remained quarantined.
+
+**Run #935** (`46207904739`) scan and state-persistence jobs succeeded; its chain-continuation job was still in the scheduled ten-minute wait at the **00:55 UTC** audit:
+
+- **16/16** scan cycles succeeded in **480 seconds**; all **16/16** pagination passes logged `complete=True` and `seen_boundary=True`.
+- **102 pages / 2,040 API posts** were processed. Candidate accounting balanced exactly: **672** cards = **34 Ajouts + 209 Offres + 62 single-sided posts + 367** remaining after the wildcard filter; owner-profile parsing succeeded for **367/367**.
+- **1** trade alert was accepted; feed-refresh-to-alert latency was **7.92 seconds**. Telegram request confirmations were **393.2–444.5 ms**.
+- **55** watched listings were removed only after direct HTTP 404 checks; pending rechecks remained **0** and all **3** uncertain deliveries remained quarantined.
+
+Runs **#932 and #933** also completed successfully. Persisted metrics through **00:53:40 UTC** show **86 scans, 9 alerts, and 0 scan failures** for 29 November. State branch checkpoint commit: `cc032d8464217b4e5927d3ae224f968cc3fdfe79`.
+
 ## Code structure and validation
 
 - `scanner.py`: **6,562 lines** on current `main`.
 - `scan_once`: **432 lines** on current `main`; keep its non-idempotent Telegram delivery coordinator intact unless a proposed extraction preserves every caller patch point and has dedicated regression tests.
 - Feed reporting, listing persistence, and scan-state mutations now live in focused helpers.
 - CI runs the full isolated test suite twice, checks that tests do not mutate `data/`, runs repository-wide Ruff checks, stricter Ruff checks on typed utility modules, mypy on those modules, and the ROBASE pricing tests.
-- The latest MM2 Scanner Tests and ROBASE Pricing Tests for PR #299 both passed on head `bb5e8de5242a8c82815c08cc80eff20d0e156580` (835 scanner tests in the workflow log). The documentation-only PR #298 test workflow was queued after its final status update; no manual workflow dispatch was used.
+- PR #299 MM2 Scanner Tests and ROBASE Pricing Tests both passed on head `bb5e8de5242a8c82815c08cc80eff20d0e156580` (835 scanner tests). PR #298's latest documentation-only head `215346609461a8b2407563802589decd15a183bf` passed **831 tests twice**, repository Ruff checks, and mypy. No manual workflow dispatch was used.
 
 ## Remaining work — continue in this order
 
-1. Keep monitoring the adaptive chain; the latest scan and persistence jobs succeeded, but verify the next continuation run as well.
+1. Keep monitoring the adaptive chain; run #935 scan and persistence succeeded, and its ten-minute continuation wait was still in progress at the 00:55 UTC audit.
 2. Manually resolve the **3** quarantined Telegram deliveries from their source records. Never auto-resend or delete quarantine state.
 3. Maintain the Chroma.gg **7-day** price and completed-sales basis, the 3-sale minimum, and all blocked-item reasons. Do not fall back to 30-day, StarPets, or All marketplaces.
 4. Establish an independent feed-coverage benchmark (candidate IDs across successive pages/cursors) and measure detection-to-Telegram latency. Complete pagination logs are positive evidence, not proof that the upstream feed itself exposes every offer.
