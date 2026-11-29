@@ -53,7 +53,7 @@ This file is the current hand-off checkpoint. It records verified production beh
 - Unmatched-name registry: **538** entries after 60 expired diagnostic entries were pruned.
 - Pending rechecks: **0**.
 - Telegram uncertain-delivery quarantine: **3** unresolved IDs. Two have a stored BloxSwaps listing and owner URL; one has only its source ad ID. One record was recovered at **2026-11-28 23:48:36 UTC** with its listing and owner URL. All three remain quarantined pending manual verification; do not replay automatically.
-- Latest persisted daily metrics (**2026-11-29**, after run #930): **2,105** scans, **334** alerts sent, **0** scan failures. The last-success checkpoint is **2026-11-29 00:03:07 UTC**.
+- Latest persisted metrics are split by UTC date: **2026-11-28** — **2,105** scans, **334** alerts, **0** scan failures; **2026-11-29** through **00:03:07 UTC** — **6** scans, **0** alerts, **0** scan failures. The last-success checkpoint is **2026-11-29 00:03:07 UTC**.
 
 ## Latest completed live scans
 
