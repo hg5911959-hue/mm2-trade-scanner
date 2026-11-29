@@ -166,7 +166,7 @@ At **01:22:39 UTC**, a read-only cursor walk captured **340 BloxSwaps posts** (1
 - `scan_once`: **433 lines** on current `main`; keep its non-idempotent Telegram delivery coordinator intact unless a proposed extraction preserves every caller patch point and has dedicated regression tests.
 - Feed reporting, listing persistence, and scan-state mutations now live in focused helpers.
 - CI runs the full isolated test suite twice, checks that tests do not mutate `data/`, runs repository-wide Ruff checks, stricter Ruff checks on typed utility modules, mypy on those modules, and the ROBASE pricing tests.
-- PR #299 MM2 Scanner Tests and ROBASE Pricing Tests passed on head `bb5e8de5242a8c82815c08cc80eff20d0e156580` (835 scanner tests). PR #298 head `80e45043d7bd0a7434fa2a89e98fad767dca7bab` passed run #2631 (ID `46211144148`): full isolated suite twice, data-immutability, dashboard JavaScript, repository-wide Ruff, stricter typed-module Ruff, and mypy. Current documentation-only head `30d174f7e6eccf9d99633a2f4ef7b916d15c0e14` is undergoing run #2632 (ID `46211387498`). No manual production workflow dispatch was used.
+- PR #299 MM2 Scanner Tests and ROBASE Pricing Tests passed on head `bb5e8de5242a8c82815c08cc80eff20d0e156580` (835 scanner tests). PR #298 heads `a95f2629c211e9eae339143fabf71d5caf5e4a5b` and `80e45043d7bd0a7434fa2a89e98fad767dca7bab` passed runs #2630 and #2631 respectively, including the full isolated suite twice, data-immutability, dashboard JavaScript, repository-wide Ruff, stricter typed-module Ruff, and mypy. Later status-only commits on PR #298 are independently CI-gated; consult the PR checks for the latest head. No manual production workflow dispatch was used.
 
 ## Remaining work — continue in this order
 
