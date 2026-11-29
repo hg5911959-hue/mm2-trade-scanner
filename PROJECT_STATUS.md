@@ -13,7 +13,7 @@ This file is the current hand-off checkpoint. It records verified production beh
 - **Minimum sample:** at least 3 completed Chroma.gg sales in the 7-day window. Unverified, stale, missing, and low-sample rows remain blocked.
 - **Trade decision:** exact BloxSwaps/ROBASE weapon identity; cash filter enabled; minimum estimated profit USD 2; minimum margin 5%. Supreme Value and Stability are informational only and never cash filters.
 - **Supreme/ Stability reference:** sourced through the RBLXValue official API archive. Telegram display uses Supreme `value_source_b` and RBLXValue Stability. The production cash scan does not call the RBLXValue API.
-- **Third-party data-rights gate:** Supreme Values' published terms define its value list to include values, ranges, demand, rarity, stability and related fields, and prohibit copying those data into applications, websites or bots except for strictly personal individual use. RBLXValue's November 2026 terms state that it does not own or control the third-party values it indexes. API access or attribution alone must not be treated as permission to redistribute Supreme-derived fields. This appears to create a release risk for the current Telegram display; obtain written authorization from the rights holder or remove/replace the affected fields before treating the product as release-ready. Sources: [Supreme Values terms](https://supremevalues.com/tos), [RBLXValue terms](https://rblxvalue.com/policy/tos), [RBLXValue API field documentation](https://docs.rblxvalue.com/v2/getting-started).
+- **Third-party data-rights:** The user shared written authorization from Supreme Values administration dated **2026-11-26**. Its stated scope permits accessing, extracting, processing, and displaying public Supreme price-list, Demand, Rarity, and Stability data for the MM2 project, subject to no distortion, no ownership/IP/trademark claims, and clear attribution. The archive records matching authorization metadata and attribution. The copy previously shared did not show a signature or independent verification, so retain the original correspondence as the proof of permission and keep the stated conditions enforced. Supreme's public terms otherwise prohibit reuse in applications/bots without permission; RBLXValue's terms disclaim ownership of third-party source data, so API access or attribution alone is not a substitute for the direct Supreme authorization. Sources: [Supreme Values terms](https://supremevalues.com/tos), [RBLXValue terms](https://rblxvalue.com/policy/tos), [RBLXValue API field documentation](https://docs.rblxvalue.com/v2/getting-started).
 - **Delivery:** individual Telegram alerts, persisted delivery guard before send, uncertain deliveries quarantined, definite failures queued for retry. Never automatically resend an uncertain delivery.
 - **Pagination:** preserve the 1,000-page overall safety ceiling and 25-page pending-cursor fallback. Do not lower page limits without evidence that cursor/boundary handling remains complete.
 - **State:** preserve the separate `state` branch and validated persistence workflow. Do not reset dedupe, seen, pending, watch, or quarantine state during refactors.
@@ -46,7 +46,7 @@ This file is the current hand-off checkpoint. It records verified production beh
 - Latest archive fetched: **2026-11-28 19:00:58 UTC**.
 - 214/214 exact weapon identities; 214 Supreme values; 212 Stability values; 156 blended estimates.
 - Latest collection used **12/60** permitted requests. The production scan itself used **0** RBLXValue API requests.
-- During live run #930, the Telegram market-info snapshot age increased from **4.91 to 5.03 hours** (archive timestamp **2026-11-28 19:00:58 UTC**); it remained informational only and was not queried during cash scanning. This is the latest archived snapshot observed, not a real-time feed.
+- During live run #930, the Telegram market-info snapshot age increased from **4.91 to 5.03 hours** (archive timestamp **2026-11-28 19:00:58 UTC**); it remained informational only and was not queried during cash scanning. This is the latest archived snapshot observed, not a real-time feed. The daily-history workflow is configured for **11:30 and 23:30 UTC**, but no later scheduled RBLXValue run was present in the Actions history at the 00:10 UTC audit; verify the next scheduled capture rather than assuming the second daily refresh occurred.
 
 ### Durable scanner state
 
@@ -118,13 +118,13 @@ This validates the first adaptive live run. Repeatability has since been confirm
 3. Maintain the Chroma.gg **7-day** price and completed-sales basis, the 3-sale minimum, and all blocked-item reasons. Do not fall back to 30-day, StarPets, or All marketplaces.
 4. Establish an independent feed-coverage benchmark (candidate IDs across successive pages/cursors) and measure detection-to-Telegram latency. Complete pagination logs are positive evidence, not proof that the upstream feed itself exposes every offer.
 5. Continue refactoring only when test monkeypatch compatibility and exact behavior can be preserved. Existing tests patch `scanner.parse_structured_initial_page`; keep that function in `scanner.py` rather than moving it into `tools/feed_pages.py` as part of a superficial line-count reduction.
-6. Resolve the Supreme-derived data-use permission question before treating the product as release-ready; do not enable any authorization gate without written permission.
+6. Preserve the original 2026-11-26 Supreme Values authorization and enforce its scope: no distortion, no ownership/IP/trademark claims, and explicit attribution. Do not broaden the data fields or reuse scope beyond what the authorization states.
 7. Revisit unmatched alias coverage only with exact, verified BloxSwaps/ROBASE identities. Never guess mappings.
 
 ## Other open PRs — not production changes
 
 - **PR #203:** isolated RBLXValue blended-value shadow research. It does not alter live cash alerts; do not merge it into production valuation without a separate decision.
-- **PR #159:** broad reliability/private-state migration draft on an old base and currently non-mergeable. Its own checklist records unresolved private-state provisioning, public-artifact exposure, Supreme data-rights authorization, and quarantine review. Do not merge it as-is.
+- **PR #159:** broad reliability/private-state migration draft on an old base and currently non-mergeable. Its checklist predates the 2026-11-26 authorization record and may also predate later artifact-sanitization changes; re-audit any individual item before reusing its changes. Do not merge it as-is.
 - **PR #100:** separate cash-market/order-book and Discord ingestion work. Experimental and not part of the current BloxSwaps cash scanner path.
 
 
