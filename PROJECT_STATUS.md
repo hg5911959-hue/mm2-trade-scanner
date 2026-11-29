@@ -1,6 +1,6 @@
 # MM2 Trade Scanner — Current Project Status
 
-**Last verified:** 2026-11-29 00:55 UTC (persisted runtime-state checkpoint: 00:53 UTC)  
+**Last verified:** 2026-11-29 00:58 UTC (latest verified PR CI; production run #936 still active)  
 **Production branch:** `main`  
 **Current main commit:** `26801450c4d024ba17621620c22d98ffaf36c040`
 
@@ -84,7 +84,7 @@ Both runs had zero scan-cycle failures and zero pending rechecks.
 - The scan-results summary was also accepted. No send errors, no new uncertain deliveries, and no pagination warnings.
 - Persisted state after the run: **1,696** scans, **238** alerts sent, **0** scan failures, **0** pending rechecks, **538** unmatched-name entries, and the same **2** historical quarantine IDs.
 
-This validates the first adaptive live run. Repeatability has since been confirmed by successful scan and persistence jobs in runs #927–#930. Runs #930–#935 have continued to complete 16/16 scan cycles with pagination boundaries confirmed. Runs #932–#934 completed their persistence and continuation jobs; run #935's continuation wait remained in progress at the latest audit.
+This validates the first adaptive live run. Repeatability has since been confirmed by successful scan and persistence jobs in runs #927–#930. Runs #930–#935 have continued to complete 16/16 scan cycles with pagination boundaries confirmed. Runs #932–#935 completed their scan, persistence, and ten-minute continuation jobs successfully. Run #935's continuation job was independently rechecked at 00:56 UTC and confirmed successful.
 
 ## Latest repeatability checks after the first adaptive run
 
@@ -126,7 +126,7 @@ This validates the first adaptive live run. Repeatability has since been confirm
 - **2** trade alerts were accepted; Telegram confirmation times were **514.4–549.3 ms**, with feed-refresh-to-alert latencies of **50.79 and 51.30 seconds**.
 - **46** watched listings were removed only after direct HTTP 404 checks; pending rechecks remained **0** and the same **3** uncertain Telegram deliveries remained quarantined.
 
-**Run #935** (`46207904739`) scan and state-persistence jobs succeeded; its chain-continuation job was still in the scheduled ten-minute wait at the **00:55 UTC** audit:
+**Run #935** (`46207904739`) completed scan, state-persistence, and chain-continuation jobs successfully (rechecked at **00:56 UTC**):
 
 - **16/16** scan cycles succeeded in **480 seconds**; all **16/16** pagination passes logged `complete=True` and `seen_boundary=True`.
 - **102 pages / 2,040 API posts** were processed. Candidate accounting balanced exactly: **672** cards = **34 Ajouts + 209 Offres + 62 single-sided posts + 367** remaining after the wildcard filter; owner-profile parsing succeeded for **367/367**.
@@ -141,14 +141,14 @@ Runs **#932 and #933** also completed successfully. Persisted metrics through **
 - `scan_once`: **432 lines** on current `main`; keep its non-idempotent Telegram delivery coordinator intact unless a proposed extraction preserves every caller patch point and has dedicated regression tests.
 - Feed reporting, listing persistence, and scan-state mutations now live in focused helpers.
 - CI runs the full isolated test suite twice, checks that tests do not mutate `data/`, runs repository-wide Ruff checks, stricter Ruff checks on typed utility modules, mypy on those modules, and the ROBASE pricing tests.
-- PR #299 MM2 Scanner Tests and ROBASE Pricing Tests both passed on head `bb5e8de5242a8c82815c08cc80eff20d0e156580` (835 scanner tests). PR #298's latest documentation-only head `215346609461a8b2407563802589decd15a183bf` passed **831 tests twice**, repository Ruff checks, and mypy. No manual workflow dispatch was used.
+- PR #299 MM2 Scanner Tests and ROBASE Pricing Tests both passed on head `bb5e8de5242a8c82815c08cc80eff20d0e156580` (835 scanner tests). PR #298 documentation-only head `24d403bbf6109b24e2c0534f402f8afced2e18d9` passed its full isolated suite twice, data-immutability check, dashboard JavaScript validation, repository Ruff checks, typed-module Ruff checks, and mypy (run `46208759484`, completed successfully at 00:57 UTC). No manual workflow dispatch was used.
 
 ## Remaining work — continue in this order
 
-1. Keep monitoring the adaptive chain; run #935 scan and persistence succeeded, and its ten-minute continuation wait was still in progress at the 00:55 UTC audit.
+1. Keep monitoring the adaptive chain; runs #934 and #935 have all scan, persistence, and continuation jobs confirmed successful. Run #936 is the next live production scan and remains in progress at this checkpoint.
 2. Manually resolve the **3** quarantined Telegram deliveries from their source records. Never auto-resend or delete quarantine state.
 3. Maintain the Chroma.gg **7-day** price and completed-sales basis, the 3-sale minimum, and all blocked-item reasons. Do not fall back to 30-day, StarPets, or All marketplaces.
-4. Establish an independent feed-coverage benchmark (candidate IDs across successive pages/cursors) and measure detection-to-Telegram latency. Complete pagination logs are positive evidence, not proof that the upstream feed itself exposes every offer.
+4. Establish an independent feed-coverage benchmark (candidate IDs across successive pages/cursors) and measure detection-to-Telegram latency. The run #935 diagnostics artifact contains cycle-level pagination totals and candidate accounting but not a complete independent per-post ID ledger; it cannot by itself prove source-to-scanner coverage. Complete pagination logs are positive evidence, not proof that the upstream feed itself exposes every offer.
 5. Continue refactoring only when test monkeypatch compatibility and exact behavior can be preserved. Existing tests patch `scanner.parse_structured_initial_page`; keep that function in `scanner.py` rather than moving it into `tools/feed_pages.py` as part of a superficial line-count reduction.
 6. Preserve the original 2026-11-26 Supreme Values authorization and enforce its scope: no distortion, no ownership/IP/trademark claims, and explicit attribution. Do not broaden the data fields or reuse scope beyond what the authorization states.
 7. Revisit unmatched alias coverage only with exact, verified BloxSwaps/ROBASE identities. Never guess mappings.
