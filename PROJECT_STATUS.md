@@ -45,7 +45,7 @@ This file is the current hand-off checkpoint. It records verified production beh
 
 - Latest archive fetched: **2026-11-28 19:00:58 UTC**.
 - 214/214 exact weapon identities; 214 Supreme values; 212 Stability values; 156 blended estimates.
-- Latest collection used **12/60** permitted requests. The production scan itself used **0** RBLXValue API requests.
+- Latest collection used **12** requests; the persisted rolling-24-hour ledger shows **36/60** requests used (**24 remaining**) at **19:00:58 UTC**. The production scan itself used **0** RBLXValue API requests.
 - During live run #930, the Telegram market-info archive age increased from **4.91 to 5.03 hours** (archive fetched **2026-11-28 19:00:58 UTC**). The API dataset's own `last_updated` was **2026-11-28 12:02:34 UTC**, so source-data age was approximately **11.9–12.0 hours** during that run. The snapshot remained informational only and was not queried during cash scanning. The daily-history workflow is configured for **11:30 and 23:30 UTC**, but no later scheduled RBLXValue run was visible by the **00:10 UTC** audit; monitor the next scheduled capture instead of assuming the second daily refresh occurred.
 
 ### Durable scanner state
