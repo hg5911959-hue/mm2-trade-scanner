@@ -1,6 +1,6 @@
 # MM2 Trade Scanner — Current Project Status
 
-**Last verified:** 2026-11-29 00:10 UTC (persisted runtime-state checkpoint: 00:03 UTC)  
+**Last verified:** 2026-11-29 00:15 UTC (persisted runtime-state checkpoint: 00:13 UTC)  
 **Production branch:** `main`  
 **Current main commit:** `26801450c4d024ba17621620c22d98ffaf36c040`
 
@@ -46,14 +46,14 @@ This file is the current hand-off checkpoint. It records verified production beh
 - Latest archive fetched: **2026-11-28 19:00:58 UTC**.
 - 214/214 exact weapon identities; 214 Supreme values; 212 Stability values; 156 blended estimates.
 - Latest collection used **12** requests; the persisted rolling-24-hour ledger shows **36/60** requests used (**24 remaining**) at **19:00:58 UTC**. The production scan itself used **0** RBLXValue API requests.
-- During live run #930, the Telegram market-info archive age increased from **4.91 to 5.03 hours** (archive fetched **2026-11-28 19:00:58 UTC**). The API dataset's own `last_updated` was **2026-11-28 12:02:34 UTC**, so source-data age was approximately **11.9–12.0 hours** during that run. The snapshot remained informational only and was not queried during cash scanning. The daily-history workflow is configured for **11:30 and 23:30 UTC**, but no later scheduled RBLXValue run was visible by the **00:10 UTC** audit; monitor the next scheduled capture instead of assuming the second daily refresh occurred.
+- During run #930, the Telegram market-info archive age was **4.91–5.03 hours**; during run #931 it was **5.07–5.20 hours** (archive fetched **2026-11-28 19:00:58 UTC**). The API dataset's own `last_updated` was **2026-11-28 12:02:34 UTC**, making source-data age about **12.18 hours** by the end of #931. The snapshot remained informational only and was not queried during cash scanning. The daily-history workflow is configured for **11:30 and 23:30 UTC**, but no later scheduled RBLXValue run was visible by the **00:15 UTC** audit; monitor the next scheduled capture instead of assuming the second daily refresh occurred.
 
 ### Durable scanner state
 
 - Unmatched-name registry: **538** entries after 60 expired diagnostic entries were pruned.
 - Pending rechecks: **0**.
 - Telegram uncertain-delivery quarantine: **3** unresolved IDs. Two have a stored BloxSwaps listing and owner URL; one has only its source ad ID. One record was recovered at **2026-11-28 23:48:36 UTC** with its listing and owner URL. All three remain quarantined pending manual verification; do not replay automatically.
-- Latest persisted metrics are split by UTC date: **2026-11-28** — **2,105** scans, **334** alerts, **0** scan failures; **2026-11-29** through **00:03:07 UTC** — **6** scans, **0** alerts, **0** scan failures. The last-success checkpoint is **2026-11-29 00:03:07 UTC**.
+- Latest persisted metrics are split by UTC date: **2026-11-28** — **2,105** scans, **334** alerts, **0** scan failures; **2026-11-29** through **00:13:11 UTC** — **22** scans, **2** alerts, **0** scan failures. The last-success checkpoint is **2026-11-29 00:13:11 UTC**.
 
 ## Latest completed live scans
 
@@ -105,6 +105,17 @@ This validates the first adaptive live run. Repeatability has since been confirm
 - The watch recheck directly confirmed **54** watched listings as unavailable via HTTP 404 and removed them; pending rechecks remained **0**.
 - Scan and state-persistence jobs completed successfully. The chain-continuation job was still waiting for its scheduled ten-minute handoff at the time of verification.
 - Persisted state commit: `821bf5b5ba82d532e8855051474bbefb14be45b5`.
+
+## Latest live verification — run #931
+
+**Run #931** (`46204657050`) completed successfully on main commit `26801450c4d024ba17621620c22d98ffaf36c040`:
+
+- **16/16** cycles succeeded in **480 seconds**; state persistence succeeded and the ten-minute chain handoff completed.
+- **74 pages / 1,480 API posts** were processed; every pagination pass logged `complete=True` and `seen_boundary=True`.
+- Candidate accounting balanced exactly: **654** cards = **52 Ajouts + 157 Offres + 88 single-sided posts + 357** remaining after the wildcard filter; owner-profile parsing succeeded for **357/357**.
+- **2** trade alerts were accepted. Telegram confirmation times were **313–406.8 ms**; feed-refresh-to-alert latency was **21.77–129.87 seconds**.
+- **58** watched listings were removed only after authoritative direct HTTP 404 checks. Pending rechecks remained **0**; all **3** uncertain Telegram deliveries remained quarantined.
+- Persisted state commit: `3a020229ff671ed0f0a8bcc05dcfd3187a8db9ad`; last-success checkpoint: **2026-11-29 00:13:11 UTC**.
 
 ## Code structure and validation
 
