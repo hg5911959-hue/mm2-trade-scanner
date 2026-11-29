@@ -100,6 +100,9 @@ This validates the first adaptive live run. Repeatability has since been confirm
 - **16/16** scan cycles succeeded in **480.0 seconds**.
 - All **16/16** pagination passes logged `complete=True` and `seen_boundary=True`.
 - **4** trade alerts were accepted; Telegram Bot API accepted **4** messages.
+- Across the run, **64 pages / 1,280 API posts** were processed. Candidate accounting balanced exactly: **636** cards = **50 Ajouts + 93 Offres + 29 single-sided posts + 464** remaining after the wildcard filter; direct owner-profile parsing succeeded for **464/464**.
+- The **4** Telegram confirmations took **369.1–438.5 ms** (mean **411.7 ms**). Feed-refresh-to-alert latency had a **8.50-second median** and **147.86-second maximum**; the maximum is retained as a latency outlier to monitor.
+- The watch recheck directly confirmed **54** watched listings as unavailable via HTTP 404 and removed them; pending rechecks remained **0**.
 - Scan and state-persistence jobs completed successfully. The chain-continuation job was still waiting for its scheduled ten-minute handoff at the time of verification.
 - Persisted state commit: `821bf5b5ba82d532e8855051474bbefb14be45b5`.
 
