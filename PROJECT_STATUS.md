@@ -1,6 +1,6 @@
 # MM2 Trade Scanner — Current Project Status
 
-**Last verified:** 2026-11-28 19:49 UTC  
+**Last verified:** 2026-11-29 00:03 UTC  
 **Production branch:** `main`  
 **Current main commit:** `26801450c4d024ba17621620c22d98ffaf36c040`
 
@@ -33,11 +33,11 @@ This file is the current hand-off checkpoint. It records verified production beh
 
 ### ROBASE cash catalogue
 
-- Snapshot fetched: **2026-11-28 19:36:43 UTC**.
+- Snapshot fetched: **2026-11-28 23:55:18 UTC**.
 - **222/222** catalogue items; snapshot complete; **0** item-page failures.
 - **202** rows have a verified Chroma.gg 7-day price.
-- **190** are cash-eligible (price present and at least 3 completed 7-day sales).
-- **32** are blocked: **12** low-sample, **6** with zero 7-day sales, **14** without Chroma.gg 7-day data.
+- **201** are cash-eligible (price present and at least 3 completed 7-day sales).
+- **21** are blocked: **1** low-sample and **20** without Chroma.gg 7-day data; **0** have zero 7-day sales.
 - Dashboard deployment for the current dashboard change completed successfully.
 
 ### RBLXValue reference archive
@@ -51,8 +51,8 @@ This file is the current hand-off checkpoint. It records verified production beh
 
 - Unmatched-name registry: **538** entries after 60 expired diagnostic entries were pruned.
 - Pending rechecks: **0**.
-- Telegram uncertain-delivery quarantine: **2** unresolved IDs. One has a BloxSwaps listing and owner URL; the other has a source ad ID but no stored listing/owner URL. Both require manual verification; do not replay automatically.
-- Daily metrics after the latest persisted scan: **1,696** scans, **238** alerts sent, **0** scan failures.
+- Telegram uncertain-delivery quarantine: **3** unresolved IDs. Two have a stored BloxSwaps listing and owner URL; one has only its source ad ID. One record was recovered at **2026-11-28 23:48:36 UTC** with its listing and owner URL. All three remain quarantined pending manual verification; do not replay automatically.
+- Latest persisted daily metrics (**2026-11-29**, after run #930): **2,105** scans, **334** alerts sent, **0** scan failures. The last-success checkpoint is **2026-11-29 00:03:07 UTC**.
 
 ## Latest completed live scans
 
@@ -83,30 +83,47 @@ Both runs had zero scan-cycle failures and zero pending rechecks.
 - The scan-results summary was also accepted. No send errors, no new uncertain deliveries, and no pagination warnings.
 - Persisted state after the run: **1,696** scans, **238** alerts sent, **0** scan failures, **0** pending rechecks, **538** unmatched-name entries, and the same **2** historical quarantine IDs.
 
-This validates the first adaptive live run. The chain continuation was queued after persistence; verify the next adaptive run as a repeatability check before final release evaluation.
+This validates the first adaptive live run. Repeatability has since been confirmed by successful scan and persistence jobs in runs #927–#930. The latest run #930 completed 16/16 cycles and persisted state successfully; its chain-continuation job was waiting for the next ten-minute dispatch when this checkpoint was verified.
+
+## Latest repeatability checks after the first adaptive run
+
+**Run #929** (ID `46203065361`), on main commit `26801450c4d024ba17621620c22d98ffaf36c040`:
+
+- **15/15** scan cycles succeeded in **463.1 seconds**.
+- All **15/15** pagination passes logged `complete=True` and `seen_boundary=True`.
+- **6** trade alerts were accepted; Telegram Bot API accepted **7** messages total.
+- The run, state-persistence job, and chain-continuation job all completed successfully.
+
+**Run #930** (ID `46203857096`), on the same main commit:
+
+- **16/16** scan cycles succeeded in **480.0 seconds**.
+- All **16/16** pagination passes logged `complete=True` and `seen_boundary=True`.
+- **4** trade alerts were accepted; Telegram Bot API accepted **4** messages.
+- Scan and state-persistence jobs completed successfully. The chain-continuation job was still waiting for its scheduled ten-minute handoff at the time of verification.
+- Persisted state commit: `821bf5b5ba82d532e8855051474bbefb14be45b5`.
 
 ## Code structure and validation
 
-- `scanner.py`: 6,560 lines at this checkpoint.
-- `scan_once`: **433 lines**, down from 492 in the immediately preceding baseline; only the delivery coordinator remains nested. Keep its non-idempotent Telegram path intact unless an extraction has explicit regression tests.
+- `scanner.py`: **6,562 lines** on current `main`.
+- `scan_once`: **432 lines** on current `main`; keep its non-idempotent Telegram delivery coordinator intact unless a proposed extraction preserves every caller patch point and has dedicated regression tests. Keep its non-idempotent Telegram path intact unless an extraction has explicit regression tests.
 - Feed reporting, listing persistence, and scan-state mutations now live in focused helpers.
 - CI runs the full isolated test suite twice, checks that tests do not mutate `data/`, runs repository-wide Ruff checks, stricter Ruff checks on typed utility modules, mypy on those modules, and the ROBASE pricing tests.
 - The main test and ROBASE workflows passed on current commit `26801450c4d024ba17621620c22d98ffaf36c040`. The dashboard publish and watchdog workflows also succeeded. Its adaptive live scan was still running when this file was written.
 
 ## Remaining work — continue in this order
 
-1. Verify the current-main CI and live scan on `4ce51c5`; inspect pagination completeness, alert delivery, and state persistence.
-2. Continue the `scan_once` refactor only where behavior can be preserved and regression-tested. The remaining nested delivery coordinator is intentionally sensitive because it owns non-idempotent Telegram delivery.
-3. Review the two quarantined deliveries manually. Do not auto-resend or delete their state.
-4. Monitor the new cash-price freshness suppression and confirm it stops adding transient freshness failures to the unmatched registry while preserving real cash-price gaps.
-5. Keep the 32 blocked ROBASE catalogue items visible with their reasons; do not loosen the 3-sale minimum to improve the coverage percentage.
-6. Revisit unmatched alias coverage only with exact, verified BloxSwaps/ROBASE identities. Never guess mappings.
-7. Consider alert feedback/threshold analysis only after enough reliable historical observations exist; do not change the USD 2 / 5% gates based on a small sample.
+1. Keep monitoring the adaptive chain; the latest scan and persistence jobs succeeded, but verify the next continuation run as well.
+2. Manually resolve the **3** quarantined Telegram deliveries from their source records. Never auto-resend or delete quarantine state.
+3. Maintain the Chroma.gg **7-day** price and completed-sales basis, the 3-sale minimum, and all blocked-item reasons. Do not fall back to 30-day, StarPets, or All marketplaces.
+4. Establish an independent feed-coverage benchmark (candidate IDs across successive pages/cursors) and measure detection-to-Telegram latency. Complete pagination logs are positive evidence, not proof that the upstream feed itself exposes every offer.
+5. Continue refactoring only when test monkeypatch compatibility and exact behavior can be preserved. Existing tests patch `scanner.parse_structured_initial_page`; keep that function in `scanner.py` rather than moving it into `tools/feed_pages.py` as part of a superficial line-count reduction.
+6. Resolve the Supreme-derived data-use permission question before treating the product as release-ready; do not enable any authorization gate without written permission.
+7. Revisit unmatched alias coverage only with exact, verified BloxSwaps/ROBASE identities. Never guess mappings.
 
 ## Other open PRs — not production changes
 
 - **PR #203:** isolated RBLXValue blended-value shadow research. It does not alter live cash alerts; do not merge it into production valuation without a separate decision.
-- **PR #159:** broad reliability/private-state migration draft. Requires separate security, persistence, and migration review before any merge.
+- **PR #159:** broad reliability/private-state migration draft on an old base and currently non-mergeable. Its own checklist records unresolved private-state provisioning, public-artifact exposure, Supreme data-rights authorization, and quarantine review. Do not merge it as-is.
 - **PR #100:** separate cash-market/order-book and Discord ingestion work. Experimental and not part of the current BloxSwaps cash scanner path.
 
 
