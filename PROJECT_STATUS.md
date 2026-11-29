@@ -46,7 +46,7 @@ This file is the current hand-off checkpoint. It records verified production beh
 - Latest archive fetched: **2026-11-28 19:00:58 UTC**.
 - 214/214 exact weapon identities; 214 Supreme values; 212 Stability values; 156 blended estimates.
 - Latest collection used **12/60** permitted requests. The production scan itself used **0** RBLXValue API requests.
-- Telegram market-info snapshot was about 0.3 hours old during the latest completed live scan; informational only.
+- During live run #930, the Telegram market-info snapshot age increased from **4.91 to 5.03 hours** (archive timestamp **2026-11-28 19:00:58 UTC**); it remained informational only and was not queried during cash scanning. This is the latest archived snapshot observed, not a real-time feed.
 
 ### Durable scanner state
 
