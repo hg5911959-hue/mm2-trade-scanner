@@ -1,6 +1,6 @@
 # MM2 Trade Scanner — Current Project Status
 
-**Last verified:** 2026-11-29 01:25 UTC (PR #298 CI, production runs #937–#938, and a bounded read-only source-ID audit verified)  
+**Last verified:** 2026-11-29 01:29 UTC (PR #298 CI run #2631, production run #938, and a 340-post read-only cursor audit verified)  
 **Production branch:** `main`  
 **Current main commit:** `26801450c4d024ba17621620c22d98ffaf36c040`
 
@@ -54,7 +54,7 @@ This file is the current hand-off checkpoint. It records verified production beh
 - Telegram uncertain-delivery quarantine: **3** unresolved IDs. Two have a stored BloxSwaps listing and owner URL; one has only its source ad ID. One record was recovered at **2026-11-28 23:48:36 UTC** with its listing and owner URL. All three remain quarantined pending manual verification; do not replay automatically.
 - Latest persisted metrics are split by UTC date: **2026-11-28** — **2,105** scans, **334** alerts, **0** scan failures; **2026-11-29** through run #938 (**01:23:47 UTC**) — **134** scans, **19** alerts, **0** scan failures. State branch checkpoint commit: `0fa3c30daf9ef154ffa6221de6746afbf77dcd6c`.
 
-## Latest completed live scans
+## Earlier completed live scans
 
 **Run `46180861602`**, commit `4ce51c5e9c188b3b682f50ac41b7324554d63659`:
 
@@ -85,7 +85,7 @@ Both runs had zero scan-cycle failures and zero pending rechecks.
 
 This validates the first adaptive live run. Repeatability has since been confirmed by successful scan and persistence jobs in runs #927–#930. Runs #930–#935 have continued to complete 16/16 scan cycles with pagination boundaries confirmed. Runs #932–#935 completed their scan, persistence, and ten-minute continuation jobs successfully. Run #935's continuation job was independently rechecked at 00:56 UTC and confirmed successful.
 
-## Latest repeatability checks after the first adaptive run
+## Historical repeatability checks after the first adaptive run
 
 **Run #929** (ID `46203065361`), on main commit `26801450c4d024ba17621620c22d98ffaf36c040`:
 
@@ -105,7 +105,7 @@ This validates the first adaptive live run. Repeatability has since been confirm
 - Scan and state-persistence jobs completed successfully. The chain-continuation job was still waiting for its scheduled ten-minute handoff at the time of verification.
 - Persisted state commit: `821bf5b5ba82d532e8855051474bbefb14be45b5`.
 
-## Latest live verification — run #931
+## Historical live verification — run #931
 
 **Run #931** (`46204657050`) completed successfully on main commit `26801450c4d024ba17621620c22d98ffaf36c040`:
 
@@ -158,15 +158,15 @@ Runs **#932 and #933** also completed successfully. Run #936 is the latest verif
 
 ### Bounded independent source-ID check
 
-At **01:22:39 UTC**, a read-only sample of the first **100** current BloxSwaps API posts was compared with the `seen_ads` state artifact from run #937. This is a bounded first-page comparison, not an exhaustive source-coverage proof. Eight source records had `lastRefreshedAt` older than run #937's **01:13:45 UTC** successful checkpoint; four of those IDs were absent from that checkpoint's `seen_ads` ledger. Direct detail lookups showed that **three** were excluded by `OFFER`/`UPGRADE` wildcard categories. The remaining two-sided, no-wildcard post `cmx15b2qp0rlqm401nww920zr` was discovered in run #938 at **01:16:04 UTC**, then appeared in its persisted `seen_ads` and `watch_ads` state with no pending retry. This is consistent with a post arriving during the final #937 polling window and being caught by the next scheduled run; it is **not evidence of a permanently missed offer**. The other **64/100** IDs absent from the #937 ledger were newer than the #937 checkpoint and are not misses on that basis alone.
+At **01:22:39 UTC**, a read-only cursor walk captured **340 BloxSwaps posts** (100 + 100 + 100 + 40) using four successive pages. The first-page snapshot was compared with run #937's persisted `seen_ads`; the completed 340-ID sample was then compared with run #938's persisted ledger. Of the 340 sampled IDs, **288** were present in run #938's `seen_ads`; **52** were absent. Direct detail lookups classified all 52: **48** had explicit `OFFER`, `UPGRADE`, or `DOWNGRADE` wildcard flags and were therefore excluded by the existing policy; **4** returned authoritative HTTP 404. No active, two-sided, no-wildcard post remained unexplained in this bounded sample. One clean post absent from #937, `cmx15b2qp0rlqm401nww920zr`, was discovered by #938 at **01:16:04 UTC** and persisted in `seen_ads` and `watch_ads` without a pending retry. This demonstrates the expected next-scan catch-up for a post arriving during the final #937 polling window. The audit is substantially stronger than a first-page check and matches #937's 340-post depth, but it is still a bounded live snapshot rather than a proof over every historical or future source post; cursor pages can change while the upstream feed is active.
 
 ## Code structure and validation
 
 - `scanner.py`: **6,562 lines** on current `main`.
-- `scan_once`: **432 lines** on current `main`; keep its non-idempotent Telegram delivery coordinator intact unless a proposed extraction preserves every caller patch point and has dedicated regression tests.
+- `scan_once`: **433 lines** on current `main`; keep its non-idempotent Telegram delivery coordinator intact unless a proposed extraction preserves every caller patch point and has dedicated regression tests.
 - Feed reporting, listing persistence, and scan-state mutations now live in focused helpers.
 - CI runs the full isolated test suite twice, checks that tests do not mutate `data/`, runs repository-wide Ruff checks, stricter Ruff checks on typed utility modules, mypy on those modules, and the ROBASE pricing tests.
-- PR #299 MM2 Scanner Tests and ROBASE Pricing Tests both passed on head `bb5e8de5242a8c82815c08cc80eff20d0e156580` (835 scanner tests). PR #298 latest validated head `a95f2629c211e9eae339143fabf71d5caf5e4a5b` passed run #2630 (ID `46209649687`), including the full isolated suite twice, data-immutability check, dashboard JavaScript validation, repository Ruff checks, typed-module Ruff checks, and mypy. No manual production workflow dispatch was used.
+- PR #299 MM2 Scanner Tests and ROBASE Pricing Tests passed on head `bb5e8de5242a8c82815c08cc80eff20d0e156580` (835 scanner tests). PR #298 current documentation-only head `80e45043d7bd0a7434fa2a89e98fad767dca7bab` passed run #2631 (ID `46211144148`): full isolated suite twice, data-immutability, dashboard JavaScript, repository-wide Ruff, stricter typed-module Ruff, and mypy. No manual production workflow dispatch was used.
 
 ## Remaining work — continue in this order
 
