@@ -106,10 +106,10 @@ This validates the first adaptive live run. Repeatability has since been confirm
 ## Code structure and validation
 
 - `scanner.py`: **6,562 lines** on current `main`.
-- `scan_once`: **432 lines** on current `main`; keep its non-idempotent Telegram delivery coordinator intact unless a proposed extraction preserves every caller patch point and has dedicated regression tests. Keep its non-idempotent Telegram path intact unless an extraction has explicit regression tests.
+- `scan_once`: **432 lines** on current `main`; keep its non-idempotent Telegram delivery coordinator intact unless a proposed extraction preserves every caller patch point and has dedicated regression tests.
 - Feed reporting, listing persistence, and scan-state mutations now live in focused helpers.
 - CI runs the full isolated test suite twice, checks that tests do not mutate `data/`, runs repository-wide Ruff checks, stricter Ruff checks on typed utility modules, mypy on those modules, and the ROBASE pricing tests.
-- The main test and ROBASE workflows passed on current commit `26801450c4d024ba17621620c22d98ffaf36c040`. The dashboard publish and watchdog workflows also succeeded. Its adaptive live scan was still running when this file was written.
+- The latest MM2 Scanner Tests and ROBASE Pricing Tests for PR #299 both passed on head `bb5e8de5242a8c82815c08cc80eff20d0e156580` (835 scanner tests in the workflow log). The documentation-only PR #298 test workflow was queued after its final status update; no manual workflow dispatch was used.
 
 ## Remaining work — continue in this order
 
