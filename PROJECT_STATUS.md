@@ -1,6 +1,6 @@
 # MM2 Trade Scanner — Current Project Status
 
-**Last verified:** 2026-11-29 00:58 UTC (latest verified PR CI; production run #936 still active)  
+**Last verified:** 2026-11-29 01:05 UTC (PR #298 CI and production run #936 verified successful)  
 **Production branch:** `main`  
 **Current main commit:** `26801450c4d024ba17621620c22d98ffaf36c040`
 
@@ -34,26 +34,25 @@ This file is the current hand-off checkpoint. It records verified production beh
 
 ### ROBASE cash catalogue
 
-- Snapshot fetched: **2026-11-28 23:55:18 UTC**.
+- Snapshot fetched: **2026-11-29 00:55:50 UTC**.
 - **222/222** catalogue items; snapshot complete; **0** item-page failures.
-- **202** rows have a verified Chroma.gg 7-day price.
-- **201** are cash-eligible (price present and at least 3 completed 7-day sales).
-- **21** are blocked: **1** low-sample and **20** without Chroma.gg 7-day data; **0** have zero 7-day sales.
+- **201** rows have a Chroma.gg 7-day price; **189** are cash-eligible (price present and at least 3 completed 7-day sales).
+- **33** are blocked: **12** low-sample and **21** without Chroma.gg 7-day price; those 21 also have zero qualifying 7-day sales.
 - Dashboard deployment for the current dashboard change completed successfully.
 
 ### RBLXValue reference archive
 
 - Latest archive fetched: **2026-11-28 19:00:58 UTC**.
 - 214/214 exact weapon identities; 214 Supreme values; 212 Stability values; 156 blended estimates.
-- Latest collection used **12** requests; the persisted rolling-24-hour ledger shows **36/60** requests used (**24 remaining**) at **19:00:58 UTC**. The production scan itself used **0** RBLXValue API requests.
-- During run #930, the Telegram market-info archive age was **4.91–5.03 hours**; during run #931 it was **5.07–5.20 hours** (archive fetched **2026-11-28 19:00:58 UTC**). The API dataset's own `last_updated` was **2026-11-28 12:02:34 UTC**, making source-data age about **12.18 hours** by the end of #931. The snapshot remained informational only and was not queried during cash scanning. The daily-history workflow is configured for **11:30 and 23:30 UTC**, but no later scheduled RBLXValue run was visible by the **00:15 UTC** audit; monitor the next scheduled capture instead of assuming the second daily refresh occurred.
+- The persisted rolling-24-hour ledger shows **36/60** requests used (**24 remaining**) at **19:00:58 UTC**. The production scan itself used **0** RBLXValue API requests.
+- At the end of run #936 (01:03:53 UTC), the archive was about **6.05 hours** old; the API dataset's `last_updated` remained **2026-11-28 12:02:34 UTC**, about **13.02 hours** old. The snapshot remained informational only and was not queried during cash scanning. The daily-history workflow is configured for **11:30 and 23:30 UTC**; the next scheduled capture is **11:30 UTC**.
 
 ### Durable scanner state
 
 - Unmatched-name registry: **538** entries after 60 expired diagnostic entries were pruned.
 - Pending rechecks: **0**.
 - Telegram uncertain-delivery quarantine: **3** unresolved IDs. Two have a stored BloxSwaps listing and owner URL; one has only its source ad ID. One record was recovered at **2026-11-28 23:48:36 UTC** with its listing and owner URL. All three remain quarantined pending manual verification; do not replay automatically.
-- Latest persisted metrics are split by UTC date: **2026-11-28** — **2,105** scans, **334** alerts, **0** scan failures; **2026-11-29** through **00:53:40 UTC** — **86** scans, **9** alerts, **0** scan failures. The last-success checkpoint is **2026-11-29 00:53:40 UTC**.
+- Latest persisted metrics are split by UTC date: **2026-11-28** — **2,105** scans, **334** alerts, **0** scan failures; **2026-11-29** through run #936 (**01:03:53 UTC**) — **102** scans, **15** alerts, **0** scan failures. State branch checkpoint commit: `4d2f3f610a57a9cb76e5d1063dbca2b3afd7677d`.
 
 ## Latest completed live scans
 
@@ -133,7 +132,15 @@ This validates the first adaptive live run. Repeatability has since been confirm
 - **1** trade alert was accepted; feed-refresh-to-alert latency was **7.92 seconds**. Telegram request confirmations were **393.2–444.5 ms**.
 - **55** watched listings were removed only after direct HTTP 404 checks; pending rechecks remained **0** and all **3** uncertain deliveries remained quarantined.
 
-Runs **#932 and #933** also completed successfully. Persisted metrics through **00:53:40 UTC** show **86 scans, 9 alerts, and 0 scan failures** for 29 November. State branch checkpoint commit: `cc032d8464217b4e5927d3ae224f968cc3fdfe79`.
+Runs **#932 and #933** also completed successfully. Run #936 is the latest verified production run (details below); persisted metrics through its completion show **102 scans, 15 alerts, and 0 scan failures** for 29 November. State branch checkpoint commit: `4d2f3f610a57a9cb76e5d1063dbca2b3afd7677d`.
+
+**Run #936** (`46208713063`) completed all scan, persistence, and ten-minute chain-continuation jobs successfully on production `main` commit `26801450c4d024ba17621620c22d98ffaf36c040`:
+
+- **16/16** scan cycles succeeded in **480 seconds**; all **16/16** pagination passes logged `complete=True` and `seen_boundary=True`.
+- **161 pages / 3,220 API posts** were processed (page depth increased from 8 to 12). Candidate accounting balanced exactly: **904** cards = **32 Ajouts + 398 Offres + 77 single-sided posts + 397** remaining after wildcard filtering; direct owner-profile parsing succeeded for **397/397**.
+- **6** trade alerts were accepted by Telegram. Request confirmations took **463.5–502.6 ms**; feed-refresh-to-alert latency ranged **6.19–179.09 seconds** (median **27.40 seconds**; the maximum remains a latency outlier to monitor).
+- **72** watched listings were removed only after authoritative direct HTTP 404 checks; pending rechecks remained **0** and all **3** uncertain deliveries remained quarantined.
+- The run produced and persisted state/diagnostic artifacts; the state-persistence job and ten-minute chain-continuation job both succeeded. No scan failures; production RBLXValue requests remained **0**.
 
 ## Code structure and validation
 
