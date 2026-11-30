@@ -58,7 +58,7 @@ class RBLXValueDailyWorkflowBudgetTests(IsolatedDataTestCase):
         self.assertNotIn("RBLXVALUE_API_KEY", block)
         self.assertIn("git push origin HEAD:robase-daily-history", block)
         self.assertIn("api_key_blocked.json", block)
-        self.assertIn("rm -f data/api_key_blocked.json", block)
+        self.assertIn("git rm -f --ignore-unmatch data/api_key_blocked.json", block)
         self.assertIn("for attempt in 1 2 3", block)
         self.assertIn("git reset --hard refs/remotes/origin/robase-daily-history", block)
 
