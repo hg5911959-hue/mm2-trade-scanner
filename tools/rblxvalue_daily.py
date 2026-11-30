@@ -6,7 +6,7 @@ from datetime import datetime
 from pathlib import Path
 from urllib.error import HTTPError, URLError
 from urllib.parse import urlencode
-from urllib.request import Request, urlopen
+from urllib.request import HTTPRedirectHandler, Request, build_opener
 from zoneinfo import ZoneInfo
 
 REPOSITORY_ROOT = Path(__file__).resolve().parents[1]
@@ -16,6 +16,16 @@ if str(REPOSITORY_ROOT) not in sys.path:
 rblxvalue_guard = importlib.import_module("rblxvalue_guard")
 
 API_BASE = "https://api.rblxvalue.com/v2"
+
+
+class _RejectCredentialRedirects(HTTPRedirectHandler):
+    """Never forward the RBLXValue API key to a redirected host."""
+
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
+        raise RuntimeError("RBLXValue redirect refused for credential-bearing request")
+
+
+API_OPENER = build_opener(_RejectCredentialRedirects())
 PAGE_SIZE = 100
 MIN_REQUEST_INTERVAL_SECONDS = 2.1
 CSV_FIELDS = ("snapshot_date","fetched_at_utc","dataset_last_updated","item_last_updated","robase_slug","robase_name","bloxswaps_slug","item_type","item_rarity","is_chroma","rblxvalue_slug","rblxvalue_name","category","api_type","value","value_source_a","value_source_b","stability","demand","rarity","range","status")
@@ -76,16 +86,34 @@ class RBLXValueClient:
             )
             self.last_request_at = time.monotonic()
             try:
-                with urlopen(Request(url, headers=headers), timeout=self.timeout) as response:
+                with API_OPENER.open(Request(url, headers=headers), timeout=self.timeout) as response:
                     if response.status != 200: raise RuntimeError(f"RBLXValue API returned HTTP {response.status}")
                     body = response.read(4_000_001)
                     if len(body) > 4_000_000: raise ValueError("RBLXValue response exceeded 4 MB")
                 self.last_request_at = time.monotonic()
                 result = json.loads(body.decode("utf-8"))
                 if not isinstance(result, dict): raise ValueError("RBLXValue response is not a JSON object")
+                error_fields = {
+                    name: result.get(name)
+                    for name in ("message", "error", "detail", "status", "code")
+                }
+                rblxvalue_guard.raise_for_key_error(
+                    200, json.dumps(error_fields), key=self.api_key
+                )
+                # A valid authenticated response proves the credential recovered;
+                # clear any expired breaker so a later rejection starts at 6 hours.
+                rblxvalue_guard.mark_key_success(key=self.api_key)
                 return result
             except HTTPError as exc:
                 self.last_request_at = time.monotonic()
+                detail = exc.read(400).decode("utf-8", errors="replace")
+                if exc.code in (401, 403):
+                    # 401 always means the credential was rejected. A 403 opens
+                    # the breaker only when the response explicitly identifies
+                    # an invalid/inactive key; CDN challenges remain distinct.
+                    rblxvalue_guard.raise_for_key_error(
+                        exc.code, detail, key=self.api_key
+                    )
                 if exc.code == 429 and attempt < 3:
                     try: delay = min(60.0, max(2.1, float(exc.headers.get("Retry-After", ""))))
                     except (ValueError, TypeError): delay = 10.0 * (attempt + 1)

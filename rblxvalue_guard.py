@@ -23,7 +23,7 @@ DAILY_REQUEST_LIMIT = min(
     CONFIG.rblxvalue_daily_request_limit,
 )
 BLOCK_STEPS = (21600, 43200, 86400, 172800)
-PERMANENT_BLOCK_AFTER = 3
+PERMANENT_BLOCK_AFTER = 5
 ALERT_INTERVAL_SECONDS = 24 * 60 * 60
 ALERT_RETRY_SECONDS = 5 * 60
 REQUESTS_THIS_RUN = 0
@@ -128,7 +128,8 @@ def _validated_block_state(path: Path) -> dict[str, Any]:
     state = _read_json(path)
     if not state:
         return {}
-    if type(state.get("schema_version")) is not int or state["schema_version"] != 2:
+    schema_version = state.get("schema_version")
+    if type(schema_version) is not int or schema_version not in (2, 3):
         raise RblxValueGuardError(
             f"[rblxvalue-state] safety state file {path.name} has an unsupported schema; refusing API request"
         )
@@ -167,7 +168,10 @@ def _validated_block_state(path: Path) -> dict[str, Any]:
         raise RblxValueGuardError(
             f"[rblxvalue-state] safety state file {path.name} has invalid block timing; refusing API request"
         )
-    expected_permanent = consecutive >= PERMANENT_BLOCK_AFTER
+    # Schema 2 used the historical three-rejection permanent lock. Schema 3
+    # uses the intended 6h -> 12h -> 24h -> 48h -> permanent escalation.
+    permanent_after = 3 if schema_version == 2 else PERMANENT_BLOCK_AFTER
+    expected_permanent = consecutive >= permanent_after
     expected_seconds = BLOCK_STEPS[min(consecutive - 1, len(BLOCK_STEPS) - 1)]
     if permanent != expected_permanent or seconds != expected_seconds:
         raise RblxValueGuardError(
@@ -211,7 +215,7 @@ def mark_key_blocked(reason: str, *, now: float | None = None, key: str | None =
     permanent = consecutive >= PERMANENT_BLOCK_AFTER
     seconds = BLOCK_STEPS[min(consecutive - 1, len(BLOCK_STEPS) - 1)]
     state = {
-        "schema_version": 2, "blocked_at_utc": _now_iso(current),
+        "schema_version": 3, "blocked_at_utc": _now_iso(current),
         "blocked_until_utc": None if permanent else _now_iso(current + seconds),
         "blocked_until_epoch": 1e30 if permanent else current + seconds,
         "blocked_seconds": seconds, "permanent": permanent,

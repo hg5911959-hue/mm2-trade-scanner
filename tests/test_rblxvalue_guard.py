@@ -335,18 +335,18 @@ class RblxValueGuardTests(IsolatedDataTestCase):
         self.assertEqual(count, 2)
         self.assertEqual(len(state["request_timestamps_epoch"]), 2)
 
-    def test_escalating_blocks_and_permanent_third_rejection(self):
+    def test_escalating_blocks_and_permanent_fifth_rejection(self):
         now = 1_800_000_000
-        expected = [6 * 3600, 12 * 3600, 0]
+        expected = [6 * 3600, 12 * 3600, 24 * 3600, 48 * 3600, 0]
         for index, seconds in enumerate(expected, 1):
             state = guard.mark_key_blocked("HTTP 401", now=now + index,
                                            key="rbx_test_key", block_path=self.block)
             self.assertEqual(state["consecutive_blocks"], index)
-            if index < 3:
+            if index < 5:
                 self.assertEqual(state["blocked_seconds"], seconds)
                 self.assertFalse(state["permanent"])
             else:
-                self.assertEqual(state["blocked_seconds"], 24 * 3600)
+                self.assertEqual(state["blocked_seconds"], 48 * 3600)
                 self.assertTrue(state["permanent"])
         with self.assertRaises(guard.RblxValueKeyBlocked):
             guard.reserve_request(now=now + 100000, key="rbx_test_key",
@@ -355,14 +355,18 @@ class RblxValueGuardTests(IsolatedDataTestCase):
     def test_rejection_error_message_matches_escalating_block_and_permanent_lock(self):
         now = 1_800_000_000
         with patch.object(guard, "BLOCK_FILE", self.block):
-            with self.assertRaisesRegex(guard.RblxValueKeyBlocked, "set for 6 hours"):
-                guard.raise_for_key_error(401, "unauthorized", key="rbx_test_key", now=now)
-            with self.assertRaisesRegex(guard.RblxValueKeyBlocked, "set for 12 hours"):
-                guard.raise_for_key_error(401, "unauthorized", key="rbx_test_key", now=now + 1)
-            with self.assertRaisesRegex(
-                guard.RblxValueKeyBlocked, "no API requests until the key fingerprint changes"
-            ):
-                guard.raise_for_key_error(401, "unauthorized", key="rbx_test_key", now=now + 2)
+            expected_messages = (
+                "set for 6 hours",
+                "set for 12 hours",
+                "set for 24 hours",
+                "set for 48 hours",
+                "no API requests until the key fingerprint changes",
+            )
+            for offset, expected in enumerate(expected_messages):
+                with self.assertRaisesRegex(guard.RblxValueKeyBlocked, expected):
+                    guard.raise_for_key_error(
+                        401, "unauthorized", key="rbx_test_key", now=now + offset
+                    )
 
     def test_success_resets_consecutive_blocks(self):
         guard.mark_key_blocked("HTTP 401", now=1_800_000_000,
@@ -381,6 +385,23 @@ class RblxValueGuardTests(IsolatedDataTestCase):
         count = guard.reserve_request(now=1_800_000_100, key="rbx_new_key",
                                       budget_path=self.budget, block_path=self.block)
         self.assertEqual(count, 1)
+
+    def test_legacy_schema_two_permanent_lock_remains_safe_after_policy_upgrade(self):
+        self.block.write_text(json.dumps({
+            "schema_version": 2,
+            "key_fingerprint": guard.key_fingerprint("rbx_old_key"),
+            "permanent": True,
+            "consecutive_blocks": 3,
+            "blocked_seconds": 86400,
+            "blocked_until_epoch": 1e30,
+        }), encoding="utf-8")
+        self.assertTrue(guard.is_key_blocked(
+            now=1_800_000_000, key="rbx_old_key", block_path=self.block
+        ))
+        self.assertFalse(guard.is_key_blocked(
+            now=1_800_000_000, key="rbx_new_key", block_path=self.block
+        ))
+        self.assertFalse(self.block.exists())
 
     def test_cloudflare_challenge_does_not_count_as_key_rejection(self):
         self.assertFalse(guard.is_key_error(403, "Cloudflare challenge platform cf-chl"))

@@ -1,3 +1,4 @@
+import io
 import json
 import subprocess
 import sys
@@ -12,7 +13,7 @@ from urllib.error import HTTPError
 from test_support import IsolatedDataTestCase
 
 import tools.rblxvalue_daily as daily
-from rblxvalue_guard import RblxValueBudgetExceeded, reserve_request
+from rblxvalue_guard import RblxValueBudgetExceeded, RblxValueKeyBlocked, reserve_request
 from tools.rblxvalue_daily import RBLXValueClient, candidate_matches, build_snapshot, normalize_name, parse_number, EXACT_IDENTITY_ALIASES
 
 class RBLXValueDailyTests(IsolatedDataTestCase):
@@ -132,13 +133,13 @@ class RBLXValueDailyTests(IsolatedDataTestCase):
                 429,
                 "Too Many Requests",
                 retry_after,
-                None,
+                io.BytesIO(b'Too Many Requests'),
             )
             client = RBLXValueClient("rbx_test_key", sleep=lambda _seconds: None)
             with (
                 patch.object(daily.rblxvalue_guard, "BUDGET_FILE", budget),
                 patch.object(daily.rblxvalue_guard, "BLOCK_FILE", blocked),
-                patch.object(daily, "urlopen", side_effect=[first_error, Response()]) as request,
+                patch.object(daily.API_OPENER, "open", side_effect=[first_error, Response()]) as request,
             ):
                 self.assertEqual(client._get_json("/meta")["meta"]["last_updated"], "today")
             self.assertEqual(request.call_count, 2)
@@ -147,6 +148,97 @@ class RBLXValueDailyTests(IsolatedDataTestCase):
             self.assertEqual(ledger["request_counts_by_workflow"], {
                 "RBLXValue Daily Weapon History": 2,
             })
+
+    def test_401_opens_persistent_key_breaker_without_retry(self):
+        with tempfile.TemporaryDirectory() as directory:
+            budget = Path(directory) / "rblxvalue_request_budget.json"
+            blocked = Path(directory) / "api_key_blocked.json"
+            error = HTTPError(
+                "https://api.rblxvalue.com/v2/meta",
+                401,
+                "Unauthorized",
+                Message(),
+                io.BytesIO(b"Unauthorized"),
+            )
+            client = RBLXValueClient("rbx_test_key", sleep=lambda _seconds: None)
+            with (
+                patch.object(daily.rblxvalue_guard, "BUDGET_FILE", budget),
+                patch.object(daily.rblxvalue_guard, "BLOCK_FILE", blocked),
+                patch.object(daily.API_OPENER, "open", side_effect=error) as request,
+            ):
+                with self.assertRaises(RblxValueKeyBlocked):
+                    client._get_json("/meta")
+            request.assert_called_once()
+            state = json.loads(blocked.read_text(encoding="utf-8"))
+            self.assertEqual(state["consecutive_blocks"], 1)
+            self.assertEqual(state["blocked_seconds"], 6 * 3600)
+            self.assertFalse(state["permanent"])
+            ledger = json.loads(budget.read_text(encoding="utf-8"))
+            self.assertEqual(len(ledger["request_timestamps_epoch"]), 1)
+
+    def test_http_200_credential_error_payload_opens_breaker(self):
+        class Response:
+            status = 200
+
+            def __enter__(self):
+                return self
+
+            def __exit__(self, *_args):
+                return False
+
+            def read(self, _limit):
+                return b'{"error":"API key inactive"}'
+
+        with tempfile.TemporaryDirectory() as directory:
+            budget = Path(directory) / "rblxvalue_request_budget.json"
+            blocked = Path(directory) / "api_key_blocked.json"
+            client = RBLXValueClient("rbx_test_key", sleep=lambda _seconds: None)
+            with (
+                patch.object(daily.rblxvalue_guard, "BUDGET_FILE", budget),
+                patch.object(daily.rblxvalue_guard, "BLOCK_FILE", blocked),
+                patch.object(daily.API_OPENER, "open", return_value=Response()),
+            ):
+                with self.assertRaises(RblxValueKeyBlocked):
+                    client._get_json("/meta")
+            state = json.loads(blocked.read_text(encoding="utf-8"))
+            self.assertEqual(state["consecutive_blocks"], 1)
+            self.assertEqual(state["blocked_seconds"], 6 * 3600)
+
+    def test_successful_authenticated_response_clears_previous_breaker(self):
+        class Response:
+            status = 200
+
+            def __enter__(self):
+                return self
+
+            def __exit__(self, *_args):
+                return False
+
+            def read(self, _limit):
+                return b'{"meta":{"last_updated":"today"}}'
+
+        with tempfile.TemporaryDirectory() as directory:
+            budget = Path(directory) / "rblxvalue_request_budget.json"
+            blocked = Path(directory) / "api_key_blocked.json"
+            daily.rblxvalue_guard.mark_key_blocked(
+                "HTTP 401", now=time.time() - 7 * 3600,
+                key="rbx_test_key", block_path=blocked,
+            )
+            client = RBLXValueClient("rbx_test_key", sleep=lambda _seconds: None)
+            with (
+                patch.object(daily.rblxvalue_guard, "BUDGET_FILE", budget),
+                patch.object(daily.rblxvalue_guard, "BLOCK_FILE", blocked),
+                patch.object(daily.API_OPENER, "open", return_value=Response()),
+            ):
+                self.assertEqual(client._get_json("/meta")["meta"]["last_updated"], "today")
+            self.assertFalse(blocked.exists())
+
+    def test_credential_redirects_are_refused(self):
+        handler = daily._RejectCredentialRedirects()
+        with self.assertRaisesRegex(RuntimeError, "redirect refused"):
+            handler.redirect_request(
+                None, None, 302, "Found", {}, "https://attacker.example/collect"
+            )
 
     def test_exhausted_rolling_budget_stops_before_network_io(self):
         with tempfile.TemporaryDirectory() as directory:
@@ -166,7 +258,7 @@ class RBLXValueDailyTests(IsolatedDataTestCase):
                         workflow="prior archive run",
                     )
                 client = RBLXValueClient("rbx_test_key", sleep=lambda _seconds: None)
-                with patch.object(daily, "urlopen") as request:
+                with patch.object(daily.API_OPENER, "open") as request:
                     with self.assertRaises(RblxValueBudgetExceeded):
                         client._get_json("/meta")
                     request.assert_not_called()

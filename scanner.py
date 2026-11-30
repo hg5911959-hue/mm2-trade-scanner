@@ -6436,7 +6436,7 @@ def record_failure(error):
                 fingerprint = rblxvalue_guard.key_fingerprint(RBLXVALUE_API_KEY)
                 block_state = rblxvalue_guard._read_json(rblxvalue_guard.BLOCK_FILE)
                 if block_state.get("permanent"):
-                    send_telegram("RBLXValue key rejected 3 times - replace the key or contact RBLXValue on Discord")
+                    send_telegram("RBLXValue key rejected 5 times - replace the key or contact RBLXValue on Discord")
                 else:
                     send_telegram(
                         "MM2 RBLXValue API CREDENTIAL REJECTED\n"
