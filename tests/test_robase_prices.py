@@ -338,7 +338,7 @@ class RobasePriceParserTests(IsolatedDataTestCase):
                     return homepage.encode("utf-8")
 
             with (
-                patch("tools.robase_prices.urlopen", return_value=FakeResponse()),
+                patch("tools.robase_prices.urlopen", return_value=FakeResponse()) as homepage_request,
                 patch(
                     "tools.robase_prices._fetch_item_detail",
                     side_effect=RuntimeError("simulated item-page outage"),
@@ -346,6 +346,11 @@ class RobasePriceParserTests(IsolatedDataTestCase):
             ):
                 with self.assertRaisesRegex(RuntimeError, "last valid snapshot was retained"):
                     fetch_snapshot(output)
+
+            sent_request = homepage_request.call_args.args[0]
+            self.assertIn("Mozilla/5.0", sent_request.get_header("User-agent"))
+            self.assertIn("text/html", sent_request.get_header("Accept"))
+            self.assertEqual(sent_request.get_header("Accept-language"), "en-US,en;q=0.9")
 
             retained = json.loads(output.read_text(encoding="utf-8"))
             self.assertTrue(retained["catalog_complete"])
