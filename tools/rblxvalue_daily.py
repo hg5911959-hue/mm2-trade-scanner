@@ -93,6 +93,13 @@ class RBLXValueClient:
                 self.last_request_at = time.monotonic()
                 result = json.loads(body.decode("utf-8"))
                 if not isinstance(result, dict): raise ValueError("RBLXValue response is not a JSON object")
+                error_fields = {
+                    name: result.get(name)
+                    for name in ("message", "error", "detail", "status", "code")
+                }
+                rblxvalue_guard.raise_for_key_error(
+                    200, json.dumps(error_fields), key=self.api_key
+                )
                 # A valid authenticated response proves the credential recovered;
                 # clear any expired breaker so a later rejection starts at 6 hours.
                 rblxvalue_guard.mark_key_success(key=self.api_key)
