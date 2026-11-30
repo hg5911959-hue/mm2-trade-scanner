@@ -346,6 +346,19 @@ class CashMarketTests(IsolatedDataTestCase):
             "items": rows,
         }
 
+    def test_legacy_chromas_only_snapshot_remains_readable_during_cache_migration(self):
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "robase.json"
+            now = datetime(2026, 11, 21, tzinfo=UTC)
+            snapshot = self._robase_snapshot(now)
+            snapshot["schema_version"] = 6
+            snapshot["price_basis"] = "chromas_gg_7d_price"
+            path.write_text(json.dumps(snapshot), encoding="utf-8")
+            catalog = load_robase_price_catalog(path, now=now)
+            self.assertEqual(catalog["row_count"], 222)
+            self.assertEqual(catalog["items_by_slug"]["item-2"]["cash_price_usd"], 2.5)
+            self.assertEqual(catalog["items_by_slug"]["item-2"]["selected_marketplace"], "chromas.gg")
+
     def test_robase_catalog_uses_all_fresh_item_pages_even_when_sales_sample_is_low(self):
         tmp = tempfile.TemporaryDirectory()
         self.addCleanup(tmp.cleanup)

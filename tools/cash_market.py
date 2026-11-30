@@ -453,7 +453,13 @@ def load_robase_price_catalog(path="data/robase_prices.json", max_age_days=1, no
             default=None,
         )
         if expected_market is None:
-            if selected_marketplace is not None or row.get("cash_price_usd") is not None or display or selected_sales != 0:
+            if (
+                selected_marketplace is not None
+                or row.get("cash_price_usd") is not None
+                or display
+                or type(selected_sales) is not int
+                or selected_sales != 0
+            ):
                 raise RuntimeError(f"[cash] Missing 7-day marketplace price has a fallback value: {name or slug}")
             price = None
             display_price = None
