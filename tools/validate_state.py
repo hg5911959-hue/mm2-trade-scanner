@@ -105,7 +105,7 @@ def _validate_api_key_block_document(block: Any) -> list[str]:
     ):
         errors.append("RBLXValue breaker timing or schema is invalid")
     else:
-        expected_permanent = consecutive >= 3
+        expected_permanent = consecutive >= 5
         expected_seconds = (21600, 43200, 86400, 172800)[min(consecutive - 1, 3)]
         if permanent != expected_permanent or seconds != expected_seconds:
             errors.append("RBLXValue breaker escalation is inconsistent")
