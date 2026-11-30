@@ -55,6 +55,8 @@ class RBLXValueDailyWorkflowBudgetTests(IsolatedDataTestCase):
         self.assertIn("contents: write", block)
         self.assertIn("actions/download-artifact", block)
         self.assertIn("--api-safety-only", block)
+        self.assertIn('if [ -f "$breaker" ]; then', block)
+        self.assertIn('cp "$breaker" /tmp/rblxvalue-budget-check/', block)
         self.assertNotIn("RBLXVALUE_API_KEY", block)
         self.assertIn("git push origin HEAD:robase-daily-history", block)
         self.assertIn("api_key_blocked.json", block)
