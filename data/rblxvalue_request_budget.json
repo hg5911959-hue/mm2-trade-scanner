@@ -3,18 +3,6 @@
   "window": "rolling_24_hours",
   "limit": 60,
   "request_timestamps_epoch": [
-    1795924279.212928,
-    1795924281.8652368,
-    1795924284.629582,
-    1795924287.099918,
-    1795924289.5602672,
-    1795924291.9981139,
-    1795924294.4253366,
-    1795924296.8682969,
-    1795924299.1702273,
-    1795924301.6014788,
-    1795924303.9258478,
-    1795924306.2308178,
     1795980445.8729088,
     1795980448.405209,
     1795980450.9563668,
@@ -26,20 +14,10 @@
     1795980465.4122014,
     1795980467.7799687,
     1795980470.03331,
-    1795980472.293369
+    1795980472.293369,
+    1796012517.3903563
   ],
   "request_workflows": [
-    "RBLXValue Daily Weapon History",
-    "RBLXValue Daily Weapon History",
-    "RBLXValue Daily Weapon History",
-    "RBLXValue Daily Weapon History",
-    "RBLXValue Daily Weapon History",
-    "RBLXValue Daily Weapon History",
-    "RBLXValue Daily Weapon History",
-    "RBLXValue Daily Weapon History",
-    "RBLXValue Daily Weapon History",
-    "RBLXValue Daily Weapon History",
-    "RBLXValue Daily Weapon History",
     "RBLXValue Daily Weapon History",
     "RBLXValue Daily Weapon History",
     "RBLXValue Daily Weapon History",
@@ -55,7 +33,7 @@
     "RBLXValue Daily Weapon History"
   ],
   "request_counts_by_workflow": {
-    "RBLXValue Daily Weapon History": 24
+    "RBLXValue Daily Weapon History": 13
   },
-  "updated_at_utc": "2026-11-29T19:27:52.293369+00:00"
+  "updated_at_utc": "2026-11-30T04:21:57.390356+00:00"
 }
