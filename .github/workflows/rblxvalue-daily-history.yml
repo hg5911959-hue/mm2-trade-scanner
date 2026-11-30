@@ -165,6 +165,9 @@ jobs:
           fi
           mkdir -p /tmp/rblxvalue-budget-check data
           cp "$budget" /tmp/rblxvalue-budget-check/
+          if [ -f "$breaker" ]; then
+            cp "$breaker" /tmp/rblxvalue-budget-check/
+          fi
           python tools/validate_state.py --directory /tmp/rblxvalue-budget-check --api-safety-only
           git config user.name "github-actions[bot]"
           git config user.email "41898282+users.noreply.github.com"
