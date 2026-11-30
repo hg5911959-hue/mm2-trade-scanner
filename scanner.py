@@ -3707,7 +3707,7 @@ def format_trade_message(listing, give_total, give_lines, receive_total, receive
             "",
             *_format_telegram_market_info(listing, market_info),
             f"💵 <b>EST. CASH PROFIT (after marketplace fee; before extra costs): +{chr(36)}{format_number(difference)}</b>",
-            "<i>Chroma.gg Price (7d) is seller proceeds after marketplace fees; additional costs/slippage are not included.</i>",
+            "<i>The selected StarPets/chromas.gg Price (7d) is seller proceeds after marketplace fees; additional costs/slippage are not included.</i>",
         ])
     else:
         lines.extend([
