@@ -123,6 +123,31 @@ class StateValidationTests(IsolatedDataTestCase):
         from tools.validate_state import validate_api_safety_state
         self.assertEqual(validate_api_safety_state(self.root), [])
 
+    def test_api_safety_ledger_accepts_48_hour_and_permanent_fifth_rejection_states(self):
+        from tools.validate_state import validate_api_safety_state
+
+        (self.root / "rblxvalue_request_budget.json").write_text(json.dumps({
+            "schema_version": 1,
+            "window": "rolling_24_hours",
+            "limit": 60,
+            "request_timestamps_epoch": [],
+            "request_workflows": [],
+        }), encoding="utf-8")
+        for consecutive, permanent, until in (
+            (4, False, 1_800_172_800),
+            (5, True, 1e30),
+        ):
+            (self.root / "api_key_blocked.json").write_text(json.dumps({
+                "schema_version": 2,
+                "key_fingerprint": "b" * 16,
+                "permanent": permanent,
+                "consecutive_blocks": consecutive,
+                "blocked_seconds": 172800,
+                "blocked_until_epoch": until,
+            }), encoding="utf-8")
+            with self.subTest(consecutive=consecutive):
+                self.assertEqual(validate_api_safety_state(self.root), [])
+
     def test_api_safety_ledger_rejects_boolean_timestamp_and_bad_breaker(self):
         from tools.validate_state import validate_api_safety_state
         (self.root / "rblxvalue_request_budget.json").write_text(json.dumps({
