@@ -91,7 +91,6 @@ def _build_daily_entry(snapshot: dict[str, Any], now: datetime) -> dict[str, Any
                     raise ValueError(f"ROBASE zero-sale chromas.gg row has a price: {slug}")
         else:
             price = item.get("cash_price_usd")
-            selected_marketplace = item.get("selected_marketplace")
             chromas_sales = _nonnegative_int(item.get("selected_marketplace_sold_7d", 0), "selected_marketplace_sold_7d")
         if not isinstance(slug, str) or not slug or slug in seen_slugs:
             raise ValueError("ROBASE item slug is missing or duplicated")
