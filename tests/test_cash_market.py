@@ -423,6 +423,28 @@ class CashMarketTests(IsolatedDataTestCase):
             self.assertEqual(result[0:2], (1.75, 1.75))
             self.assertEqual(result[3], [])
 
+    def test_low_sample_cheaper_market_does_not_displace_cash_eligible_market(self):
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "robase.json"
+            now = datetime(2026, 11, 21, tzinfo=UTC)
+            snapshot = self._robase_snapshot(now)
+            row = snapshot["items"][2]
+            row["marketplace_prices"]["starpets"] = {
+                "marketplace": "starpets", "price_usd": 0.50,
+                "price_display": "$0.50", "sold_7d": 1,
+            }
+            # chromas.gg has a higher price but enough completed sales.
+            row["cash_price_usd"] = 2.50
+            row["price_display"] = "$2.50"
+            row["selected_marketplace"] = "chromas.gg"
+            row["selected_marketplace_sold_7d"] = 10
+            path.write_text(json.dumps(snapshot), encoding="utf-8")
+            catalog = load_robase_price_catalog(path, now=now)
+            selected = catalog["items_by_slug"]["item-2"]
+            self.assertEqual(selected["selected_marketplace"], "chromas.gg")
+            self.assertEqual(selected["cash_price_usd"], 2.50)
+            self.assertEqual(selected["price_sample_count"], 10)
+
     def test_robase_catalog_enforces_lowest_price_between_allowed_markets(self):
         with tempfile.TemporaryDirectory() as directory:
             path = Path(directory) / "robase.json"

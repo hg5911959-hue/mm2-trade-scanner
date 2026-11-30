@@ -97,6 +97,24 @@ class RobasePriceParserTests(IsolatedDataTestCase):
         self.assertEqual(set(item["marketplace_prices"]), {"starpets", "chromas.gg"})
         self.assertEqual(item["price_basis"], "lowest_chromas_gg_or_starpets_7d_net_price")
 
+    def test_low_sample_starpets_does_not_displace_cash_eligible_chromas_price(self):
+        html = """
+        <main>
+          <table>
+            <tr><td>1</td><td>StarPets</td><td>$1.00</td><td>1</td></tr>
+            <tr><td>2</td><td>chromas.gg</td><td>$2.80</td><td>86</td></tr>
+          </table>
+          <h2>About Sweet</h2>
+          <p>Sweet is a Godly item in Roblox Murder Mystery 2 (MM2).</p>
+        </main>
+        """
+        item = _parse_item_detail(
+            "https://robase.gg/item/sweet", html, "2026-11-26T12:00:00Z"
+        )
+        self.assertEqual(item["selected_marketplace"], "chromas.gg")
+        self.assertEqual(item["cash_price_usd"], 2.80)
+        self.assertEqual(item["selected_marketplace_sold_7d"], 86)
+
     def test_item_detail_falls_back_to_starpets_when_chromas_has_no_7d_sales(self):
         html = """
         <main>

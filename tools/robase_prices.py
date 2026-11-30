@@ -86,6 +86,7 @@ DETAIL_SUPPLY_RE = re.compile(
     re.I,
 )
 MAX_ITEM_AGE_SECONDS = 15 * 60
+MIN_MARKET_SALES_FOR_CASH = 3
 DETAIL_WORKERS = 3
 REQUEST_TIMEOUT_SECONDS = 25
 
@@ -312,8 +313,12 @@ def _parse_item_detail(url: str, document: str, fetched_at_utc: str, etag="", la
         market for market in marketplace_prices.values()
         if market["sold_7d"] > 0 and market["price_usd"] is not None
     ]
+    cash_sample_markets = [
+        market for market in eligible_markets
+        if market["sold_7d"] >= MIN_MARKET_SALES_FOR_CASH
+    ]
     selected_market = min(
-        eligible_markets,
+        cash_sample_markets or eligible_markets,
         key=lambda market: (market["price_usd"], market["marketplace"]),
         default=None,
     )
@@ -411,7 +416,12 @@ def _fetch_item_detail(url: str, cached: dict | None):
                 fresh["price_updated_at_utc"] = cached.get("price_updated_at_utc") or fresh["last_checked_at_utc"]
             return fresh, "unchanged" if old_signature == new_signature else "updated"
         except HTTPError as exc:
-            if exc.code == 304 and cached.get("name") and "marketplace_prices" in cached:
+            if (
+                exc.code == 304
+                and cached.get("marketplace_selection_schema") == 2
+                and cached.get("name")
+                and "marketplace_prices" in cached
+            ):
                 retained = dict(cached)
                 retained["last_checked_at_utc"] = _utc_now()
                 retained["etag"] = retained.get("etag") or headers.get("If-None-Match", "")
@@ -488,6 +498,8 @@ def _load_previous_snapshot(path: Path):
         data = json.loads(path.read_text(encoding="utf-8"))
     except (OSError, ValueError, TypeError):
         return {}
+    if not isinstance(data, dict):
+        return {}
     supported_basis = (
         (data.get("schema_version") == 6 and data.get("price_basis") == "chromas_gg_7d_price")
         or (
@@ -496,8 +508,7 @@ def _load_previous_snapshot(path: Path):
         )
     )
     if (
-        not isinstance(data, dict)
-        or not supported_basis
+        not supported_basis
         or data.get("catalog_complete") is not True
         or not isinstance(data.get("items"), list)
     ):

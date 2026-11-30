@@ -1,7 +1,7 @@
 """Archive one trustworthy ROBASE rolling-sales snapshot per UTC day.
 
-This history is observational: each point is the current chromas.gg Price (7d)
-value only. No 30-day price or other-market fallback is archived.
+This history remains a separate chromas.gg-only 7-day series for continuity.
+The live cash scanner may select the lower seller-net price from StarPets or chromas.gg.
 """
 from __future__ import annotations
 
@@ -43,12 +43,18 @@ def _nonnegative_int(value: Any, field: str) -> int:
 def _build_daily_entry(snapshot: dict[str, Any], now: datetime) -> dict[str, Any]:
     if not isinstance(snapshot, dict):
         raise ValueError("ROBASE snapshot root must be an object")
-    if snapshot.get("schema_version") != 6:
-        raise ValueError("unsupported ROBASE snapshot schema")
+    legacy_snapshot = (
+        snapshot.get("schema_version") == 6
+        and snapshot.get("price_basis") == "chromas_gg_7d_price"
+    )
+    current_snapshot = (
+        snapshot.get("schema_version") == 7
+        and snapshot.get("price_basis") == "lowest_chromas_gg_or_starpets_7d_net_price"
+    )
+    if not (legacy_snapshot or current_snapshot):
+        raise ValueError("unsupported ROBASE snapshot schema or price basis")
     if snapshot.get("catalog_complete") is not True:
         raise ValueError("ROBASE snapshot catalogue is incomplete")
-    if snapshot.get("price_basis") != PRICE_BASIS:
-        raise ValueError("ROBASE snapshot price basis is not chromas.gg Price (7d)")
     expected = snapshot.get("catalog_expected_count")
     items = snapshot.get("items")
     if type(expected) is not int or expected < 200 or not isinstance(items, list) or len(items) != expected:
@@ -67,10 +73,26 @@ def _build_daily_entry(snapshot: dict[str, Any], now: datetime) -> dict[str, Any
             raise ValueError("ROBASE item row must be an object")
         slug = item.get("robase_slug")
         name = item.get("name")
-        price = item.get("cash_price_usd")
         window = item.get("price_window_days")
-        selected_marketplace = item.get("selected_marketplace")
-        chromas_sales = _nonnegative_int(item.get("selected_marketplace_sold_7d", 0), "selected_marketplace_sold_7d")
+        if current_snapshot:
+            marketplace_prices = item.get("marketplace_prices")
+            if not isinstance(marketplace_prices, dict):
+                raise ValueError(f"ROBASE marketplace breakdown is missing: {slug}")
+            chromas_row = marketplace_prices.get("chromas.gg")
+            if chromas_row is None:
+                price = None
+                chromas_sales = 0
+            else:
+                if not isinstance(chromas_row, dict) or chromas_row.get("marketplace") != "chromas.gg":
+                    raise ValueError(f"ROBASE chromas.gg marketplace identity is invalid: {slug}")
+                price = chromas_row.get("price_usd")
+                chromas_sales = _nonnegative_int(chromas_row.get("sold_7d"), "chromas.gg sold_7d")
+                if chromas_sales == 0 and (price is not None or chromas_row.get("price_display")):
+                    raise ValueError(f"ROBASE zero-sale chromas.gg row has a price: {slug}")
+        else:
+            price = item.get("cash_price_usd")
+            selected_marketplace = item.get("selected_marketplace")
+            chromas_sales = _nonnegative_int(item.get("selected_marketplace_sold_7d", 0), "selected_marketplace_sold_7d")
         if not isinstance(slug, str) or not slug or slug in seen_slugs:
             raise ValueError("ROBASE item slug is missing or duplicated")
         seen_slugs.add(slug)
@@ -78,14 +100,17 @@ def _build_daily_entry(snapshot: dict[str, Any], now: datetime) -> dict[str, Any
             raise ValueError("ROBASE item name is invalid")
         if item.get("status") != "verified":
             raise ValueError(f"ROBASE item page is not verified: {slug}")
-        if selected_marketplace is None:
-            if chromas_sales != 0 or price is not None or window is not None:
+        has_chromas_price = chromas_sales > 0 and price is not None
+        if not has_chromas_price:
+            if chromas_sales != 0 or price is not None:
                 raise ValueError(f"ROBASE missing Chroma 7d price has inconsistent sales data: {slug}")
+            if not current_snapshot and (item.get("selected_marketplace") is not None or window is not None):
+                raise ValueError(f"ROBASE missing Chroma 7d price has inconsistent selection data: {slug}")
             price_value = None
             sample_quality = "no_chromas_7d_sales"
         else:
-            if selected_marketplace != "chromas.gg" or chromas_sales <= 0 or type(window) is not int or window != 7:
-                raise ValueError(f"ROBASE price is not exclusively chromas.gg 7d: {slug}")
+            if type(window) is not int or window != 7:
+                raise ValueError(f"ROBASE price is not a chromas.gg 7d sample: {slug}")
             if isinstance(price, bool) or not isinstance(price, (int, float)) or not math.isfinite(price) or price <= 0:
                 raise ValueError(f"ROBASE chromas.gg Price (7d) is invalid for {slug}")
             price_value = round(float(price), 6)

@@ -19,13 +19,22 @@ def make_snapshot(*, fetched_at="2026-11-23T12:00:00Z", count=222):
             "price_window_days": None if index == 0 else 7,
             "selected_marketplace": None if index == 0 else "chromas.gg",
             "selected_marketplace_sold_7d": 0 if index == 0 else (1 if index == 1 else 10),
+            "marketplace_prices": {
+                "chromas.gg": {
+                    "marketplace": "chromas.gg",
+                    "price_usd": None if index == 0 else 1.25 + index,
+                    "price_display": "" if index == 0 else "$" + f"{1.25 + index:.2f}",
+                    "sold_7d": 0 if index == 0 else (1 if index == 1 else 10),
+                }
+            },
+            "marketplace_selection_schema": 2,
             "status": "verified",
         })
     return {
-        "schema_version": 6,
+        "schema_version": 7,
         "source": "https://robase.gg/",
         "fetched_at_utc": fetched_at,
-        "price_basis": "chromas_gg_7d_price",
+        "price_basis": "lowest_chromas_gg_or_starpets_7d_net_price",
         "catalog_expected_count": count,
         "catalog_complete": True,
         "items": items,
@@ -94,7 +103,7 @@ class RobaseDailyHistoryTests(IsolatedDataTestCase):
         with self.assertRaisesRegex(ValueError, "duplicated"):
             record_daily_snapshot(duplicate, self.path, now=self.now)
         invalid_price = make_snapshot()
-        invalid_price["items"][2]["cash_price_usd"] = float("nan")
+        invalid_price["items"][2]["marketplace_prices"]["chromas.gg"]["price_usd"] = float("nan")
         with self.assertRaisesRegex(ValueError, "chromas.gg Price"):
             record_daily_snapshot(invalid_price, self.path, now=self.now)
         too_small = make_snapshot(count=10)

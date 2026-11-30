@@ -17,6 +17,7 @@ REQUIRED_COLUMNS = {
     "name", "cash_price_usd", "tier", "status", "verified_at_utc", "source", "notes"
 }
 DEFAULT_CASH_PRICE_FILE = Path("data/cash_prices.csv")
+MIN_MARKET_SALES_FOR_CASH = 3
 
 
 def parse_haircut_tiers(raw):
@@ -442,8 +443,12 @@ def load_robase_price_catalog(path="data/robase_prices.json", max_age_days=1, no
             eligible_markets.append(market_row)
         selected_marketplace = row.get("selected_marketplace")
         selected_sales = row.get("selected_marketplace_sold_7d", 0)
+        cash_sample_markets = [
+            market for market in eligible_markets
+            if market["sold_7d"] >= MIN_MARKET_SALES_FOR_CASH
+        ]
         expected_market = min(
-            eligible_markets,
+            cash_sample_markets or eligible_markets,
             key=lambda market: (float(market["price_usd"]), market["marketplace"]),
             default=None,
         )
@@ -554,7 +559,7 @@ def load_robase_price_catalog(path="data/robase_prices.json", max_age_days=1, no
     verified_rows = [row for row in items_by_slug.values() if row["status"] == "verified"]
     cash_eligible_rows = [
         row for row in verified_rows
-        if type(row.get("price_sample_count")) is int and row["price_sample_count"] >= 3
+        if type(row.get("price_sample_count")) is int and row["price_sample_count"] >= MIN_MARKET_SALES_FOR_CASH
     ]
     return {
         "items": items,
