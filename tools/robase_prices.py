@@ -49,6 +49,7 @@ CATEGORIES = {
     "Uncommon", "Common", "Unique", "Classic",
 }
 MARKETPLACE_NAMES = {
+    "starpets": "starpets",
     "chromas.gg": "chromas.gg",
     "chroma.gg": "chromas.gg",
 }
@@ -269,47 +270,54 @@ def _parse_item_detail(url: str, document: str, fetched_at_utc: str, etag="", la
     price = float(price_match.group("price").replace(",", "")) if price_match else None
     if not name or not category or (price is not None and price <= 0):
         raise ValueError(f"invalid ROBASE item detail: {url}")
-    # Cash valuation is intentionally sourced from one market only:
-    # the chromas.gg row's Price (7d). Never fall back to StarPets or blended prices.
-    chromas_market = None
+    # Use the lower seller-net 7-day price from StarPets or chromas.gg.
+    # This is conservative for cash valuation and never falls back to blended
+    # all-marketplaces prices or to markets outside the user's chosen pair.
+    marketplace_prices = {}
     for cells in table_parser.rows:
         if len(cells) < 4 or not str(cells[0]).strip().isdigit():
             continue
         marketplace_key = MARKETPLACE_NAMES.get(str(cells[1]).strip().casefold())
-        if marketplace_key != "chromas.gg":
+        if marketplace_key not in {"starpets", "chromas.gg"}:
             continue
         market_price_match = PRICE_RE.fullmatch(str(cells[2]).strip())
         sold_text = str(cells[3]).strip().replace(",", "")
         if not sold_text.isdigit():
-            raise ValueError(f"invalid ROBASE chromas.gg Sold (7d) value for {name}")
+            raise ValueError(f"invalid ROBASE {marketplace_key} Sold (7d) value for {name}")
         market_sold_7d = int(sold_text)
-        if chromas_market is not None:
-            raise ValueError(f"duplicate ROBASE chromas.gg marketplace row for {name}")
+        if marketplace_key in marketplace_prices:
+            raise ValueError(f"duplicate ROBASE {marketplace_key} marketplace row for {name}")
         if market_sold_7d == 0:
-            # ROBASE displays an em dash for Price (7d) when there were no
-            # completed Chroma sales in the window. Preserve the zero sample,
-            # but never turn an old 30d value or another marketplace into a price.
-            chromas_market = {
-                "marketplace": "chromas.gg",
+            if market_price_match:
+                raise ValueError(f"zero-sale ROBASE {marketplace_key} row has a 7d price for {name}")
+            marketplace_prices[marketplace_key] = {
+                "marketplace": marketplace_key,
                 "price_usd": None,
                 "price_display": "",
                 "sold_7d": 0,
             }
             continue
         if not market_price_match:
-            raise ValueError(f"ROBASE chromas.gg Price (7d) is missing despite sales for {name}")
+            raise ValueError(f"ROBASE {marketplace_key} Price (7d) is missing despite sales for {name}")
         market_price = float(market_price_match.group(1))
         if market_price <= 0:
-            raise ValueError(f"invalid ROBASE chromas.gg 7d market price for {name}")
-        chromas_market = {
-            "marketplace": "chromas.gg",
+            raise ValueError(f"invalid ROBASE {marketplace_key} 7d market price for {name}")
+        marketplace_prices[marketplace_key] = {
+            "marketplace": marketplace_key,
             "price_usd": market_price,
             "price_display": "$" + market_price_match.group(1),
             "sold_7d": market_sold_7d,
         }
-    marketplace_prices = {"chromas.gg": chromas_market} if chromas_market else {}
-    selected_marketplace = "chromas.gg" if chromas_market and chromas_market["sold_7d"] > 0 else None
-    selected_market = chromas_market if selected_marketplace else None
+    eligible_markets = [
+        market for market in marketplace_prices.values()
+        if market["sold_7d"] > 0 and market["price_usd"] is not None
+    ]
+    selected_market = min(
+        eligible_markets,
+        key=lambda market: (market["price_usd"], market["marketplace"]),
+        default=None,
+    )
+    selected_marketplace = selected_market["marketplace"] if selected_market else None
     sold_7d_stat = DETAIL_SOLD_7D_STAT_RE.search(text)
     sold_30d_stat = DETAIL_SOLD_30D_STAT_RE.search(text)
     sold_7d_match = DETAIL_SOLD_7D_RE.search(text)
@@ -340,7 +348,7 @@ def _parse_item_detail(url: str, document: str, fetched_at_utc: str, etag="", la
         "og_image_url": og_image_url,
         "og_image_slug": image_slug,
         "bloxswaps_slug": image_slug or ROBASE_BLOXSWAPS_SLUG_OVERRIDES.get(slug.casefold(), ""),
-        # The live cash price is exclusively chromas.gg Price (7d).
+        "marketplace_selection_schema": 2,
         "cash_price_usd": selected_market["price_usd"] if selected_market else None,
         "price_display": selected_market["price_display"] if selected_market else "",
         "all_marketplaces_price_usd": price,
@@ -357,7 +365,7 @@ def _parse_item_detail(url: str, document: str, fetched_at_utc: str, etag="", la
         "bloxswaps_holders": int(supply_match.group(2).replace(",", "")) if supply_match else None,
         "status": "verified",
         "source": url,
-        "price_basis": "chromas_gg_7d_price",
+        "price_basis": "lowest_chromas_gg_or_starpets_7d_net_price",
         "last_checked_at_utc": fetched_at_utc,
         "price_updated_at_utc": fetched_at_utc,
         "etag": etag or "",
@@ -368,6 +376,10 @@ def _parse_item_detail(url: str, document: str, fetched_at_utc: str, etag="", la
 def _fetch_item_detail(url: str, cached: dict | None):
     headers = dict(ROBASE_REQUEST_HEADERS)
     cached = cached if isinstance(cached, dict) else {}
+    # Force one unconditional refresh of pre-v2 rows so StarPets data is
+    # populated before a 304 response can retain the old chromas-only schema.
+    if cached.get("marketplace_selection_schema") != 2:
+        cached = {**cached, "etag": "", "last_modified": ""}
     if cached.get("etag"):
         headers["If-None-Match"] = str(cached["etag"])
     if cached.get("last_modified"):
@@ -476,10 +488,16 @@ def _load_previous_snapshot(path: Path):
         data = json.loads(path.read_text(encoding="utf-8"))
     except (OSError, ValueError, TypeError):
         return {}
+    supported_basis = (
+        (data.get("schema_version") == 6 and data.get("price_basis") == "chromas_gg_7d_price")
+        or (
+            data.get("schema_version") == 7
+            and data.get("price_basis") == "lowest_chromas_gg_or_starpets_7d_net_price"
+        )
+    )
     if (
         not isinstance(data, dict)
-        or data.get("schema_version") != 6
-        or data.get("price_basis") != "chromas_gg_7d_price"
+        or not supported_basis
         or data.get("catalog_complete") is not True
         or not isinstance(data.get("items"), list)
     ):
@@ -581,10 +599,10 @@ def fetch_snapshot(output: Path = DEFAULT_OUTPUT, timeout: int = REQUEST_TIMEOUT
         )
     )
     snapshot = {
-        "schema_version": 6,
+        "schema_version": 7,
         "source": URL,
         "fetched_at_utc": now,
-        "price_basis": "chromas_gg_7d_price",
+        "price_basis": "lowest_chromas_gg_or_starpets_7d_net_price",
         "catalog_expected_count": expected_count,
         "catalog_complete": complete,
         "item_pages_updated": updated,

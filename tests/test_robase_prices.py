@@ -72,7 +72,7 @@ class RobasePriceParserTests(IsolatedDataTestCase):
             {"https://robase.gg/item/harvester", "https://robase.gg/item/chroma-emberscythe"},
         )
 
-    def test_item_detail_uses_chromas_gg_price_7d_only_even_when_starpets_is_cheaper(self):
+    def test_item_detail_uses_lowest_starpets_or_chromas_gg_seller_net_price(self):
         html = """
         <main>
           <table>
@@ -90,19 +90,19 @@ class RobasePriceParserTests(IsolatedDataTestCase):
         item = _parse_item_detail(
             "https://robase.gg/item/sweet", html, "2026-11-26T12:00:00Z"
         )
-        self.assertEqual(item["cash_price_usd"], 2.80)
-        self.assertEqual(item["price_display"], "$2.80")
-        self.assertEqual(item["selected_marketplace"], "chromas.gg")
-        self.assertEqual(item["selected_marketplace_sold_7d"], 86)
-        self.assertEqual(set(item["marketplace_prices"]), {"chromas.gg"})
-        self.assertEqual(item["price_basis"], "chromas_gg_7d_price")
+        self.assertEqual(item["cash_price_usd"], 1.90)
+        self.assertEqual(item["price_display"], "$1.90")
+        self.assertEqual(item["selected_marketplace"], "starpets")
+        self.assertEqual(item["selected_marketplace_sold_7d"], 761)
+        self.assertEqual(set(item["marketplace_prices"]), {"starpets", "chromas.gg"})
+        self.assertEqual(item["price_basis"], "lowest_chromas_gg_or_starpets_7d_net_price")
 
-    def test_item_detail_does_not_fall_back_to_starpets_when_chromas_has_no_7d_sales(self):
+    def test_item_detail_falls_back_to_starpets_when_chromas_has_no_7d_sales(self):
         html = """
         <main>
           <table>
             <tr><td>1</td><td>StarPets</td><td>$1.90</td><td>761</td><td>$4,053.65</td><td>$18,404.80</td><td>91.0%</td><td>32%</td><td>$5,889.54</td><td>yesterday</td></tr>
-            <tr><td>2</td><td>chromas.gg</td><td>$2.80</td><td>0</td><td>$0</td><td>$0</td><td>0%</td><td>5%</td><td>$0</td><td>—</td></tr>
+            <tr><td>2</td><td>chromas.gg</td><td>—</td><td>0</td><td>$0</td><td>$0</td><td>0%</td><td>5%</td><td>$0</td><td>—</td></tr>
           </table>
           <h2>About Sweet</h2>
           <p>Sweet is a Godly item in Roblox Murder Mystery 2 (MM2). It has not sold in the last 7 days; over the last 30 days it sold for $451.25 on average after the marketplace fee.</p>
@@ -111,13 +111,14 @@ class RobasePriceParserTests(IsolatedDataTestCase):
         item = _parse_item_detail(
             "https://robase.gg/item/sweet", html, "2026-11-26T12:00:00Z"
         )
-        self.assertIsNone(item["cash_price_usd"])
+        self.assertEqual(item["cash_price_usd"], 1.90)
         self.assertEqual(item["all_marketplaces_price_usd"], 451.25)
-        self.assertEqual(item["price_display"], "")
-        self.assertIsNone(item["selected_marketplace"])
+        self.assertEqual(item["price_display"], "$1.90")
+        self.assertEqual(item["selected_marketplace"], "starpets")
         self.assertEqual(item["marketplace_prices"]["chromas.gg"]["sold_7d"], 0)
         self.assertIsNone(item["marketplace_prices"]["chromas.gg"]["price_usd"])
         self.assertEqual(item["marketplace_prices"]["chromas.gg"]["price_display"], "")
+        self.assertEqual(item["marketplace_prices"]["starpets"]["sold_7d"], 761)
 
     def test_item_detail_accepts_rendered_about_heading_and_description(self):
         html = """

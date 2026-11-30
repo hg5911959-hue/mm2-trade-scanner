@@ -2868,7 +2868,7 @@ def _wait_for_telegram_rate_limit():
 
 
 RBLXVALUE_ATTRIBUTION = "Data from rblxvalue.com"
-ROBASE_ATTRIBUTION = "Prices: chromas.gg Price (7d) via ROBASE"
+ROBASE_ATTRIBUTION = "Prices: lowest StarPets/chromas.gg Price (7d) via ROBASE"
 
 def _telegram_escape(value):
     return html_lib.escape(str(value), quote=False)
@@ -4362,7 +4362,7 @@ def evaluate_cash_listing_robase_only(listing, cash_catalog):
             "profit_worst": worst, "profit_best": best, "margin": margin, "manual_review": False,
             "uncertain_items": [], "cash_sell_haircut_pct": 0.0, "cash_sell_haircut_mode": "none",
             "cash_profit_worst": worst, "cash_profit_best": best,
-            "cash_price_basis": "chromas.gg Price (7d)", "cash_estimate_only": False,
+            "cash_price_basis": "lowest StarPets/chromas.gg Price (7d)", "cash_estimate_only": False,
             "receive_demand_score": None, "receive_stability_score": None}, []
 
 
@@ -4551,7 +4551,7 @@ def evaluate_cash_listing(listing, values, aliases, cash_catalog, estimate_mode=
         "cash_sell_haircut_mode": "none",
         "cash_profit_worst": profit_worst,
         "cash_profit_best": profit_best,
-        "cash_price_basis": "chromas.gg Price (7d)",
+        "cash_price_basis": "lowest StarPets/chromas.gg Price (7d)",
         "cash_estimate_only": False,
         "receive_demand_score": None,
         "receive_stability_score": None,
@@ -4568,7 +4568,7 @@ def qualifies_cash(result):
     if (
         result.get("manual_review") is not False
         or result.get("cash_estimate_only") is not False
-        or result.get("cash_price_basis") != "chromas.gg Price (7d)"
+        or result.get("cash_price_basis") != "lowest StarPets/chromas.gg Price (7d)"
     ):
         return False
     if "cash_profit_worst" not in result or "margin" not in result or "give_total_max" not in result:

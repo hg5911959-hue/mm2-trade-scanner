@@ -353,8 +353,16 @@ def load_robase_price_catalog(path="data/robase_prices.json", max_age_days=1, no
     except (OSError, UnicodeDecodeError, json.JSONDecodeError) as exc:
         raise RuntimeError("[cash] ROBASE price snapshot is missing or invalid.") from exc
 
-    if snapshot.get("schema_version") != 6 or snapshot.get("price_basis") != "chromas_gg_7d_price":
-        raise RuntimeError("[cash] ROBASE snapshot is not the chromas.gg 7-day price schema.")
+    schema_version = snapshot.get("schema_version")
+    price_basis = snapshot.get("price_basis")
+    legacy_chromas_only = schema_version == 6 and price_basis == "chromas_gg_7d_price"
+    current_pair_basis = (
+        schema_version == 7
+        and price_basis == "lowest_chromas_gg_or_starpets_7d_net_price"
+    )
+    if not (legacy_chromas_only or current_pair_basis):
+        raise RuntimeError("[cash] ROBASE snapshot is not a supported 7-day marketplace price schema.")
+    allowed_marketplaces = {"chromas.gg"} if legacy_chromas_only else {"chromas.gg", "starpets"}
     expected = snapshot.get("catalog_expected_count")
     rows = snapshot.get("items")
     if (
@@ -404,59 +412,65 @@ def load_robase_price_catalog(path="data/robase_prices.json", max_age_days=1, no
         marketplace_prices = row.get("marketplace_prices")
         if not isinstance(marketplace_prices, dict):
             raise TypeError(f"[cash] ROBASE marketplace breakdown is missing: {name or slug}")
-        if set(marketplace_prices) - {"chromas.gg"}:
-            raise RuntimeError(f"[cash] Non-Chroma marketplace data is forbidden: {name or slug}")
-        chromas_row = marketplace_prices.get("chromas.gg")
-        if chromas_row is not None:
-            if not isinstance(chromas_row, dict) or chromas_row.get("marketplace") != "chromas.gg":
-                raise RuntimeError(f"[cash] Invalid chromas.gg marketplace identity: {name or slug}")
-            market_sales = chromas_row.get("sold_7d")
+        if set(marketplace_prices) - allowed_marketplaces:
+            raise RuntimeError(f"[cash] Unsupported marketplace data is forbidden: {name or slug}")
+        eligible_markets = []
+        for market_name, market_row in marketplace_prices.items():
+            if not isinstance(market_row, dict) or market_row.get("marketplace") != market_name:
+                raise RuntimeError(f"[cash] Invalid {market_name} marketplace identity: {name or slug}")
+            market_sales = market_row.get("sold_7d")
             if type(market_sales) is not int or market_sales < 0:
-                raise RuntimeError(f"[cash] Invalid chromas.gg Sold (7d) data: {name or slug}")
-            raw_market_price = chromas_row.get("price_usd")
-            raw_market_display = str(chromas_row.get("price_display") or "").strip()
+                raise RuntimeError(f"[cash] Invalid {market_name} Sold (7d) data: {name or slug}")
+            raw_market_price = market_row.get("price_usd")
+            raw_market_display = str(market_row.get("price_display") or "").strip()
             if market_sales == 0:
                 if raw_market_price is not None or raw_market_display:
-                    raise RuntimeError(f"[cash] A zero-sale chromas.gg row cannot carry a usable 7d price: {name or slug}")
-            else:
-                try:
-                    market_price = float(raw_market_price)
-                    display_market_price = float(raw_market_display.removeprefix("$").replace(",", ""))
-                except (TypeError, ValueError, OverflowError):
-                    raise RuntimeError(f"[cash] Invalid chromas.gg 7d price data: {name or slug}")
-                if (
-                    not math.isfinite(market_price) or market_price <= 0
-                    or not math.isfinite(display_market_price) or abs(display_market_price - market_price) > 0.0000001
-                    or not raw_market_display.startswith("$")
-                ):
-                    raise RuntimeError(f"[cash] Invalid chromas.gg 7d price data: {name or slug}")
+                    raise RuntimeError(f"[cash] A zero-sale {market_name} row cannot carry a usable 7d price: {name or slug}")
+                continue
+            try:
+                market_price = float(raw_market_price)
+                display_market_price = float(raw_market_display.removeprefix("$").replace(",", ""))
+            except (TypeError, ValueError, OverflowError):
+                raise RuntimeError(f"[cash] Invalid {market_name} 7d price data: {name or slug}")
+            if (
+                not math.isfinite(market_price) or market_price <= 0
+                or not math.isfinite(display_market_price)
+                or abs(display_market_price - market_price) > 0.0000001
+                or not raw_market_display.startswith("$")
+            ):
+                raise RuntimeError(f"[cash] Invalid {market_name} 7d price data: {name or slug}")
+            eligible_markets.append(market_row)
         selected_marketplace = row.get("selected_marketplace")
         selected_sales = row.get("selected_marketplace_sold_7d", 0)
-        if selected_marketplace is None:
-            if row.get("cash_price_usd") is not None or display:
-                raise RuntimeError(f"[cash] Missing chromas.gg price has a fallback value: {name or slug}")
-            if chromas_row is not None and chromas_row.get("sold_7d", 0) > 0:
-                raise RuntimeError(f"[cash] chromas.gg sales exist but its price was not selected: {name or slug}")
+        expected_market = min(
+            eligible_markets,
+            key=lambda market: (float(market["price_usd"]), market["marketplace"]),
+            default=None,
+        )
+        if expected_market is None:
+            if selected_marketplace is not None or row.get("cash_price_usd") is not None or display or selected_sales != 0:
+                raise RuntimeError(f"[cash] Missing 7-day marketplace price has a fallback value: {name or slug}")
             price = None
             display_price = None
         else:
-            if selected_marketplace != "chromas.gg" or chromas_row is None:
-                raise RuntimeError(f"[cash] Only chromas.gg may supply a live cash price: {name or slug}")
-            selected_row = chromas_row
+            if selected_marketplace != expected_market["marketplace"]:
+                raise RuntimeError(f"[cash] Selected marketplace is not the lowest allowed 7-day price: {name or slug}")
+            selected_row = expected_market
             try:
                 price = float(row.get("cash_price_usd"))
                 display_price = float(display.removeprefix("$").replace(",", ""))
             except (TypeError, ValueError, OverflowError):
-                raise RuntimeError(f"[cash] Invalid chromas.gg selected price: {name or slug}")
+                raise RuntimeError(f"[cash] Invalid selected ROBASE marketplace price: {name or slug}")
             if (
-                selected_sales <= 0
+                type(selected_sales) is not int or selected_sales <= 0
                 or not math.isfinite(price) or price <= 0
-                or not math.isfinite(display_price) or abs(display_price - price) > 0.0000001
+                or not math.isfinite(display_price)
+                or abs(display_price - price) > 0.0000001
                 or not display.startswith("$")
                 or abs(price - float(selected_row["price_usd"])) > 0.0000001
                 or selected_sales != selected_row["sold_7d"]
             ):
-                raise RuntimeError(f"[cash] Selected price does not match chromas.gg Price (7d): {name or slug}")
+                raise RuntimeError(f"[cash] Selected price does not match {selected_marketplace} Price (7d): {name or slug}")
         if (
             not name or len(name) > 100 or not key
             or not row.get("robase_category")
@@ -505,10 +519,10 @@ def load_robase_price_catalog(path="data/robase_prices.json", max_age_days=1, no
             "marketplace_prices": marketplace_prices,
             "source": source,
             "notes": (
-                "Last valid ROBASE chromas.gg Price (7d); refresh failed, cached row still within freshness limit"
+                f"Last valid ROBASE {selected_marketplace} Price (7d); refresh failed, cached row still within freshness limit"
                 if refresh_failed and selected_marketplace else
-                "ROBASE chromas.gg Price (7d)" if selected_marketplace else
-                "No chromas.gg sales in the last 7 days"
+                f"ROBASE {selected_marketplace} Price (7d)" if selected_marketplace else
+                "No StarPets or chromas.gg sales in the last 7 days"
             ),
         }
         items_by_slug[slug] = entry

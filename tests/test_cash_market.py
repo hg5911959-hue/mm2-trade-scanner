@@ -337,10 +337,10 @@ class CashMarketTests(IsolatedDataTestCase):
                 "bloxswaps_holders": 500,
             })
         return {
-            "schema_version": 6,
+            "schema_version": 7,
             "source": "https://robase.gg/",
             "fetched_at_utc": checked,
-            "price_basis": "chromas_gg_7d_price",
+            "price_basis": "lowest_chromas_gg_or_starpets_7d_net_price",
             "catalog_expected_count": 222,
             "catalog_complete": True,
             "items": rows,
@@ -395,7 +395,56 @@ class CashMarketTests(IsolatedDataTestCase):
         self.assertEqual(normal[0], 2.5)
         self.assertEqual(normal[3], [])
 
-    def test_robase_catalog_rejects_non_chromas_market_data_instead_of_falling_back(self):
+    def test_robase_catalog_accepts_starpets_when_chromas_has_no_7d_sales(self):
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "robase.json"
+            now = datetime(2026, 11, 21, tzinfo=UTC)
+            snapshot = self._robase_snapshot(now)
+            row = snapshot["items"][0]
+            row["marketplace_prices"]["starpets"] = {
+                "marketplace": "starpets", "price_usd": 1.75,
+                "price_display": "$1.75", "sold_7d": 8,
+            }
+            row["cash_price_usd"] = 1.75
+            row["price_display"] = "$1.75"
+            row["selected_marketplace"] = "starpets"
+            row["selected_marketplace_sold_7d"] = 8
+            path.write_text(json.dumps(snapshot), encoding="utf-8")
+            catalog = load_robase_price_catalog(path, now=now)
+            selected = catalog["items_by_slug"]["item-0"]
+            self.assertEqual(selected["cash_price_usd"], 1.75)
+            self.assertEqual(selected["selected_marketplace"], "starpets")
+            self.assertEqual(selected["price_sample_count"], 8)
+            result = calculate_cash_side(
+                [{"canonical_name": "Item 0", "robase_slug": "item-0",
+                  "quantity_min": 1, "quantity_max": 1}],
+                catalog, "receive", 0, now=now,
+            )
+            self.assertEqual(result[0:2], (1.75, 1.75))
+            self.assertEqual(result[3], [])
+
+    def test_robase_catalog_enforces_lowest_price_between_allowed_markets(self):
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "robase.json"
+            now = datetime(2026, 11, 21, tzinfo=UTC)
+            snapshot = self._robase_snapshot(now)
+            row = snapshot["items"][2]
+            row["marketplace_prices"]["starpets"] = {
+                "marketplace": "starpets", "price_usd": 1.90,
+                "price_display": "$1.90", "sold_7d": 40,
+            }
+            row["cash_price_usd"] = 1.90
+            row["price_display"] = "$1.90"
+            row["selected_marketplace"] = "starpets"
+            row["selected_marketplace_sold_7d"] = 40
+            path.write_text(json.dumps(snapshot), encoding="utf-8")
+            catalog = load_robase_price_catalog(path, now=now)
+            selected = catalog["items_by_slug"]["item-2"]
+            self.assertEqual(selected["selected_marketplace"], "starpets")
+            self.assertEqual(selected["cash_price_usd"], 1.90)
+            self.assertEqual(selected["price_sample_count"], 40)
+
+    def test_robase_catalog_rejects_market_data_outside_starpets_and_chromas(self):
         with tempfile.TemporaryDirectory() as directory:
             path = Path(directory) / "robase.json"
             now = datetime(2026, 11, 21, tzinfo=UTC)
@@ -405,12 +454,12 @@ class CashMarketTests(IsolatedDataTestCase):
             snapshot["items"][0]["selected_marketplace_sold_7d"] = 0
             snapshot["items"][0]["cash_price_usd"] = None
             snapshot["items"][0]["price_display"] = ""
-            snapshot["items"][0]["marketplace_prices"]["starpets"] = {
-                "marketplace": "StarPets", "price_usd": 1.0,
+            snapshot["items"][0]["marketplace_prices"]["bhopp.com"] = {
+                "marketplace": "bhopp.com", "price_usd": 1.0,
                 "price_display": "$1.00", "sold_7d": 99,
             }
             path.write_text(json.dumps(snapshot), encoding="utf-8")
-            with self.assertRaisesRegex(RuntimeError, "Non-Chroma marketplace data is forbidden"):
+            with self.assertRaisesRegex(RuntimeError, "Unsupported marketplace data is forbidden"):
                 load_robase_price_catalog(path, now=now)
 
     def test_robase_catalog_rejects_any_stale_item_page(self):
