@@ -20,7 +20,7 @@ class CashProfitLabelTests(IsolatedDataTestCase):
             )
         )
         self.assertIn("EST. CASH PROFIT (after marketplace fee; before extra costs)", message)
-        self.assertIn("Chroma.gg Price (7d)", message)
+        self.assertIn("selected StarPets/chromas.gg Price (7d)", message)
         self.assertIn("additional costs/slippage are not included", message)
 
     def test_legacy_value_alert_does_not_receive_cash_fee_disclaimer(self):
