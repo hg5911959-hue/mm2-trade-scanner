@@ -22,6 +22,14 @@ from urllib.request import Request, urlopen
 from tools.retry_after import retry_after_seconds
 
 URL = "https://robase.gg/"
+ROBASE_REQUEST_HEADERS = {
+    "User-Agent": (
+        "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 "
+        "(KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36"
+    ),
+    "Accept": "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
+    "Accept-Language": "en-US,en;q=0.9",
+}
 DEFAULT_OUTPUT = Path("data/robase_prices.json")
 
 # Exact ROBASE page-slug -> BloxSwaps item-slug bridges for 2026 variants
@@ -358,10 +366,7 @@ def _parse_item_detail(url: str, document: str, fetched_at_utc: str, etag="", la
 
 
 def _fetch_item_detail(url: str, cached: dict | None):
-    headers = {
-        "User-Agent": "MM2-Trade-Scanner/1.0 (public ROBASE price sync; contact repository owner)",
-        "Accept": "text/html",
-    }
+    headers = dict(ROBASE_REQUEST_HEADERS)
     cached = cached if isinstance(cached, dict) else {}
     if cached.get("etag"):
         headers["If-None-Match"] = str(cached["etag"])
@@ -489,10 +494,7 @@ def fetch_snapshot(output: Path = DEFAULT_OUTPUT, timeout: int = REQUEST_TIMEOUT
         for row in previous.get("items", [])
         if isinstance(row, dict) and row.get("robase_slug")
     }
-    request = Request(URL, headers={
-        "User-Agent": "MM2-Trade-Scanner/1.0 (public ROBASE price sync; contact repository owner)",
-        "Accept": "text/html",
-    })
+    request = Request(URL, headers=dict(ROBASE_REQUEST_HEADERS))
     try:
         with urlopen(request, timeout=timeout) as response:
             if response.status != 200:
