@@ -180,7 +180,12 @@ jobs:
               rm -f data/api_key_blocked.json
               echo "[rblxvalue-key-block] no active breaker state to persist"
             fi
-            git add -A -- data/rblxvalue_request_budget.json data/api_key_blocked.json
+            git add -f data/rblxvalue_request_budget.json
+            if [ -f data/api_key_blocked.json ]; then
+              git add -f data/api_key_blocked.json
+            else
+              git rm -f --ignore-unmatch data/api_key_blocked.json
+            fi
             if git diff --cached --quiet; then
               echo "RBLXValue API safety ledger unchanged."
               exit 0
