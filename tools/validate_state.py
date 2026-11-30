@@ -94,9 +94,10 @@ def _validate_api_key_block_document(block: Any) -> list[str]:
     consecutive = block.get("consecutive_blocks")
     seconds = block.get("blocked_seconds")
     until = block.get("blocked_until_epoch")
+    schema_version = block.get("schema_version")
     if (
-        type(block.get("schema_version")) is not int
-        or block.get("schema_version") != 2
+        type(schema_version) is not int
+        or schema_version not in (2, 3)
         or not isinstance(permanent, bool)
         or type(consecutive) is not int or consecutive < 1
         or not _finite_positive(seconds)
@@ -105,7 +106,10 @@ def _validate_api_key_block_document(block: Any) -> list[str]:
     ):
         errors.append("RBLXValue breaker timing or schema is invalid")
     else:
-        expected_permanent = consecutive >= 5
+        # Schema 2 retains the historical permanent lock after three rejections.
+        # Schema 3 implements the revised 6h -> 12h -> 24h -> 48h -> permanent policy.
+        permanent_after = 3 if schema_version == 2 else 5
+        expected_permanent = consecutive >= permanent_after
         expected_seconds = (21600, 43200, 86400, 172800)[min(consecutive - 1, 3)]
         if permanent != expected_permanent or seconds != expected_seconds:
             errors.append("RBLXValue breaker escalation is inconsistent")
