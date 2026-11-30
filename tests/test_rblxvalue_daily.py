@@ -176,6 +176,34 @@ class RBLXValueDailyTests(IsolatedDataTestCase):
             ledger = json.loads(budget.read_text(encoding="utf-8"))
             self.assertEqual(len(ledger["request_timestamps_epoch"]), 1)
 
+    def test_http_200_credential_error_payload_opens_breaker(self):
+        class Response:
+            status = 200
+
+            def __enter__(self):
+                return self
+
+            def __exit__(self, *_args):
+                return False
+
+            def read(self, _limit):
+                return b'{"error":"API key inactive"}'
+
+        with tempfile.TemporaryDirectory() as directory:
+            budget = Path(directory) / "rblxvalue_request_budget.json"
+            blocked = Path(directory) / "api_key_blocked.json"
+            client = RBLXValueClient("rbx_test_key", sleep=lambda _seconds: None)
+            with (
+                patch.object(daily.rblxvalue_guard, "BUDGET_FILE", budget),
+                patch.object(daily.rblxvalue_guard, "BLOCK_FILE", blocked),
+                patch.object(daily.API_OPENER, "open", return_value=Response()),
+            ):
+                with self.assertRaises(RblxValueKeyBlocked):
+                    client._get_json("/meta")
+            state = json.loads(blocked.read_text(encoding="utf-8"))
+            self.assertEqual(state["consecutive_blocks"], 1)
+            self.assertEqual(state["blocked_seconds"], 6 * 3600)
+
     def test_successful_authenticated_response_clears_previous_breaker(self):
         class Response:
             status = 200
