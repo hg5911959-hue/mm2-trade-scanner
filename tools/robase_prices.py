@@ -11,6 +11,7 @@ import json
 import os
 import re
 import tempfile
+import threading
 import time
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from datetime import datetime, timezone
@@ -419,6 +420,205 @@ def _fetch_item_detail(url: str, cached: dict | None):
                 continue
     raise RuntimeError(f"ROBASE item page failed after retries: {url}")
 
+
+# Free, unauthenticated Jina Reader transport used only when ROBASE blocks
+# GitHub Actions. It relays ROBASE pages; it is not a pricing source.
+JINA_READER_PREFIX = "https://r.jina.ai/https://robase.gg/item/"
+JINA_REQUEST_INTERVAL_SECONDS = 3.2  # public Reader limit: 20 requests/minute
+JINA_REQUEST_TIMEOUT_SECONDS = 30
+_JINA_RATE_LOCK = threading.Lock()
+_JINA_NEXT_REQUEST_AT = 0.0
+
+
+def _wait_for_jina_rate_slot():
+    """Enforce the unauthenticated Reader limit across all detail-page workers."""
+    global _JINA_NEXT_REQUEST_AT
+    with _JINA_RATE_LOCK:
+        now = time.monotonic()
+        slot = max(now, _JINA_NEXT_REQUEST_AT)
+        _JINA_NEXT_REQUEST_AT = slot + JINA_REQUEST_INTERVAL_SECONDS
+    delay = slot - now
+    if delay > 0:
+        time.sleep(delay)
+
+
+def _parse_jina_item_detail(url: str, document: str, fetched_at_utc: str, cached: dict) -> dict:
+    """Parse only the chromas.gg Price (7d) row from Jina's ROBASE markdown."""
+    if not isinstance(document, str) or not document.strip() or len(document) > 1_000_000:
+        raise ValueError("Jina Reader returned an empty or oversized ROBASE item page")
+    slug = urlsplit(url).path.rstrip("/").rsplit("/", 1)[-1].casefold()
+    if not re.fullmatch(r"[a-z0-9-]{1,100}", slug):
+        raise ValueError("invalid ROBASE item slug for Jina Reader")
+    lines = [
+        line[2:] if line.startswith("> ") else line
+        for line in document.splitlines()
+    ]
+    markdown = "\n".join(lines)
+    about_match = re.search(r"(?im)^#{1,6}\s+About\s+(.+?)\s*$", markdown)
+    description_match = re.search(
+        r"(?P<name>.+?)\s+is\s+(?:a|an)\s+(?P<category>.+?)\s+"
+        r"item in Roblox Murder Mystery 2\s+\(MM2\)",
+        markdown,
+        re.I,
+    )
+    if not about_match or not description_match:
+        raise ValueError(f"Jina Reader page omitted canonical ROBASE identity: {slug}")
+    name = " ".join(about_match.group(1).split())
+    described_name = " ".join(description_match.group("name").split())
+    category = " ".join(description_match.group("category").split())
+    if name.casefold() != described_name.casefold():
+        raise ValueError(f"Jina Reader item identity mismatch: {slug}")
+    cached_name = " ".join(str((cached or {}).get("name") or "").split())
+    if cached_name and cached_name.casefold() != name.casefold():
+        raise ValueError(f"Jina Reader item name changed for cached slug: {slug}")
+
+    chromas_cells = None
+    for line in lines:
+        if "|" not in line or "chromas.gg" not in line.casefold():
+            continue
+        cells = [cell.strip() for cell in line.strip().strip("|").split("|")]
+        if len(cells) >= 4 and "chromas.gg" in cells[1].casefold():
+            chromas_cells = cells
+            break
+    if chromas_cells is None:
+        raise ValueError(f"Jina Reader page omitted the chromas.gg 7d row: {slug}")
+
+    raw_price = chromas_cells[2].replace(",", "").strip()
+    raw_sold = chromas_cells[3].replace(",", "").strip()
+    if not raw_sold.isdigit():
+        raise ValueError(f"invalid chromas.gg Sold (7d) count: {slug}")
+    market_sold_7d = int(raw_sold)
+    if raw_price in {"—", "-", ""}:
+        market_price = None
+        market_display = ""
+    else:
+        price_match = re.fullmatch(r"\$\s*([0-9]+(?:\.[0-9]+)?)", raw_price)
+        if not price_match:
+            raise ValueError(f"invalid chromas.gg Price (7d): {slug}")
+        market_price = float(price_match.group(1))
+        if not math.isfinite(market_price) or market_price <= 0:
+            raise ValueError(f"non-positive chromas.gg Price (7d): {slug}")
+        market_display = "$" + price_match.group(1)
+    if (market_sold_7d == 0) != (market_price is None):
+        raise ValueError(f"chromas.gg price/sales mismatch: {slug}")
+
+    old = dict(cached or {})
+    old_signature = (
+        old.get("selected_marketplace"),
+        old.get("price_display"),
+        old.get("marketplace_prices"),
+    )
+    chromas_market = {
+        "marketplace": "chromas.gg",
+        "price_usd": market_price,
+        "price_display": market_display,
+        "sold_7d": market_sold_7d,
+    }
+    selected = "chromas.gg" if market_sold_7d > 0 else None
+    fresh = dict(old)
+    fresh.update({
+        "name": name,
+        "robase_slug": slug,
+        "robase_category": category,
+        "cash_price_usd": market_price,
+        "price_display": market_display,
+        "marketplace_prices": {"chromas.gg": chromas_market},
+        "selected_marketplace": selected,
+        "selected_marketplace_sold_7d": market_sold_7d,
+        "price_window_days": 7 if selected else None,
+        "status": "verified",
+        "source": url,
+        "price_basis": "chromas_gg_7d_price",
+        "last_checked_at_utc": fetched_at_utc,
+        "etag": "",
+        "last_modified": "",
+    })
+    total_sales = re.search(
+        r"(?P<sold7>[0-9,]+)\s+cop(?:y|ies)\s+(?:changed hands|sold) in the last 7 days"
+        r".*?\((?P<sold30>[0-9,]+)\s+in 30 days\)",
+        markdown,
+        re.I | re.S,
+    )
+    if total_sales:
+        fresh["sold_7d"] = int(total_sales.group("sold7").replace(",", ""))
+        fresh["sold_30d"] = int(total_sales.group("sold30").replace(",", ""))
+    else:
+        no_recent_sales = re.search(
+            r"(?P<sold30>[0-9,]+)\s+cop(?:y|ies)\s+sold in the last 30 days,\s*none in the last 7 days",
+            markdown,
+            re.I,
+        )
+        if no_recent_sales:
+            fresh["sold_7d"] = 0
+            fresh["sold_30d"] = int(no_recent_sales.group("sold30").replace(",", ""))
+    value_match = re.search(r"Its value is\s+([0-9,]+)", markdown, re.I)
+    if value_match:
+        fresh["bloxswaps_value"] = int(value_match.group(1).replace(",", ""))
+    supply_match = DETAIL_SUPPLY_RE.search(markdown)
+    if supply_match:
+        fresh["bloxswaps_copies"] = int(supply_match.group(1).replace(",", ""))
+        fresh["bloxswaps_holders"] = int(supply_match.group(2).replace(",", ""))
+    new_signature = (
+        fresh.get("selected_marketplace"),
+        fresh.get("price_display"),
+        fresh.get("marketplace_prices"),
+    )
+    fresh["price_updated_at_utc"] = (
+        old.get("price_updated_at_utc") or fetched_at_utc
+        if old_signature == new_signature
+        else fetched_at_utc
+    )
+    return fresh
+
+
+def _fetch_item_detail_jina(url: str, cached: dict | None):
+    """Fetch a ROBASE item page through Jina Reader when direct access is blocked."""
+    slug = urlsplit(url).path.rstrip("/").rsplit("/", 1)[-1].casefold()
+    if not re.fullmatch(r"[a-z0-9-]{1,100}", slug):
+        raise ValueError("invalid ROBASE item slug for Jina Reader")
+    request = Request(
+        JINA_READER_PREFIX + slug,
+        headers={
+            "Accept": "text/plain",
+            "X-Engine": "direct",
+            "X-Respond-With": "markdown",
+            "X-No-Cache": "true",
+        },
+    )
+    for attempt in range(3):
+        _wait_for_jina_rate_slot()
+        try:
+            with urlopen(request, timeout=JINA_REQUEST_TIMEOUT_SECONDS) as response:
+                if response.status != 200:
+                    raise RuntimeError(f"Jina Reader returned HTTP {response.status}")
+                raw = response.read(1_000_001)
+                if len(raw) > 1_000_000:
+                    raise RuntimeError(f"Jina Reader item page exceeded 1 MB: {slug}")
+                document = raw.decode("utf-8", errors="strict")
+            fetched_at = _utc_now()
+            fresh = _parse_jina_item_detail(url, document, fetched_at, cached or {})
+            old_signature = (
+                (cached or {}).get("selected_marketplace"),
+                (cached or {}).get("price_display"),
+                (cached or {}).get("marketplace_prices"),
+            )
+            new_signature = (
+                fresh.get("selected_marketplace"),
+                fresh.get("price_display"),
+                fresh.get("marketplace_prices"),
+            )
+            return fresh, "unchanged" if old_signature == new_signature else "updated"
+        except HTTPError as exc:
+            if exc.code not in {429, 500, 502, 503, 504} or attempt == 2:
+                raise
+            retry_after = retry_after_seconds((exc.headers or {}).get("Retry-After", "")) or 0.0
+            time.sleep(min(60.0, max(retry_after, 2.0 ** attempt)))
+        except (TimeoutError, URLError, UnicodeDecodeError, ValueError) as exc:
+            if attempt == 2:
+                raise
+            time.sleep(2.0 ** attempt)
+    raise RuntimeError(f"Jina Reader item refresh failed after retries: {slug}")
+
 def _write_json_atomic(path: Path, payload: dict):
     """Write JSON atomically without replacing a good snapshot with partial data."""
     path.parent.mkdir(parents=True, exist_ok=True)
@@ -577,9 +777,20 @@ def fetch_snapshot(output: Path = DEFAULT_OUTPUT, timeout: int = REQUEST_TIMEOUT
     failures = []
     updated = unchanged = 0
     with ThreadPoolExecutor(max_workers=DETAIL_WORKERS) as pool:
+        use_jina = (
+            index_fallback
+            and os.environ.get("ROBASE_JINA_FALLBACK", "").strip().casefold()
+            in {"1", "true", "yes", "on"}
+        )
+        detail_fetcher = _fetch_item_detail_jina if use_jina else _fetch_item_detail
+        if use_jina:
+            print(
+                "[robase] using unauthenticated Jina Reader transport "
+                "for all item pages (20 requests/minute cap; source remains ROBASE)"
+            )
         futures = {
             pool.submit(
-                _fetch_item_detail,
+                detail_fetcher,
                 url,
                 cached_by_slug.get(urlsplit(url).path.rstrip("/").rsplit("/", 1)[-1]),
             ): url
