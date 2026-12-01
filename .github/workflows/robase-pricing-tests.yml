@@ -30,6 +30,7 @@ on:
       - "tools/robase_daily_chart_prices.py"
       - "tests/test_robase_daily_chart_prices.py"
       - "tests/test_robase_prices.py"
+      - "tests/test_robase_chromas_7d_refresh_workflow.py"
       - "tests/test_robase_price_history.py"
       - "tests/test_cash_market.py"
       - "scanner.py"
