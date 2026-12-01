@@ -492,7 +492,7 @@ def _parse_jina_item_detail(url: str, document: str, fetched_at_utc: str, cached
             )
         ]
         has_markets_section = bool(
-            re.search(r"(?im)^#{1,6}\\s+Markets\\s*$", markdown)
+            re.search(r"(?im)^#{1,6}\s+Markets\s*$", markdown)
         )
         if not other_market_rows and not has_markets_section:
             raise ValueError(f"Jina Reader page omitted the ROBASE markets table: {slug}")
