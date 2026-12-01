@@ -650,3 +650,38 @@ Harvester is an Ancient item in Roblox Murder Mystery 2 (MM2).
         )
         self.assertIsNone(fresh["cash_price_usd"])
         self.assertEqual(fresh["selected_marketplace_sold_7d"], 0)
+
+
+    def test_item_detail_marks_missing_chromas_market_as_zero_sample(self):
+        html = """
+        <main>
+          <h2>Markets</h2>
+          <table>
+            <tr><td>1</td><td>StarPets</td><td>$7.01</td><td>1,338</td><td>$13,801.99</td><td>$45,207.57</td><td>84.2%</td><td>32%</td><td>$14,466.42</td><td>yesterday</td></tr>
+          </table>
+          <h2>About Harvester</h2>
+          <p>Harvester is an Ancient item in Roblox Murder Mystery 2 (MM2).</p>
+        </main>
+        """
+        item = _parse_item_detail(
+            "https://robase.gg/item/harvester", html, "2026-12-01T17:20:00Z"
+        )
+        self.assertIsNone(item["cash_price_usd"])
+        self.assertIsNone(item["selected_marketplace"])
+        self.assertEqual(item["selected_marketplace_sold_7d"], 0)
+        self.assertEqual(item["marketplace_prices"]["chromas.gg"]["sold_7d"], 0)
+
+    def test_item_detail_accepts_empty_markets_heading_as_zero_chromas_sample(self):
+        html = """
+        <main>
+          <h2>Markets</h2>
+          <p>No completed marketplace sales are currently listed.</p>
+          <h2>About Harvester</h2>
+          <p>Harvester is an Ancient item in Roblox Murder Mystery 2 (MM2).</p>
+        </main>
+        """
+        item = _parse_item_detail(
+            "https://robase.gg/item/harvester", html, "2026-12-01T17:20:00Z"
+        )
+        self.assertIsNone(item["cash_price_usd"])
+        self.assertEqual(item["marketplace_prices"]["chromas.gg"]["sold_7d"], 0)
