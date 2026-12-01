@@ -10,6 +10,7 @@ class RobaseChromas7DRefreshWorkflowTests(IsolatedDataTestCase):
         workflow = (ROOT / ".github/workflows/robase-chromas-7d-refresh.yml").read_text(encoding="utf-8")
         source = (ROOT / "tools/robase_prices.py").read_text(encoding="utf-8")
         self.assertIn('cron: "*/10 * * * *"', workflow)
+        self.assertIn("push:\n    branches: [main]", workflow)
         self.assertIn('ROBASE_JINA_FALLBACK: "true"', workflow)
         self.assertIn("permissions:\n  contents: read", workflow)
         refresh_job = workflow.split("  refresh:\n", 1)[1]
