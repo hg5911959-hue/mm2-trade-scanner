@@ -1,0 +1,13 @@
+{
+  "schema_version": 3,
+  "blocked_at_utc": "2026-12-01T00:11:42.875340+00:00",
+  "blocked_until_utc": "2026-12-01T06:11:42.875340+00:00",
+  "blocked_until_epoch": 1796105502.87534,
+  "blocked_seconds": 21600,
+  "permanent": false,
+  "consecutive_blocks": 1,
+  "key_fingerprint": "8b17b92e66daa926",
+  "reason": "HTTP 403",
+  "last_alert_attempt_epoch": null,
+  "last_alert_sent_epoch": null
+}
