@@ -309,6 +309,19 @@ def _parse_item_detail(url: str, document: str, fetched_at_utc: str, etag="", la
             "price_display": "$" + market_price_match.group(1),
             "sold_7d": market_sold_7d,
         }
+    if chromas_market is None:
+        has_market_rows = any(
+            len(cells) >= 4 and str(cells[0]).strip().isdigit()
+            for cells in table_parser.rows
+        )
+        has_markets_section = bool(re.search(r"\bMarkets\b", text, re.I))
+        if has_market_rows or has_markets_section:
+            chromas_market = {
+                "marketplace": "chromas.gg",
+                "price_usd": None,
+                "price_display": "",
+                "sold_7d": 0,
+            }
     marketplace_prices = {"chromas.gg": chromas_market} if chromas_market else {}
     selected_marketplace = "chromas.gg" if chromas_market and chromas_market["sold_7d"] > 0 else None
     selected_market = chromas_market if selected_marketplace else None
