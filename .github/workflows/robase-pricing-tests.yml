@@ -15,6 +15,8 @@ on:
       - "scanner.py"
       - ".github/workflows/robase-pricing-tests.yml"
       - ".github/workflows/robase-daily-history.yml"
+      - ".github/workflows/rblxvalue-daily-history.yml"
+      - "tools/validate_state.py"
       - ".github/workflows/robase-daily-chart-shadow.yml"
       - ".github/workflows/scan.yml"
       - ".github/workflows/scan-core.yml"
@@ -69,6 +71,14 @@ jobs:
         run: python -m unittest discover -s tests -p "test_robase_daily_chart_shadow_workflow.py"
       - name: Run cash valuation tests
         run: python -m unittest discover -s tests -p "test_cash_market.py"
+      - name: Validate persisted RBLXValue breaker and request budget
+        run: |
+          set -euo pipefail
+          git fetch --no-tags origin refs/heads/robase-daily-history:refs/remotes/origin/robase-daily-history
+          mkdir -p "$RUNNER_TEMP/rblxvalue-budget-check"
+          git show refs/remotes/origin/robase-daily-history:data/api_key_blocked.json > "$RUNNER_TEMP/rblxvalue-budget-check/api_key_blocked.json"
+          git show refs/remotes/origin/robase-daily-history:data/rblxvalue_request_budget.json > "$RUNNER_TEMP/rblxvalue-budget-check/rblxvalue_request_budget.json"
+          python tools/validate_state.py --directory "$RUNNER_TEMP/rblxvalue-budget-check" --api-safety-only
       - name: Restore last complete ROBASE catalogue for live validation
         run: |
           set -euo pipefail
