@@ -413,7 +413,7 @@ def _fetch_item_detail(url: str, cached: dict | None):
                 (exc.headers or {}).get("Retry-After", "")
             ) or 0.0
             time.sleep(min(8.0, max(retry_after, 0.5 * (2 ** attempt))))
-        except (TimeoutError, URLError, UnicodeDecodeError, ValueError) as exc:
+        except (TimeoutError, URLError, UnicodeDecodeError, ValueError):
             if attempt == 2:
                 raise
             time.sleep(0.5 * (2 ** attempt))
