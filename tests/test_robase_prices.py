@@ -609,3 +609,27 @@ Harvester is an Ancient item in Roblox Murder Mystery 2 (MM2).
             self.assertTrue(snapshot["catalog_complete"])
             self.assertEqual(snapshot["last_refresh_status"], "success")
             self.assertEqual(snapshot["item_pages_unchanged"], 200)
+
+
+    def test_jina_markdown_parser_marks_missing_chromas_market_as_no_sample(self):
+        document = """
+## Markets
+| # | Marketplace | Price (7d) | Sold (7d) | Volume (7d) |
+| --- | --- | --- | --- | --- |
+| 1 | [StarPets](https://starpets.gg/) | $7.01 | 1,338 | $13,801.99 |
+| 2 | [bhopp.com](https://bhopp.com/) | $5.43 | 219 | $1,251.49 |
+## About Harvester
+Harvester is an Ancient item in Roblox Murder Mystery 2 (MM2).
+"""
+        fresh = _parse_jina_item_detail(
+            "https://robase.gg/item/harvester",
+            document,
+            "2026-12-01T17:00:00Z",
+            {"name": "Harvester", "robase_slug": "harvester"},
+        )
+        self.assertIsNone(fresh["cash_price_usd"])
+        self.assertIsNone(fresh["selected_marketplace"])
+        self.assertEqual(fresh["selected_marketplace_sold_7d"], 0)
+        self.assertEqual(
+            fresh["marketplace_prices"]["chromas.gg"]["sold_7d"], 0
+        )
