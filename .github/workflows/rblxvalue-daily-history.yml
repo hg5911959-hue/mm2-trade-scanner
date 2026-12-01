@@ -77,7 +77,13 @@ jobs:
           if [ -f data/api_key_blocked.json ]; then
             cp data/api_key_blocked.json /tmp/rblxvalue-budget-check/
           fi
-          python tools/validate_state.py --directory /tmp/rblxvalue-budget-check --api-safety-only
+          # This job checks out the archive/data branch, whose copy of
+          # tools/validate_state.py can lag behind main. Validate API safety
+          # files with the current mainline schema so schema-v3 breakers are
+          # not rejected by the archive branch's historical validator.
+          git fetch origin refs/heads/main:refs/remotes/origin/main
+          git show refs/remotes/origin/main:tools/validate_state.py > /tmp/mm2_validate_state.py
+          python /tmp/mm2_validate_state.py --directory /tmp/rblxvalue-budget-check --api-safety-only
       - name: Load exact ROBASE weapon crosswalk
         shell: bash
         run: |
