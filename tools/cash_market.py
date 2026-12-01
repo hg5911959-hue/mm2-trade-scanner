@@ -341,7 +341,7 @@ def cash_profit_bounds(give_bounds, receive_bounds):
     return receive_min - give_max, receive_max - give_min
 
 
-def load_robase_price_catalog(path="data/robase_prices.json", max_age_days=1, now=None, max_age_seconds=20 * 60):
+def load_robase_price_catalog(path="data/robase_prices.json", max_age_days=1, now=None, max_age_seconds=22 * 60):
     """Load ROBASE rows by immutable source slug; display names are not unique."""
     import json
     from datetime import UTC, datetime
