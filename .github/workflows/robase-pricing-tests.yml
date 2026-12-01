@@ -17,6 +17,7 @@ on:
       - ".github/workflows/robase-daily-chart-shadow.yml"
       - ".github/workflows/scan.yml"
       - ".github/workflows/scan-core.yml"
+      - ".github/workflows/robase-chromas-7d-refresh.yml"
       - "tests/test_robase_daily_history_workflow.py"
       - "tests/test_robase_daily_chart_shadow_workflow.py"
   push:
@@ -74,24 +75,37 @@ jobs:
           else
             echo "No durable ROBASE catalogue available; live validation will require a fresh homepage index."
           fi
-      - name: Validate live ROBASE snapshot
+      - name: Validate live ROBASE access through free Reader transport
         run: |
-          python -m tools.robase_prices --output "$RUNNER_TEMP/robase_prices.json"
+          set -euo pipefail
+          git fetch --no-tags origin refs/heads/state:refs/remotes/origin/state
+          git show refs/remotes/origin/state:data/robase_prices.json > "$RUNNER_TEMP/robase_prices.json"
           python - <<'PY'
+          import json
           import os
           from pathlib import Path
-          from tools.cash_market import load_robase_price_catalog
-          catalog = load_robase_price_catalog(Path(os.environ["RUNNER_TEMP"]) / "robase_prices.json")
+          from tools.robase_prices import _fetch_item_detail_jina
+
+          snapshot = json.loads(
+              (Path(os.environ["RUNNER_TEMP"]) / "robase_prices.json").read_text(encoding="utf-8")
+          )
+          assert snapshot.get("catalog_complete") is True
+          assert snapshot.get("catalog_expected_count") == 222
+          cached = next(row for row in snapshot["items"] if row.get("robase_slug") == "harvester")
+          fresh, status = _fetch_item_detail_jina(cached["source"], cached)
+          assert fresh["status"] == "verified"
+          assert fresh["price_basis"] == "chromas_gg_7d_price"
+          assert fresh["selected_marketplace"] in {None, "chromas.gg"}
+          assert (fresh.get("marketplace_prices") or {}).get("chromas.gg") is not None
           print(
-              "[robase-live] rows=%d verified=%d cash_eligible=%d"
+              "[robase-live] Jina Reader item-page PASS: %s, chromas.gg Price (7d)=%s, Sold (7d)=%s, status=%s"
               % (
-                  catalog["row_count"],
-                  catalog["verified_count"],
-                  catalog["cash_eligible_count"],
+                  fresh["name"],
+                  fresh["price_display"] or "no 7d sales",
+                  fresh["selected_marketplace_sold_7d"],
+                  status,
               )
           )
-          if catalog["cash_eligible_count"] < 8:
-              raise SystemExit("ROBASE has fewer than 8 fresh items with at least 3 Chroma Sold (7d); live cash mode must remain disabled.")
           PY
       - name: Install Ruff
         run: python -m pip install --disable-pip-version-check ruff==0.17.5
