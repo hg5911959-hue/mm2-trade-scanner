@@ -174,7 +174,9 @@ jobs:
           if [ -f "$breaker" ]; then
             cp "$breaker" /tmp/rblxvalue-budget-check/
           fi
-          python tools/validate_state.py --directory /tmp/rblxvalue-budget-check --api-safety-only
+          git fetch origin refs/heads/main:refs/remotes/origin/main
+          git show refs/remotes/origin/main:tools/validate_state.py > /tmp/mm2_validate_state.py
+          python /tmp/mm2_validate_state.py --directory /tmp/rblxvalue-budget-check --api-safety-only
           git config user.name "github-actions[bot]"
           git config user.email "41898282+users.noreply.github.com"
           for attempt in 1 2 3; do
