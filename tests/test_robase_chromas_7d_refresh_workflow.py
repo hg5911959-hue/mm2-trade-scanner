@@ -1,11 +1,11 @@
 from pathlib import Path
-import unittest
+from test_support import IsolatedDataTestCase
 
 
 ROOT = Path(__file__).resolve().parents[1]
 
 
-class RobaseChromas7DRefreshWorkflowTests(unittest.TestCase):
+class RobaseChromas7DRefreshWorkflowTests(IsolatedDataTestCase):
     def test_dedicated_refresh_is_scheduled_and_uses_the_free_reader_fallback(self):
         workflow = (ROOT / ".github/workflows/robase-chromas-7d-refresh.yml").read_text(encoding="utf-8")
         source = (ROOT / "tools/robase_prices.py").read_text(encoding="utf-8")
@@ -27,7 +27,3 @@ class RobaseChromas7DRefreshWorkflowTests(unittest.TestCase):
     def test_live_cash_catalogue_ttl_covers_the_rate_limited_refresh_cadence(self):
         source = (ROOT / "tools/cash_market.py").read_text(encoding="utf-8")
         self.assertIn("max_age_seconds=23 * 60", source)
-
-
-if __name__ == "__main__":
-    unittest.main()
