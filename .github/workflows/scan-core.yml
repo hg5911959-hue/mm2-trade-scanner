@@ -85,13 +85,18 @@ jobs:
           echo "Initialized empty, isolated shadow state; production dedupe/watch state is not loaded or modified."
 
 
-      - name: Refresh public ROBASE completed-sales prices
+      - name: Restore dedicated chromas.gg 7d price snapshot
         if: env.CASH_FILTER == '1' || env.CASH_FILTER == 'true' || env.CASH_FILTER == 'yes' || env.CASH_FILTER == 'on'
-        continue-on-error: true
         run: |
-          python -m tools.robase_prices --output data/robase_prices.json || {
-            echo "ROBASE refresh failed; the scanner will use only a still-fresh cached snapshot."
-          }
+          set -euo pipefail
+          rm -f data/robase_prices.json
+          if git fetch --no-tags origin refs/heads/robase-prices:refs/remotes/origin/robase-prices >/dev/null 2>&1 \
+            && git cat-file -e refs/remotes/origin/robase-prices:data/robase_prices.json 2>/dev/null; then
+            git show refs/remotes/origin/robase-prices:data/robase_prices.json > data/robase_prices.json
+            echo "Restored the separately refreshed chromas.gg 7d snapshot."
+          else
+            echo "::warning::No fresh dedicated chromas.gg snapshot is available; cash-profit alerts will remain fail-closed."
+          fi
 
       - name: Archive one daily ROBASE rolling-sales snapshot
         if: env.CASH_FILTER == '1' || env.CASH_FILTER == 'true' || env.CASH_FILTER == 'yes' || env.CASH_FILTER == 'on'
@@ -200,6 +205,7 @@ jobs:
           rm -f state-bundle/data/discord_messages.json state-bundle/data/discord_messages.json.tmp
           # Never persist manual prices or legacy third-party valuation caches/history.
           rm -f state-bundle/data/cash_prices.csv
+          rm -f state-bundle/data/robase_prices.json state-bundle/data/robase_prices.json.refresh-failed.json
           rm -f state-bundle/data/supreme_values.json state-bundle/data/supreme_values_audit.json
           # Retain only the separately validated public BloxSwaps cash-history database.
           rm -f state-bundle/data/market_history.sqlite3 state-bundle/data/history.csv
