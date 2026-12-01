@@ -11,9 +11,9 @@ class RobaseChromas7DRefreshWorkflowTests(IsolatedDataTestCase):
         source = (ROOT / "tools/robase_prices.py").read_text(encoding="utf-8")
         self.assertIn('cron: "*/10 * * * *"', workflow)
         self.assertIn('ROBASE_JINA_FALLBACK: "true"', workflow)
-        self.assertIn("permissions:\\n  contents: read", workflow)
-        refresh_job = workflow.split("  refresh:\\n", 1)[1]
-        self.assertIn("permissions:\\n      contents: write", refresh_job)
+        self.assertIn("permissions:\n  contents: read", workflow)
+        refresh_job = workflow.split("  refresh:\n", 1)[1]
+        self.assertIn("permissions:\n      contents: write", refresh_job)
         self.assertNotIn("actions: write", refresh_job)
         self.assertIn("refs/heads/robase-prices", workflow)
         self.assertIn("20 requests/minute", source)
