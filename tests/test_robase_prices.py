@@ -362,3 +362,115 @@ class RobasePriceParserTests(IsolatedDataTestCase):
             )
             self.assertEqual(report["status"], "failed")
             self.assertEqual(report["failure_count"], 200)
+
+
+    def test_blocked_homepage_refreshes_every_item_from_complete_cached_slug_index(self):
+        with tempfile.TemporaryDirectory() as directory:
+            output = Path(directory) / "robase_prices.json"
+            previous_checked = (
+                datetime.now(timezone.utc) - timedelta(hours=2)
+            ).isoformat().replace("+00:00", "Z")
+            refreshed_at = datetime.now(timezone.utc).isoformat().replace("+00:00", "Z")
+            previous = {
+                "schema_version": 6,
+                "price_basis": "chromas_gg_7d_price",
+                "catalog_expected_count": 200,
+                "catalog_complete": True,
+                "fetched_at_utc": previous_checked,
+                "items": [
+                    {
+                        "name": f"Item {index}",
+                        "robase_slug": f"item-{index}",
+                        "source": f"https://robase.gg/item/item-{index}",
+                        "cash_price_usd": 3.25,
+                        "price_display": "$3.25",
+                        "status": "verified",
+                        "last_checked_at_utc": previous_checked,
+                        "marketplace_prices": {"chromas.gg": {
+                            "marketplace": "chromas.gg",
+                            "price_usd": 3.25,
+                            "price_display": "$3.25",
+                            "sold_7d": 5,
+                        }},
+                    }
+                    for index in range(200)
+                ],
+            }
+            output.write_text(json.dumps(previous), encoding="utf-8")
+
+            def refresh_item(url, cached):
+                slug = url.rsplit("/", 1)[-1]
+                self.assertIsNotNone(cached)
+                self.assertEqual(cached["robase_slug"], slug)
+                refreshed = dict(cached)
+                refreshed["last_checked_at_utc"] = refreshed_at
+                refreshed["price_updated_at_utc"] = refreshed_at
+                return refreshed, "not_modified"
+
+            with (
+                patch(
+                    "tools.robase_prices.urlopen",
+                    side_effect=RuntimeError("HTTP Error 403: Forbidden"),
+                ) as homepage_request,
+                patch(
+                    "tools.robase_prices._fetch_item_detail",
+                    side_effect=refresh_item,
+                ) as detail_request,
+            ):
+                snapshot = fetch_snapshot(output)
+
+            homepage_request.assert_called_once()
+            self.assertEqual(detail_request.call_count, 200)
+            self.assertTrue(snapshot["catalog_complete"])
+            self.assertEqual(snapshot["last_refresh_status"], "success")
+            self.assertEqual(snapshot["catalog_expected_count"], 200)
+            self.assertEqual(snapshot["item_pages_unchanged"], 200)
+            self.assertEqual(snapshot["item_page_failures"], [])
+            self.assertTrue(all(
+                row["last_checked_at_utc"] == refreshed_at
+                for row in snapshot["items"]
+            ))
+
+    def test_blocked_homepage_does_not_promote_cached_prices_when_item_refresh_fails(self):
+        with tempfile.TemporaryDirectory() as directory:
+            output = Path(directory) / "robase_prices.json"
+            old_checked = (
+                datetime.now(timezone.utc) - timedelta(hours=2)
+            ).isoformat().replace("+00:00", "Z")
+            previous = {
+                "schema_version": 6,
+                "price_basis": "chromas_gg_7d_price",
+                "catalog_expected_count": 200,
+                "catalog_complete": True,
+                "items": [
+                    {
+                        "name": f"Item {index}",
+                        "robase_slug": f"item-{index}",
+                        "source": f"https://robase.gg/item/item-{index}",
+                        "cash_price_usd": 3.25,
+                        "price_display": "$3.25",
+                        "status": "verified",
+                        "last_checked_at_utc": old_checked,
+                    }
+                    for index in range(200)
+                ],
+            }
+            output.write_text(json.dumps(previous), encoding="utf-8")
+
+            with (
+                patch(
+                    "tools.robase_prices.urlopen",
+                    side_effect=RuntimeError("HTTP Error 403: Forbidden"),
+                ),
+                patch(
+                    "tools.robase_prices._fetch_item_detail",
+                    side_effect=RuntimeError("item pages also unavailable"),
+                ),
+            ):
+                with self.assertRaisesRegex(RuntimeError, "last valid snapshot was retained"):
+                    fetch_snapshot(output)
+
+            retained = json.loads(output.read_text(encoding="utf-8"))
+            self.assertEqual(retained["last_refresh_status"], "failed")
+            self.assertEqual(retained["items"][0]["last_checked_at_utc"], old_checked)
+            self.assertEqual(retained["items"][0]["cash_price_usd"], 3.25)
