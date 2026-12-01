@@ -491,7 +491,10 @@ def _parse_jina_item_detail(url: str, document: str, fetched_at_utc: str, cached
                 "starpets" in line.casefold() or "bhopp.com" in line.casefold()
             )
         ]
-        if not other_market_rows:
+        has_markets_section = bool(
+            re.search(r"(?im)^#{1,6}\\s+Markets\\s*$", markdown)
+        )
+        if not other_market_rows and not has_markets_section:
             raise ValueError(f"Jina Reader page omitted the ROBASE markets table: {slug}")
         market_price = None
         market_display = ""
