@@ -5,7 +5,10 @@ from pathlib import Path
 from unittest.mock import patch
 
 from test_support import IsolatedDataTestCase
-from tools.robase_prices import _TableParser, _parse_item_detail, fetch_snapshot, parse_robase_html
+from tools.robase_prices import (
+    _TableParser, _parse_item_detail, _parse_jina_item_detail,
+    fetch_snapshot, parse_robase_html,
+)
 
 
 class RobasePriceParserTests(IsolatedDataTestCase):
@@ -474,3 +477,135 @@ class RobasePriceParserTests(IsolatedDataTestCase):
             self.assertEqual(retained["last_refresh_status"], "failed")
             self.assertEqual(retained["items"][0]["last_checked_at_utc"], old_checked)
             self.assertEqual(retained["items"][0]["cash_price_usd"], 3.25)
+
+
+    def test_jina_markdown_parser_uses_only_chromas_gg_seven_day_market_row(self):
+        document = """
+> Title: Harvester price
+URL Source: https://robase.gg/item/harvester
+Markdown Content:
+## Markets
+| # | Marketplace | Price (7d) | Sold (7d) | Volume (7d) | Volume (30d) | Share | Fee | Earned (30d) | Last sale |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 1 | [StarPets](https://starpets.gg/) | $7.01 | 1,338 | $13,801.99 | $45,207.57 | 84.2% | 32% | $14,466.42 | yesterday |
+| 2 | [chromas.gg](https://chromas.gg/) | $5.49 | 259 | $1,496.34 | $5,207.22 | 9.7% | 5% | $260.36 | yesterday |
+| 3 | [bhopp.com](https://bhopp.com/) | $5.43 | 219 | $1,251.49 | $3,263.41 | 6.1% | 5% | $163.17 | yesterday |
+## About Harvester
+Harvester is an Ancient item in Roblox Murder Mystery 2 (MM2).
+1,816 copies changed hands in the last 7 days for $16.5k (7,089 in 30 days).
+Its value is 250, so 1,000 value in Harvester costs $24.09.
+BloxSwaps counts 99,868 copies in the game, held by 70,527 players.
+"""
+        cached = {
+            "name": "Harvester",
+            "robase_slug": "harvester",
+            "source": "https://robase.gg/item/harvester",
+            "status": "verified",
+            "price_basis": "chromas_gg_7d_price",
+            "selected_marketplace": "chromas.gg",
+            "selected_marketplace_sold_7d": 250,
+            "price_display": "$5.40",
+            "price_updated_at_utc": "2026-11-30T00:00:00Z",
+            "marketplace_prices": {"chromas.gg": {
+                "marketplace": "chromas.gg",
+                "price_usd": 5.40,
+                "price_display": "$5.40",
+                "sold_7d": 250,
+            }},
+            "bloxswaps_slug": "harvester",
+            "og_image_url": "https://cdn.bloxluck.com/item-images/harvester.png",
+        }
+        fresh = _parse_jina_item_detail(
+            "https://robase.gg/item/harvester",
+            document,
+            "2026-12-01T17:00:00Z",
+            cached,
+        )
+        self.assertEqual(fresh["cash_price_usd"], 5.49)
+        self.assertEqual(fresh["price_display"], "$5.49")
+        self.assertEqual(fresh["selected_marketplace"], "chromas.gg")
+        self.assertEqual(fresh["selected_marketplace_sold_7d"], 259)
+        self.assertEqual(fresh["sold_7d"], 1816)
+        self.assertEqual(fresh["sold_30d"], 7089)
+        self.assertEqual(fresh["bloxswaps_value"], 250)
+        self.assertEqual(fresh["bloxswaps_copies"], 99868)
+        self.assertEqual(fresh["bloxswaps_holders"], 70527)
+        self.assertEqual(fresh["price_updated_at_utc"], "2026-12-01T17:00:00Z")
+        self.assertEqual(fresh["price_basis"], "chromas_gg_7d_price")
+
+    def test_jina_markdown_parser_never_falls_back_to_other_marketplaces(self):
+        document = """
+## Markets
+| # | Marketplace | Price (7d) | Sold (7d) | Volume (7d) |
+| --- | --- | --- | --- | --- |
+| 1 | [StarPets](https://starpets.gg/) | $7.01 | 1,338 | $13,801.99 |
+| 2 | [chromas.gg](https://chromas.gg/) | — | 0 | $0.00 |
+| 3 | [bhopp.com](https://bhopp.com/) | $5.43 | 219 | $1,251.49 |
+## About Harvester
+Harvester is an Ancient item in Roblox Murder Mystery 2 (MM2).
+"""
+        fresh = _parse_jina_item_detail(
+            "https://robase.gg/item/harvester",
+            document,
+            "2026-12-01T17:00:00Z",
+            {"name": "Harvester", "robase_slug": "harvester"},
+        )
+        self.assertIsNone(fresh["cash_price_usd"])
+        self.assertIsNone(fresh["selected_marketplace"])
+        self.assertEqual(fresh["selected_marketplace_sold_7d"], 0)
+        self.assertEqual(fresh["price_basis"], "chromas_gg_7d_price")
+
+    def test_index_403_uses_jina_transport_only_when_explicitly_enabled(self):
+        with tempfile.TemporaryDirectory() as directory:
+            output = Path(directory) / "robase_prices.json"
+            previous_checked = (
+                datetime.now(timezone.utc) - timedelta(hours=2)
+            ).isoformat().replace("+00:00", "Z")
+            refreshed_at = datetime.now(timezone.utc).isoformat().replace("+00:00", "Z")
+            previous = {
+                "schema_version": 6,
+                "price_basis": "chromas_gg_7d_price",
+                "catalog_expected_count": 200,
+                "catalog_complete": True,
+                "items": [
+                    {
+                        "name": f"Item {index}",
+                        "robase_slug": f"item-{index}",
+                        "source": f"https://robase.gg/item/item-{index}",
+                        "cash_price_usd": 3.25,
+                        "price_display": "$3.25",
+                        "status": "verified",
+                        "last_checked_at_utc": previous_checked,
+                        "price_basis": "chromas_gg_7d_price",
+                    }
+                    for index in range(200)
+                ],
+            }
+            output.write_text(json.dumps(previous), encoding="utf-8")
+
+            def refresh_item(url, cached):
+                refreshed = dict(cached)
+                refreshed["last_checked_at_utc"] = refreshed_at
+                refreshed["status"] = "verified"
+                return refreshed, "unchanged"
+
+            with (
+                patch.dict("os.environ", {"ROBASE_JINA_FALLBACK": "true"}),
+                patch(
+                    "tools.robase_prices.urlopen",
+                    side_effect=RuntimeError("HTTP Error 403: Forbidden"),
+                ) as homepage_request,
+                patch(
+                    "tools.robase_prices._fetch_item_detail_jina",
+                    side_effect=refresh_item,
+                ) as jina_request,
+                patch("tools.robase_prices._fetch_item_detail") as direct_request,
+            ):
+                snapshot = fetch_snapshot(output)
+
+            homepage_request.assert_called_once()
+            self.assertEqual(jina_request.call_count, 200)
+            direct_request.assert_not_called()
+            self.assertTrue(snapshot["catalog_complete"])
+            self.assertEqual(snapshot["last_refresh_status"], "success")
+            self.assertEqual(snapshot["item_pages_unchanged"], 200)
