@@ -88,7 +88,17 @@ jobs:
               price = market.get("price_usd")
               assert isinstance(sold, int) and sold >= 0, f"invalid chromas.gg 7D sales count: {slug}"
               assert (sold == 0 and price is None) or (sold > 0 and isinstance(price, (int, float)) and price > 0), f"invalid chromas.gg 7D price/sample: {slug}"
-          print(f"[robase-refresh] PASS: {len(rows)}/222 exact items; chromas.gg Price (7d) only; all item pages <=15m old.")
+          from tools.cash_market import load_robase_price_catalog
+          catalog = load_robase_price_catalog(path)
+          assert catalog["cash_eligible_count"] >= 8, (
+              "fewer than 8 fresh items have at least 3 chromas.gg Sold (7d); "
+              "refusing to publish a catalogue that cannot safely qualify cash trades"
+          )
+          print(
+              f"[robase-refresh] PASS: {len(rows)}/222 exact items; "
+              f"cash_eligible={catalog['cash_eligible_count']}; "
+              "chromas.gg Price (7d) only; all item pages <=15m old."
+          )
           PY
 
       - name: Publish dedicated price snapshot
