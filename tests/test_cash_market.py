@@ -419,7 +419,7 @@ class CashMarketTests(IsolatedDataTestCase):
         path = Path(tmp.name) / "robase.json"
         now = datetime(2026, 11, 21, tzinfo=UTC)
         snapshot = self._robase_snapshot(now)
-        snapshot["items"][1]["last_checked_at_utc"] = (now - timedelta(minutes=23)).isoformat().replace("+00:00", "Z")
+        snapshot["items"][1]["last_checked_at_utc"] = (now - timedelta(minutes=24)).isoformat().replace("+00:00", "Z")
         path.write_text(json.dumps(snapshot), encoding="utf-8")
         with self.assertRaisesRegex(RuntimeError, "not all freshly verified"):
             load_robase_price_catalog(path, now=now)
