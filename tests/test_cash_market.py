@@ -353,7 +353,7 @@ class CashMarketTests(IsolatedDataTestCase):
         now = datetime(2026, 11, 21, tzinfo=UTC)
         snapshot = self._robase_snapshot(now)
         path.write_text(json.dumps(snapshot), encoding="utf-8")
-        catalog = load_robase_price_catalog(path, now=now + timedelta(minutes=10))
+        catalog = load_robase_price_catalog(path, now=now + timedelta(minutes=21))
         self.assertEqual(catalog["row_count"], 222)
         self.assertEqual(catalog["verified_count"], 221)
         row = catalog["items"][normalize_cash_name("Item 1")]
