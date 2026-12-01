@@ -21,6 +21,7 @@ class RobaseChromas7DRefreshWorkflowTests(IsolatedDataTestCase):
         self.assertIn("JINA_REQUEST_INTERVAL_SECONDS = 3.2", source)
         self.assertNotIn("JINA_API_KEY", workflow)
         self.assertIn("chromas_gg_7d_price", workflow)
+        self.assertIn('catalog["cash_eligible_count"] >= 8', workflow)
 
     def test_scanner_consumes_only_the_dedicated_snapshot_and_fails_closed_when_missing(self):
         workflow = (ROOT / ".github/workflows/scan.yml").read_text(encoding="utf-8")
