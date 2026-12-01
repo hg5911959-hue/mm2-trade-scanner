@@ -633,3 +633,20 @@ Harvester is an Ancient item in Roblox Murder Mystery 2 (MM2).
         self.assertEqual(
             fresh["marketplace_prices"]["chromas.gg"]["sold_7d"], 0
         )
+
+
+    def test_jina_markdown_parser_accepts_empty_markets_section_without_price(self):
+        document = """
+## Markets
+No marketplace sales were recorded for this item.
+## About Harvester
+Harvester is an Ancient item in Roblox Murder Mystery 2 (MM2).
+"""
+        fresh = _parse_jina_item_detail(
+            "https://robase.gg/item/harvester",
+            document,
+            "2026-12-01T17:00:00Z",
+            {"name": "Harvester", "robase_slug": "harvester"},
+        )
+        self.assertIsNone(fresh["cash_price_usd"])
+        self.assertEqual(fresh["selected_marketplace_sold_7d"], 0)
