@@ -495,6 +495,7 @@ def fetch_snapshot(output: Path = DEFAULT_OUTPUT, timeout: int = REQUEST_TIMEOUT
         if isinstance(row, dict) and row.get("robase_slug")
     }
     request = Request(URL, headers=dict(ROBASE_REQUEST_HEADERS))
+    index_fallback = False
     try:
         with urlopen(request, timeout=timeout) as response:
             if response.status != 200:
@@ -504,32 +505,73 @@ def fetch_snapshot(output: Path = DEFAULT_OUTPUT, timeout: int = REQUEST_TIMEOUT
             raise RuntimeError("ROBASE response exceeded 5 MB safety limit")
         document = raw.decode("utf-8", errors="strict")
     except Exception as exc:
-        _mark_refresh_failed(
-            output,
-            previous,
-            reason=f"ROBASE catalogue index refresh failed: {type(exc).__name__}: {exc}",
-            failures=[f"index:{type(exc).__name__}"],
-        )
-        raise
-    link_parser = _TableParser()
-    link_parser.feed(document)
-    item_urls = sorted(link_parser.item_links)
-    visible = _VisibleTextParser()
-    visible.feed(document)
-    visible_text = " ".join(visible.parts)
-    count_match = re.search(r"All MM2 items\s+([0-9,]+)", visible_text, re.I)
-    expected_count = int(count_match.group(1).replace(",", "")) if count_match else 0
-    if expected_count < 200 or len(item_urls) != expected_count:
-        reason = f"ROBASE item index incomplete: expected={expected_count or 'unknown'} links={len(item_urls)}"
-        _mark_refresh_failed(
-            output,
-            previous,
-            expected_count=expected_count,
-            returned_count=len(item_urls),
-            failures=["index:incomplete"],
-            reason=reason,
-        )
-        raise ValueError(reason)
+        # The homepage/index can be temporarily blocked (for example HTTP 403)
+        # while individual public item pages remain accessible. In that case,
+        # reuse ONLY the complete snapshot's immutable item slugs as a worklist.
+        # Every detail page is still fetched/validated below; cached prices are
+        # never refreshed by timestamp or accepted as current without a 200/304.
+        expected_count = previous.get("catalog_expected_count")
+        previous_rows = previous.get("items")
+        fallback_rows = []
+        seen_slugs = set()
+        if (
+            type(expected_count) is int
+            and expected_count >= 200
+            and isinstance(previous_rows, list)
+            and len(previous_rows) == expected_count
+        ):
+            for row in previous_rows:
+                if not isinstance(row, dict):
+                    fallback_rows = []
+                    break
+                slug = str(row.get("robase_slug") or "").casefold()
+                if (
+                    not re.fullmatch(r"[a-z0-9-]{1,100}", slug)
+                    or slug in seen_slugs
+                    or row.get("source") != f"https://robase.gg/item/{slug}"
+                    or not str(row.get("name") or "").strip()
+                    or row.get("status") != "verified"
+                ):
+                    fallback_rows = []
+                    break
+                seen_slugs.add(slug)
+                fallback_rows.append(f"https://robase.gg/item/{slug}")
+        if len(fallback_rows) == expected_count:
+            item_urls = sorted(fallback_rows)
+            index_fallback = True
+            print(
+                "[robase] catalogue index unavailable "
+                f"({type(exc).__name__}); refreshing all {expected_count} "
+                "previously verified item pages by exact cached slug"
+            )
+        else:
+            _mark_refresh_failed(
+                output,
+                previous,
+                reason=f"ROBASE catalogue index refresh failed: {type(exc).__name__}: {exc}",
+                failures=[f"index:{type(exc).__name__}"],
+            )
+            raise
+    if not index_fallback:
+        link_parser = _TableParser()
+        link_parser.feed(document)
+        item_urls = sorted(link_parser.item_links)
+        visible = _VisibleTextParser()
+        visible.feed(document)
+        visible_text = " ".join(visible.parts)
+        count_match = re.search(r"All MM2 items\s+([0-9,]+)", visible_text, re.I)
+        expected_count = int(count_match.group(1).replace(",", "")) if count_match else 0
+        if expected_count < 200 or len(item_urls) != expected_count:
+            reason = f"ROBASE item index incomplete: expected={expected_count or 'unknown'} links={len(item_urls)}"
+            _mark_refresh_failed(
+                output,
+                previous,
+                expected_count=expected_count,
+                returned_count=len(item_urls),
+                failures=["index:incomplete"],
+                reason=reason,
+            )
+            raise ValueError(reason)
 
     results = {}
     failures = []
