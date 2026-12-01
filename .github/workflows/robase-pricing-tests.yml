@@ -34,6 +34,7 @@ on:
       - "scanner.py"
       - ".github/workflows/robase-pricing-tests.yml"
       - ".github/workflows/robase-daily-history.yml"
+      - ".github/workflows/robase-chromas-7d-refresh.yml"
       - "tests/test_robase_daily_history_workflow.py"
 
 permissions:
