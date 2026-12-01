@@ -1,6 +1,11 @@
 name: ROBASE Chromas 7D Price Refresh
 
 on:
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/robase-chromas-7d-refresh.yml"
+      - "tools/robase_prices.py"
   schedule:
     - cron: "*/10 * * * *"
   workflow_dispatch:
