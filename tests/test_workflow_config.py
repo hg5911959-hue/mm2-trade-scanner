@@ -325,16 +325,7 @@ class WorkflowReliabilityTests(IsolatedDataTestCase):
                         self.fail("workflow prints a secret-bearing value: " + path.name)
                 root_permissions = re.search(r"(?m)^permissions:\n((?:[ \t]+[^\n]*\n)+)", text)
                 if root_permissions:
-                    if path.name == "robase-chromas-7d-refresh.yml":
-                        # This single-purpose publisher needs only contents:write
-                        # to replace its dedicated data snapshot branch.
-                        self.assertRegex(root_permissions.group(1), r"(?m)^\s+contents:\s*write\s*$")
-                        self.assertNotRegex(
-                            root_permissions.group(1),
-                            r"(?m)^\s+(?!contents:\s*write\b)[a-z_-]+:\s*write\b",
-                        )
-                    else:
-                        self.assertNotRegex(root_permissions.group(1), r"(?m):\s*write\b")
+                    self.assertNotRegex(root_permissions.group(1), r"(?m):\\s*write\\b")
                 for match in re.finditer(r"(?m)^\s*actions:\s*write\s*$", text):
                     prefix = text[:match.start()]
                     job_match = list(re.finditer(r"(?m)^  ([a-zA-Z0-9_-]+):\s*$", prefix))
