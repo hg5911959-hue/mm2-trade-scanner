@@ -482,26 +482,39 @@ def _parse_jina_item_detail(url: str, document: str, fetched_at_utc: str, cached
             chromas_cells = cells
             break
     if chromas_cells is None:
-        raise ValueError(f"Jina Reader page omitted the chromas.gg 7d row: {slug}")
-
-    raw_price = chromas_cells[2].replace(",", "").strip()
-    raw_sold = chromas_cells[3].replace(",", "").strip()
-    if not raw_sold.isdigit():
-        raise ValueError(f"invalid chromas.gg Sold (7d) count: {slug}")
-    market_sold_7d = int(raw_sold)
-    if raw_price in {"—", "-", ""}:
+        # A valid ROBASE markets table can omit a marketplace with no sales.
+        # Treat that as no chromas.gg 7D sample, never as permission to use
+        # another marketplace's price.
+        other_market_rows = [
+            line for line in lines
+            if "|" in line and (
+                "starpets" in line.casefold() or "bhopp.com" in line.casefold()
+            )
+        ]
+        if not other_market_rows:
+            raise ValueError(f"Jina Reader page omitted the ROBASE markets table: {slug}")
         market_price = None
         market_display = ""
+        market_sold_7d = 0
     else:
-        price_match = re.fullmatch(r"\$\s*([0-9]+(?:\.[0-9]+)?)", raw_price)
-        if not price_match:
-            raise ValueError(f"invalid chromas.gg Price (7d): {slug}")
-        market_price = float(price_match.group(1))
-        if not math.isfinite(market_price) or market_price <= 0:
-            raise ValueError(f"non-positive chromas.gg Price (7d): {slug}")
-        market_display = "$" + price_match.group(1)
-    if (market_sold_7d == 0) != (market_price is None):
-        raise ValueError(f"chromas.gg price/sales mismatch: {slug}")
+        raw_price = chromas_cells[2].replace(",", "").strip()
+        raw_sold = chromas_cells[3].replace(",", "").strip()
+        if not raw_sold.isdigit():
+            raise ValueError(f"invalid chromas.gg Sold (7d) count: {slug}")
+        market_sold_7d = int(raw_sold)
+        if raw_price in {"—", "-", ""}:
+            market_price = None
+            market_display = ""
+        else:
+            price_match = re.fullmatch(r"\$\s*([0-9]+(?:\.[0-9]+)?)", raw_price)
+            if not price_match:
+                raise ValueError(f"invalid chromas.gg Price (7d): {slug}")
+            market_price = float(price_match.group(1))
+            if not math.isfinite(market_price) or market_price <= 0:
+                raise ValueError(f"non-positive chromas.gg Price (7d): {slug}")
+            market_display = "$" + price_match.group(1)
+        if (market_sold_7d == 0) != (market_price is None):
+            raise ValueError(f"chromas.gg price/sales mismatch: {slug}")
 
     old = dict(cached or {})
     old_signature = (
