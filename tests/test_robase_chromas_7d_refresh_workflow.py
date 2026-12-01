@@ -26,7 +26,7 @@ class RobaseChromas7DRefreshWorkflowTests(unittest.TestCase):
 
     def test_live_cash_catalogue_ttl_covers_the_rate_limited_refresh_cadence(self):
         source = (ROOT / "tools/cash_market.py").read_text(encoding="utf-8")
-        self.assertIn("max_age_seconds=22 * 60", source)
+        self.assertIn("max_age_seconds=23 * 60", source)
 
 
 if __name__ == "__main__":
