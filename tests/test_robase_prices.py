@@ -2,6 +2,7 @@ import json
 import tempfile
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
+from urllib.error import HTTPError
 from unittest.mock import patch
 
 from test_support import IsolatedDataTestCase
@@ -685,3 +686,75 @@ Harvester is an Ancient item in Roblox Murder Mystery 2 (MM2).
         )
         self.assertIsNone(item["cash_price_usd"])
         self.assertEqual(item["marketplace_prices"]["chromas.gg"]["sold_7d"], 0)
+
+
+    def test_jina_parser_handles_compact_single_line_latte_markdown(self):
+        document = (
+            "Title: Latte price URL Source: https://robase.gg/item/latte "
+            "Markdown Content: All marketplaces price after fee Sold (bars) "
+            "## Markets Where the item sells: the last 7 and 30 days "
+            "| # | Marketplace | Price (7d) | Sold (7d) | Volume (7d) | "
+            "| --- | --- | --- | --- | --- | "
+            "| 1 | [StarPets](https://starpets.gg/) | $3.50 | 76 | $391.26 | "
+            "| 2 | [chromas.gg](https://chromas.gg/) | $2.84 | 6 | $17.91 | "
+            "| 3 | [bhopp.com](https://bhopp.com/) | $3.31 | 2 | $6.96 | "
+            "## About Latte Latte is a Legendary item in Roblox Murder Mystery 2 (MM2). "
+            "84 copies changed hands in the last 7 days for $416 (291 in 30 days). "
+            "Its value is 140. BloxSwaps counts 5,651 copies in the game, held by 4,330 players."
+        )
+        fresh = _parse_jina_item_detail(
+            "https://robase.gg/item/latte",
+            document,
+            "2026-12-01T17:30:00Z",
+            {"name": "Latte", "robase_slug": "latte"},
+        )
+        self.assertEqual(fresh["name"], "Latte")
+        self.assertEqual(fresh["robase_category"], "Legendary")
+        self.assertEqual(fresh["cash_price_usd"], 2.84)
+        self.assertEqual(fresh["selected_marketplace_sold_7d"], 6)
+        self.assertEqual(fresh["sold_7d"], 84)
+        self.assertEqual(fresh["sold_30d"], 291)
+        self.assertEqual(fresh["bloxswaps_value"], 140)
+        self.assertEqual(fresh["bloxswaps_copies"], 5651)
+        self.assertEqual(fresh["bloxswaps_holders"], 4330)
+
+    def test_jina_422_direct_engine_falls_back_to_default_reader_renderer(self):
+        document = """
+        ## Markets
+        | # | Marketplace | Price (7d) | Sold (7d) |
+        | --- | --- | --- | --- |
+        | 1 | [chromas.gg](https://chromas.gg/) | $5.49 | 259 |
+        ## About Harvester
+        Harvester is an Ancient item in Roblox Murder Mystery 2 (MM2).
+        """
+        class FakeResponse:
+            status = 200
+
+            def __enter__(self):
+                return self
+
+            def __exit__(self, *args):
+                return None
+
+            def read(self, limit):
+                return document.encode("utf-8")[:limit]
+
+        with (
+            patch("tools.robase_prices._wait_for_jina_rate_slot"),
+            patch(
+                "tools.robase_prices.urlopen",
+                side_effect=[
+                    HTTPError("https://r.jina.ai/...", 422, "Unprocessable Entity", {}, None),
+                    FakeResponse(),
+                ],
+            ) as request,
+        ):
+            from tools.robase_prices import _fetch_item_detail_jina
+            fresh, status = _fetch_item_detail_jina(
+                "https://robase.gg/item/harvester",
+                {"name": "Harvester", "robase_slug": "harvester"},
+            )
+        self.assertEqual(request.call_count, 2)
+        self.assertEqual(fresh["cash_price_usd"], 5.49)
+        self.assertEqual(fresh["selected_marketplace_sold_7d"], 259)
+        self.assertEqual(status, "updated")
