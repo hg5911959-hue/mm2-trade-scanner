@@ -20,7 +20,7 @@ class RobaseChromas7DRefreshWorkflowTests(unittest.TestCase):
     def test_scanner_consumes_only_the_dedicated_snapshot_and_fails_closed_when_missing(self):
         workflow = (ROOT / ".github/workflows/scan.yml").read_text(encoding="utf-8")
         self.assertIn("Restore dedicated chromas.gg 7d price snapshot", workflow)
-        self.assertIn("refs/heads/robase-prices:data/robase_prices.json", workflow)
+        self.assertIn("refs/remotes/origin/robase-prices:data/robase_prices.json", workflow)
         self.assertIn("cash-profit alerts will remain fail-closed", workflow)
         self.assertNotIn("python -m tools.robase_prices --output data/robase_prices.json", workflow)
 
