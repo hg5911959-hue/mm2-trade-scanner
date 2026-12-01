@@ -463,58 +463,64 @@ def _parse_jina_item_detail(url: str, document: str, fetched_at_utc: str, cached
     slug = urlsplit(url).path.rstrip("/").rsplit("/", 1)[-1].casefold()
     if not re.fullmatch(r"[a-z0-9-]{1,100}", slug):
         raise ValueError("invalid ROBASE item slug for Jina Reader")
-    lines = [
+    markdown = "\n".join(
         line[2:] if line.startswith("> ") else line
         for line in document.splitlines()
-    ]
-    markdown = "\n".join(lines)
-    about_match = re.search(r"(?im)^#{1,6}\s+About\s+(.+?)\s*$", markdown)
-    description_match = re.search(
-        r"(?P<name>.+?)\s+is\s+(?:a|an)\s+(?P<category>.+?)\s+"
-        r"item in Roblox Murder Mystery 2\s+\(MM2\)",
+    )
+    cached_name = " ".join(str((cached or {}).get("name") or "").split())
+    about_marker = re.search(r"(?i)#{1,6}\s+About\s+", markdown)
+    if not about_marker:
+        raise ValueError(f"Jina Reader page omitted canonical ROBASE identity: {slug}")
+    about_tail = markdown[about_marker.end():].lstrip()
+    if cached_name:
+        if not about_tail.casefold().startswith(cached_name.casefold()):
+            raise ValueError(f"Jina Reader item name mismatch for cached slug: {slug}")
+        name = cached_name
+        description_match = re.search(
+            rf"{re.escape(cached_name)}\s+is\s+(?:a|an)\s+"
+            r"(?P<category>.+?)\s+item in Roblox Murder Mystery 2\s+\(MM2\)",
+            about_tail,
+            re.I,
+        )
+        if not description_match:
+            raise ValueError(f"Jina Reader page omitted canonical item description: {slug}")
+        category = " ".join(description_match.group("category").split())
+    else:
+        description_match = re.search(
+            r"(?P<name>[^.\n]+?)\s+is\s+(?:a|an)\s+(?P<category>.+?)\s+"
+            r"item in Roblox Murder Mystery 2\s+\(MM2\)",
+            about_tail,
+            re.I,
+        )
+        if not description_match:
+            raise ValueError(f"Jina Reader page omitted canonical item description: {slug}")
+        name = " ".join(description_match.group("name").split())
+        category = " ".join(description_match.group("category").split())
+
+    chromas_match = re.search(
+        r"\|\s*\d+\s*\|\s*(?P<market>[^|]*chromas\.gg[^|]*)"
+        r"\|\s*(?P<price>[^|]*)\|\s*(?P<sold>[^|]*)\|",
         markdown,
         re.I,
     )
-    if not about_match or not description_match:
-        raise ValueError(f"Jina Reader page omitted canonical ROBASE identity: {slug}")
-    name = " ".join(about_match.group(1).split())
-    described_name = " ".join(description_match.group("name").split())
-    category = " ".join(description_match.group("category").split())
-    if name.casefold() != described_name.casefold():
-        raise ValueError(f"Jina Reader item identity mismatch: {slug}")
-    cached_name = " ".join(str((cached or {}).get("name") or "").split())
-    if cached_name and cached_name.casefold() != name.casefold():
-        raise ValueError(f"Jina Reader item name changed for cached slug: {slug}")
-
-    chromas_cells = None
-    for line in lines:
-        if "|" not in line or "chromas.gg" not in line.casefold():
-            continue
-        cells = [cell.strip() for cell in line.strip().strip("|").split("|")]
-        if len(cells) >= 4 and "chromas.gg" in cells[1].casefold():
-            chromas_cells = cells
-            break
-    if chromas_cells is None:
+    if chromas_match is None:
         # A valid ROBASE markets table can omit a marketplace with no sales.
         # Treat that as no chromas.gg 7D sample, never as permission to use
         # another marketplace's price.
-        other_market_rows = [
-            line for line in lines
-            if "|" in line and (
-                "starpets" in line.casefold() or "bhopp.com" in line.casefold()
-            )
-        ]
-        has_markets_section = bool(
-            re.search(r"(?im)^#{1,6}\s+Markets\s*$", markdown)
+        other_market_rows = re.search(
+            r"\|\s*\d+\s*\|\s*[^|]*(?:starpets|bhopp\.com)[^|]*\|",
+            markdown,
+            re.I,
         )
+        has_markets_section = bool(re.search(r"(?i)#{1,6}\s+Markets\b", markdown))
         if not other_market_rows and not has_markets_section:
             raise ValueError(f"Jina Reader page omitted the ROBASE markets table: {slug}")
         market_price = None
         market_display = ""
         market_sold_7d = 0
     else:
-        raw_price = chromas_cells[2].replace(",", "").strip()
-        raw_sold = chromas_cells[3].replace(",", "").strip()
+        raw_price = chromas_match.group("price").replace(",", "").strip()
+        raw_sold = chromas_match.group("sold").replace(",", "").strip()
         if not raw_sold.isdigit():
             raise ValueError(f"invalid chromas.gg Sold (7d) count: {slug}")
         market_sold_7d = int(raw_sold)
@@ -606,47 +612,63 @@ def _fetch_item_detail_jina(url: str, cached: dict | None):
     slug = urlsplit(url).path.rstrip("/").rsplit("/", 1)[-1].casefold()
     if not re.fullmatch(r"[a-z0-9-]{1,100}", slug):
         raise ValueError("invalid ROBASE item slug for Jina Reader")
-    request = Request(
-        JINA_READER_PREFIX + slug,
-        headers={
-            "Accept": "text/plain",
-            "X-Engine": "direct",
-            "X-Respond-With": "markdown",
-            "X-No-Cache": "true",
-        },
-    )
-    for attempt in range(3):
-        _wait_for_jina_rate_slot()
-        try:
-            with urlopen(request, timeout=JINA_REQUEST_TIMEOUT_SECONDS) as response:
-                if response.status != 200:
-                    raise RuntimeError(f"Jina Reader returned HTTP {response.status}")
-                raw = response.read(1_000_001)
-                if len(raw) > 1_000_000:
-                    raise RuntimeError(f"Jina Reader item page exceeded 1 MB: {slug}")
-                document = raw.decode("utf-8", errors="strict")
-            fetched_at = _utc_now()
-            fresh = _parse_jina_item_detail(url, document, fetched_at, cached or {})
-            old_signature = (
-                (cached or {}).get("selected_marketplace"),
-                (cached or {}).get("price_display"),
-                (cached or {}).get("marketplace_prices"),
-            )
-            new_signature = (
-                fresh.get("selected_marketplace"),
-                fresh.get("price_display"),
-                fresh.get("marketplace_prices"),
-            )
-            return fresh, "unchanged" if old_signature == new_signature else "updated"
-        except HTTPError as exc:
-            if exc.code not in {429, 500, 502, 503, 504} or attempt == 2:
-                raise
-            retry_after = retry_after_seconds((exc.headers or {}).get("Retry-After", "")) or 0.0
-            time.sleep(min(60.0, max(retry_after, 2.0 ** attempt)))
-        except (TimeoutError, URLError, UnicodeDecodeError, ValueError):
-            if attempt == 2:
-                raise
-            time.sleep(2.0 ** attempt)
+    reader_url = JINA_READER_PREFIX + slug
+    for use_direct_engine in (True, False):
+        attempt = 0
+        while attempt < 3:
+            headers = {
+                "Accept": "text/plain",
+                "X-Respond-With": "markdown",
+                "X-No-Cache": "true",
+            }
+            if use_direct_engine:
+                headers["X-Engine"] = "direct"
+            request = Request(reader_url, headers=headers)
+            _wait_for_jina_rate_slot()
+            try:
+                with urlopen(request, timeout=JINA_REQUEST_TIMEOUT_SECONDS) as response:
+                    if response.status != 200:
+                        raise RuntimeError(f"Jina Reader returned HTTP {response.status}")
+                    raw = response.read(1_000_001)
+                    if len(raw) > 1_000_000:
+                        raise RuntimeError(f"Jina Reader item page exceeded 1 MB: {slug}")
+                    document = raw.decode("utf-8", errors="strict")
+                fetched_at = _utc_now()
+                fresh = _parse_jina_item_detail(url, document, fetched_at, cached or {})
+                old_signature = (
+                    (cached or {}).get("selected_marketplace"),
+                    (cached or {}).get("price_display"),
+                    (cached or {}).get("marketplace_prices"),
+                )
+                new_signature = (
+                    fresh.get("selected_marketplace"),
+                    fresh.get("price_display"),
+                    fresh.get("marketplace_prices"),
+                )
+                return fresh, "unchanged" if old_signature == new_signature else "updated"
+            except HTTPError as exc:
+                if exc.code == 422 and use_direct_engine:
+                    # Some valid ROBASE pages need Reader's default renderer.
+                    break
+                if exc.code not in {401, 429, 500, 502, 503, 504} or attempt == 2:
+                    body = exc.read(512).decode("utf-8", errors="replace").strip()
+                    detail = f": {body[:160]}" if body else ""
+                    raise RuntimeError(
+                        f"Jina Reader HTTP {exc.code} for {slug}{detail}"
+                    ) from exc
+                retry_after = retry_after_seconds((exc.headers or {}).get("Retry-After", "")) or 0.0
+                default_delay = 30.0 if exc.code in {401, 429} else 2.0 ** attempt
+                time.sleep(min(60.0, max(retry_after, default_delay)))
+                attempt += 1
+            except (TimeoutError, URLError, UnicodeDecodeError, ValueError):
+                if attempt == 2:
+                    raise
+                time.sleep(2.0 ** attempt)
+                attempt += 1
+        else:
+            continue
+        # A 422 from the direct engine falls through to the default engine.
+        continue
     raise RuntimeError(f"Jina Reader item refresh failed after retries: {slug}")
 
 def _write_json_atomic(path: Path, payload: dict):
