@@ -777,12 +777,13 @@ def fetch_snapshot(output: Path = DEFAULT_OUTPUT, timeout: int = REQUEST_TIMEOUT
     results = {}
     failures = []
     updated = unchanged = 0
+    jina_enabled = (
+        os.environ.get("ROBASE_JINA_FALLBACK", "").strip().casefold()
+        in {"1", "true", "yes", "on"}
+    )
+    jina_item_fallbacks = 0
     with ThreadPoolExecutor(max_workers=DETAIL_WORKERS) as pool:
-        use_jina = (
-            index_fallback
-            and os.environ.get("ROBASE_JINA_FALLBACK", "").strip().casefold()
-            in {"1", "true", "yes", "on"}
-        )
+        use_jina = index_fallback and jina_enabled
         detail_fetcher = _fetch_item_detail_jina if use_jina else _fetch_item_detail
         if use_jina:
             print(
@@ -801,7 +802,16 @@ def fetch_snapshot(output: Path = DEFAULT_OUTPUT, timeout: int = REQUEST_TIMEOUT
             url = futures[future]
             slug = urlsplit(url).path.rstrip("/").rsplit("/", 1)[-1]
             try:
-                row, status = future.result()
+                try:
+                    row, status = future.result()
+                except Exception:
+                    if not use_jina and jina_enabled:
+                        jina_item_fallbacks += 1
+                        row, status = _fetch_item_detail_jina(
+                            url, cached_by_slug.get(slug)
+                        )
+                    else:
+                        raise
                 key = row["robase_slug"].casefold()
                 if key in results:
                     raise ValueError(f"duplicate ROBASE source slug: {key}")
@@ -817,6 +827,8 @@ def fetch_snapshot(output: Path = DEFAULT_OUTPUT, timeout: int = REQUEST_TIMEOUT
                 if cached and cached.get("name") and cached.get("robase_slug") == slug:
                     results[slug] = dict(cached)
 
+    if jina_item_fallbacks:
+        print(f"[robase] Jina Reader item-page fallbacks used: {jina_item_fallbacks}")
     if failures:
         print("[robase] item-page failure samples: " + " | ".join(failures[:20]))
     rows = sorted(results.values(), key=lambda item: (item["name"].casefold(), item["robase_slug"]))
