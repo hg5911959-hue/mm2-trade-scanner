@@ -80,7 +80,36 @@ jobs:
           else
             echo "No durable ROBASE catalogue available; live validation will require a fresh homepage index."
           fi
+      - name: Validate live Reader access with one item on pull requests
+        if: github.event_name == 'pull_request'
+        run: |
+          python - <<'PY'
+          import json
+          import os
+          from pathlib import Path
+          from tools.robase_prices import _fetch_item_detail_jina
+
+          snapshot = json.loads(
+              (Path(os.environ["RUNNER_TEMP"]) / "robase_prices.json").read_text(encoding="utf-8")
+          )
+          cached = next(row for row in snapshot["items"] if row.get("robase_slug") == "harvester")
+          fresh, status = _fetch_item_detail_jina(cached["source"], cached)
+          assert fresh["status"] == "verified"
+          assert fresh["price_basis"] == "chromas_gg_7d_price"
+          assert fresh["selected_marketplace"] in {None, "chromas.gg"}
+          assert (fresh.get("marketplace_prices") or {}).get("chromas.gg") is not None
+          print(
+              "[robase-live] Reader PASS: %s, chromas.gg Price (7d)=%s, Sold (7d)=%s, status=%s"
+              % (
+                  fresh["name"],
+                  fresh["price_display"] or "no 7d sales",
+                  fresh["selected_marketplace_sold_7d"],
+                  status,
+              )
+          )
+          PY
       - name: Validate the full 222-item snapshot through free Reader transport
+        if: github.event_name == 'push'
         env:
           ROBASE_JINA_FALLBACK: "true"
         run: |
