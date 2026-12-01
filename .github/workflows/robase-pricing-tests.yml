@@ -9,6 +9,7 @@ on:
       - "tools/robase_daily_chart_prices.py"
       - "tests/test_robase_daily_chart_prices.py"
       - "tests/test_robase_prices.py"
+      - "tests/test_robase_chromas_7d_refresh_workflow.py"
       - "tests/test_robase_price_history.py"
       - "tests/test_cash_market.py"
       - "scanner.py"
@@ -55,6 +56,8 @@ jobs:
           python-version: "3.12"
       - name: Run ROBASE parser tests
         run: python -m unittest discover -s tests -p "test_robase_prices.py"
+      - name: Run dedicated chromas 7D refresh workflow guards
+        run: python -m unittest discover -s tests -p "test_robase_chromas_7d_refresh_workflow.py"
       - name: Run daily ROBASE history archive tests
         run: python -m unittest discover -s tests -p "test_robase_price_history.py"
       - name: Run daily chart selector and archive integrity tests
