@@ -95,7 +95,7 @@ jobs:
             echo "No durable ROBASE catalogue available; live validation will require a fresh homepage index."
           fi
       - name: Validate the full 222-item snapshot through free Reader transport
-        if: github.event_name == 'pull_request' && github.event.action == 'opened'
+        if: github.event_name == 'pull_request'
         env:
           ROBASE_JINA_FALLBACK: "true"
         run: |
