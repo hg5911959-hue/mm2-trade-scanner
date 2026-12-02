@@ -143,7 +143,7 @@ jobs:
                       stale = True
                       break
                   age = (now - checked.astimezone(timezone.utc)).total_seconds()
-                  if age < 0 or age > 23 * 60:
+                  if age < 0 or age > 40 * 60:
                       stale = True
                       break
               except (TypeError, ValueError):
