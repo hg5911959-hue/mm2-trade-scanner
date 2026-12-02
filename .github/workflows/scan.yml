@@ -78,21 +78,104 @@ jobs:
           fi
 
 
-      - name: Refresh public ROBASE completed-sales prices
+      - name: Restore dedicated chromas.gg 7d price snapshot
         if: env.CASH_FILTER == '1' || env.CASH_FILTER == 'true' || env.CASH_FILTER == 'yes' || env.CASH_FILTER == 'on'
-        continue-on-error: true
         run: |
-          python -m tools.robase_prices --output data/robase_prices.json || {
-            echo "ROBASE refresh failed; the scanner will use only a still-fresh cached snapshot."
-          }
+          set -euo pipefail
+          rm -f data/robase_prices.json
+          if git fetch --no-tags origin refs/heads/robase-prices:refs/remotes/origin/robase-prices >/dev/null 2>&1 \
+            && git cat-file -e refs/remotes/origin/robase-prices:data/robase_prices.json 2>/dev/null; then
+            git show refs/remotes/origin/robase-prices:data/robase_prices.json > data/robase_prices.json
+            echo "Restored the separately refreshed chromas.gg 7d snapshot."
+          elif git fetch --no-tags origin refs/heads/state:refs/remotes/origin/state >/dev/null 2>&1 \
+            && git cat-file -e refs/remotes/origin/state:data/robase_prices.json 2>/dev/null; then
+            git show refs/remotes/origin/state:data/robase_prices.json > data/robase_prices.json
+            python - <<'PY'
+          import json
+          from pathlib import Path
+
+          path = Path("data/robase_prices.json")
+          snapshot = json.loads(path.read_text(encoding="utf-8"))
+          items = snapshot.get("items")
+          if (
+              snapshot.get("schema_version") != 6
+              or snapshot.get("catalog_complete") is not True
+              or snapshot.get("catalog_expected_count") != 222
+              or not isinstance(items, list)
+              or len(items) != 222
+              or snapshot.get("price_basis") != "chromas_gg_7d_price"
+          ):
+              raise SystemExit("State-branch ROBASE fallback is not a complete 222-item chromas.gg 7d snapshot.")
+          snapshot["last_refresh_status"] = "failed"
+          path.write_text(
+              json.dumps(snapshot, ensure_ascii=False, sort_keys=True, separators=(",", ":")) + "\n",
+              encoding="utf-8",
+          )
+          PY
+            echo "::warning::Dedicated price snapshot is not published yet; continuing with the last complete state snapshot. Each item must still pass its own freshness check; stale prices remain ineligible."
+          else
+            echo "::error::Neither dedicated nor state-branch ROBASE snapshot is available; refusing to scan without a complete catalogue."
+            exit 1
+          fi
+          python - <<'PY'
+          import json
+          from datetime import datetime, timezone
+          from pathlib import Path
+
+          path = Path("data/robase_prices.json")
+          snapshot = json.loads(path.read_text(encoding="utf-8"))
+          items = snapshot.get("items")
+          if (
+              snapshot.get("catalog_complete") is not True
+              or snapshot.get("catalog_expected_count") != 222
+              or not isinstance(items, list)
+              or len(items) != 222
+          ):
+              raise SystemExit("Restored ROBASE snapshot is not a complete 222-item catalogue.")
+          now = datetime.now(timezone.utc)
+          stale = False
+          for item in items:
+              try:
+                  checked = datetime.fromisoformat(
+                      str(item.get("last_checked_at_utc") or "").replace("Z", "+00:00")
+                  )
+                  if checked.tzinfo is None or checked.utcoffset() is None:
+                      stale = True
+                      break
+                  age = (now - checked.astimezone(timezone.utc)).total_seconds()
+                  if age < 0 or age > 23 * 60:
+                      stale = True
+                      break
+              except (TypeError, ValueError):
+                  stale = True
+                  break
+          if stale:
+              snapshot["last_refresh_status"] = "failed"
+              path.write_text(
+                  json.dumps(snapshot, ensure_ascii=False, sort_keys=True, separators=(",", ":")) + "\n",
+                  encoding="utf-8",
+              )
+              print("::warning::ROBASE snapshot contains expired item pages; stale rows are ineligible, but BloxSwaps scanning will continue.")
+          PY
 
       - name: Archive one daily ROBASE rolling-sales snapshot
         if: env.CASH_FILTER == '1' || env.CASH_FILTER == 'true' || env.CASH_FILTER == 'yes' || env.CASH_FILTER == 'on'
         continue-on-error: true
         run: |
-          python -m tools.robase_price_history --snapshot data/robase_prices.json --output data/robase_price_history.json || {
-            echo "Daily ROBASE history was not updated; live scanning will continue unchanged."
-          }
+          if python - <<'PY'
+          import json
+          from pathlib import Path
+
+          snapshot = json.loads(Path("data/robase_prices.json").read_text(encoding="utf-8"))
+          raise SystemExit(snapshot.get("last_refresh_status") != "success")
+          PY
+          then
+            python -m tools.robase_price_history --snapshot data/robase_prices.json --output data/robase_price_history.json || {
+              echo "Daily ROBASE history was not updated; live scanning will continue unchanged."
+            }
+          else
+            echo "Daily ROBASE history skipped because only a fallback/failed-refresh snapshot is available."
+          fi
 
       - name: Restore ROBASE daily chart archive for isolated shadow mode
         if: env.ROBASE_DAILY_CHART_SHADOW_ENABLED == 'true'
@@ -181,6 +264,13 @@ jobs:
           rm -f state-bundle/data/discord_messages.json state-bundle/data/discord_messages.json.tmp
           # Never persist manual prices or legacy third-party valuation caches/history.
           rm -f state-bundle/data/cash_prices.csv
+          if git fetch --no-tags origin refs/heads/robase-prices:refs/remotes/origin/robase-prices >/dev/null 2>&1 \
+            && git cat-file -e refs/remotes/origin/robase-prices:data/robase_prices.json 2>/dev/null; then
+            rm -f state-bundle/data/robase_prices.json state-bundle/data/robase_prices.json.refresh-failed.json
+            echo "Dedicated ROBASE snapshot is published; removing the duplicate from durable state."
+          else
+            echo "::warning::Dedicated ROBASE snapshot is not published yet; retaining the state-branch fallback for the next scan."
+          fi
           rm -f state-bundle/data/supreme_values.json state-bundle/data/supreme_values_audit.json
           # Retain only the separately validated public BloxSwaps cash-history database.
           rm -f state-bundle/data/market_history.sqlite3 state-bundle/data/history.csv

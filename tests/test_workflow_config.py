@@ -150,7 +150,7 @@ class WorkflowReliabilityTests(IsolatedDataTestCase):
             "",
         )
         for extra_step, next_step in (
-            ("      - name: Initialize isolated state for RBLXValue shadow\n", "      - name: Refresh public ROBASE completed-sales prices"),
+            ("      - name: Initialize isolated state for RBLXValue shadow\n", "      - name: Restore dedicated chromas.gg 7d price snapshot"),
             ("      - name: Restore RBLXValue daily snapshot for offline Value-profit shadow\n", "      - name: Run scanner preflight checks"),
         ):
             if extra_step in core_job:
@@ -225,6 +225,31 @@ class WorkflowReliabilityTests(IsolatedDataTestCase):
         restore = workflow.split("      - name: Restore durable state branch", 1)[1].split("      - name:", 1)[0]
         self.assertIn("python tools/validate_state.py --directory data", restore)
         self.assertIn("python tools/validate_state.py --directory data", restore)
+
+    def test_missing_dedicated_robase_branch_falls_back_without_using_stale_prices(self):
+        for path in (".github/workflows/scan.yml", ".github/workflows/scan-core.yml"):
+            workflow = (ROOT / path).read_text(encoding="utf-8")
+            restore = workflow.split(
+                "      - name: Restore dedicated chromas.gg 7d price snapshot", 1
+            )[1].split("      - name:", 1)[0]
+            self.assertIn("refs/heads/robase-prices", restore)
+            self.assertIn("refs/heads/state", restore)
+            self.assertIn('snapshot["last_refresh_status"] = "failed"', restore)
+            self.assertIn('snapshot.get("catalog_expected_count") != 222', restore)
+            self.assertIn("Each item must still pass its own freshness check", restore)
+            self.assertIn("age > 23 * 60", restore)
+            self.assertIn('snapshot["last_refresh_status"] = "failed"', restore)
+            history = workflow.split(
+                "      - name: Archive one daily ROBASE rolling-sales snapshot", 1
+            )[1].split("      - name:", 1)[0]
+            self.assertIn('snapshot.get("last_refresh_status") != "success"', history)
+            self.assertIn("Daily ROBASE history skipped", history)
+            cleanup = workflow.split(
+                "      - name: Prepare state artifact", 1
+            )[1].split("      - name:", 1)[0]
+            self.assertIn("refs/remotes/origin/robase-prices", cleanup)
+            self.assertIn("Dedicated ROBASE snapshot is not published yet", cleanup)
+            self.assertIn("rm -f state-bundle/data/robase_prices.json", cleanup)
 
     def test_manual_scan_dispatch_defaults_to_dry_run(self):
         workflow = (ROOT / ".github/workflows/scan.yml").read_text(encoding="utf-8")

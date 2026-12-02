@@ -9,14 +9,18 @@ on:
       - "tools/robase_daily_chart_prices.py"
       - "tests/test_robase_daily_chart_prices.py"
       - "tests/test_robase_prices.py"
+      - "tests/test_robase_chromas_7d_refresh_workflow.py"
       - "tests/test_robase_price_history.py"
       - "tests/test_cash_market.py"
       - "scanner.py"
       - ".github/workflows/robase-pricing-tests.yml"
       - ".github/workflows/robase-daily-history.yml"
+      - ".github/workflows/rblxvalue-daily-history.yml"
+      - "tools/validate_state.py"
       - ".github/workflows/robase-daily-chart-shadow.yml"
       - ".github/workflows/scan.yml"
       - ".github/workflows/scan-core.yml"
+      - ".github/workflows/robase-chromas-7d-refresh.yml"
       - "tests/test_robase_daily_history_workflow.py"
       - "tests/test_robase_daily_chart_shadow_workflow.py"
   push:
@@ -28,12 +32,18 @@ on:
       - "tools/robase_daily_chart_prices.py"
       - "tests/test_robase_daily_chart_prices.py"
       - "tests/test_robase_prices.py"
+      - "tests/test_robase_chromas_7d_refresh_workflow.py"
       - "tests/test_robase_price_history.py"
       - "tests/test_cash_market.py"
       - "scanner.py"
       - ".github/workflows/robase-pricing-tests.yml"
       - ".github/workflows/robase-daily-history.yml"
+      - ".github/workflows/robase-chromas-7d-refresh.yml"
       - "tests/test_robase_daily_history_workflow.py"
+
+concurrency:
+  group: robase-pricing-tests-${{ github.repository }}
+  cancel-in-progress: false
 
 permissions:
   contents: read
@@ -41,7 +51,7 @@ permissions:
 jobs:
   robase-pricing:
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 20
     env:
       MM2_TESTING: "true"
     steps:
@@ -53,6 +63,8 @@ jobs:
           python-version: "3.12"
       - name: Run ROBASE parser tests
         run: python -m unittest discover -s tests -p "test_robase_prices.py"
+      - name: Run dedicated chromas 7D refresh workflow guards
+        run: python -m unittest discover -s tests -p "test_robase_chromas_7d_refresh_workflow.py"
       - name: Run daily ROBASE history archive tests
         run: python -m unittest discover -s tests -p "test_robase_price_history.py"
       - name: Run daily chart selector and archive integrity tests
@@ -63,14 +75,44 @@ jobs:
         run: python -m unittest discover -s tests -p "test_robase_daily_chart_shadow_workflow.py"
       - name: Run cash valuation tests
         run: python -m unittest discover -s tests -p "test_cash_market.py"
-      - name: Validate live ROBASE snapshot
+      - name: Validate persisted RBLXValue breaker and request budget
         run: |
-          python -m tools.robase_prices --output "$RUNNER_TEMP/robase_prices.json"
+          set -euo pipefail
+          git fetch --no-tags origin refs/heads/robase-daily-history:refs/remotes/origin/robase-daily-history
+          mkdir -p "$RUNNER_TEMP/rblxvalue-budget-check"
+          if git cat-file -e refs/remotes/origin/robase-daily-history:data/api_key_blocked.json 2>/dev/null; then
+            git show refs/remotes/origin/robase-daily-history:data/api_key_blocked.json > "$RUNNER_TEMP/rblxvalue-budget-check/api_key_blocked.json"
+          fi
+          git show refs/remotes/origin/robase-daily-history:data/rblxvalue_request_budget.json > "$RUNNER_TEMP/rblxvalue-budget-check/rblxvalue_request_budget.json"
+          python tools/validate_state.py --directory "$RUNNER_TEMP/rblxvalue-budget-check" --api-safety-only
+      - name: Restore last complete ROBASE catalogue for live validation
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP"
+          if git fetch --no-tags origin refs/heads/state:refs/remotes/origin/state >/dev/null 2>&1 \
+            && git cat-file -e refs/remotes/origin/state:data/robase_prices.json 2>/dev/null; then
+            git show refs/remotes/origin/state:data/robase_prices.json > "$RUNNER_TEMP/robase_prices.json"
+            echo "Restored complete ROBASE catalogue as an item-slug worklist; every item page will still be refreshed."
+          else
+            echo "No durable ROBASE catalogue available; live validation will require a fresh homepage index."
+          fi
+      - name: Validate the full 222-item snapshot through free Reader transport
+        if: github.event_name == 'pull_request'
+        env:
+          ROBASE_JINA_FALLBACK: "true"
+        run: |
+          set -euo pipefail
+          git fetch --no-tags origin refs/heads/state:refs/remotes/origin/state
+          git show refs/remotes/origin/state:data/robase_prices.json > "$RUNNER_TEMP/robase_prices.json"
+          python -u -m tools.robase_prices --output "$RUNNER_TEMP/robase_prices.json"
           python - <<'PY'
           import os
           from pathlib import Path
           from tools.cash_market import load_robase_price_catalog
-          catalog = load_robase_price_catalog(Path(os.environ["RUNNER_TEMP"]) / "robase_prices.json")
+
+          catalog = load_robase_price_catalog(
+              Path(os.environ["RUNNER_TEMP"]) / "robase_prices.json"
+          )
           print(
               "[robase-live] rows=%d verified=%d cash_eligible=%d"
               % (
@@ -79,10 +121,12 @@ jobs:
                   catalog["cash_eligible_count"],
               )
           )
+          if catalog["row_count"] != 222:
+              raise SystemExit("Live Reader refresh did not fetch all 222 expected weapon pages.")
           if catalog["cash_eligible_count"] < 8:
-              raise SystemExit("ROBASE has fewer than 8 fresh items with at least 3 Chroma Sold (7d); live cash mode must remain disabled.")
+              raise SystemExit("Fewer than 8 weapons have at least 3 chromas.gg Sold (7d); cash mode must remain disabled.")
           PY
       - name: Install Ruff
         run: python -m pip install --disable-pip-version-check ruff==0.17.5
       - name: Lint ROBASE pricing changes
-        run: ruff check --select F scanner.py tools/robase_prices.py tools/robase_price_history.py tools/robase_daily_chart_prices.py tools/cash_market.py tests/test_robase_prices.py tests/test_robase_price_history.py tests/test_robase_daily_chart_prices.py tests/test_robase_daily_history_workflow.py tests/test_robase_daily_chart_shadow_workflow.py tests/test_cash_market.py
+        run: ruff check --select F scanner.py tools/robase_prices.py tools/robase_price_history.py tools/robase_daily_chart_prices.py tools/cash_market.py tests/test_robase_prices.py tests/test_robase_price_history.py tests/test_robase_daily_chart_prices.py tests/test_robase_daily_history_workflow.py tests/test_robase_daily_chart_shadow_workflow.py tests/test_robase_chromas_7d_refresh_workflow.py tests/test_cash_market.py

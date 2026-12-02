@@ -38,6 +38,10 @@ class RblxValueKeyBlocked(RblxValueGuardError):
     """Credential is blocked or currently inside its circuit-breaker window."""
 
 
+class RblxValueAdRenewalRequired(RblxValueGuardError):
+    """The provider requires the user to renew access by viewing its ad."""
+
+
 class RblxValueBudgetExceeded(RblxValueGuardError):
     """The persistent rolling 24-hour API request budget is exhausted."""
 
@@ -437,8 +441,27 @@ def log_request_count() -> None:
     print(f"[rblxvalue-budget] requests_this_run={REQUESTS_THIS_RUN}; daily_limit={DAILY_REQUEST_LIMIT}")
 
 
+def is_ad_renewal_required(status: int, detail: str) -> bool:
+    """Recognize the provider's human ad-renewal gate, not credential revocation."""
+    if int(status) not in (200, 401, 403):
+        return False
+    text = str(detail or "").casefold()
+    markers = (
+        "watch an ad", "watch ad", "view an ad", "view ad",
+        "watch advertisement", "view advertisement",
+        "advertisement required", "ad required", "ad verification required",
+        "watch a video", "watch video ad", "ad renewal",
+        "renew access by watching", "access expires after 12 hours",
+        "12 hour ad", "12-hour ad", "every 12 hours",
+    )
+    return any(marker in text for marker in markers)
+
+
 def is_key_error(status: int, detail: str) -> bool:
     text = str(detail or "").casefold()
+    # The 12-hour ad gate is a renewable access condition, not a dead key.
+    if is_ad_renewal_required(status, detail):
+        return False
     # A generic "account suspended/inactive" message is not proof that the
     # API credential itself is invalid. Require explicit credential context.
     key_context = any(marker in text for marker in (
@@ -454,6 +477,12 @@ def is_key_error(status: int, detail: str) -> bool:
 
 
 def raise_for_key_error(status: int, detail: str, *, key: str | None = None, now: float | None = None) -> None:
+    if is_ad_renewal_required(status, detail):
+        raise RblxValueAdRenewalRequired(
+            "[rblxvalue-ad-renewal] RBLXValue access needs its 12-hour ad renewal. "
+            "Watch the provider's ad, then allow the next scheduled API run; "
+            "the API key is not marked invalid and no credential breaker is applied."
+        )
     if is_key_error(status, detail):
         reason = f"HTTP {status}" if int(status) in (401, 403) else "invalid/inactive/suspended credential"
         state = mark_key_blocked(reason, key=key, now=now)
@@ -465,7 +494,6 @@ def raise_for_key_error(status: int, detail: str, *, key: str | None = None, now
         raise RblxValueKeyBlocked(
             f"[rblxvalue-key-blocked] RBLXValue credential rejected ({reason}); {block_description}"
         )
-
 
 def jittered_delay(delay: float) -> float:
     base = max(0.0, float(delay))

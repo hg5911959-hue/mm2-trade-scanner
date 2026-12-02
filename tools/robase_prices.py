@@ -8,9 +8,11 @@ from __future__ import annotations
 
 import argparse
 import json
+import math
 import os
 import re
 import tempfile
+import threading
 import time
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from datetime import datetime, timezone
@@ -307,6 +309,19 @@ def _parse_item_detail(url: str, document: str, fetched_at_utc: str, etag="", la
             "price_display": "$" + market_price_match.group(1),
             "sold_7d": market_sold_7d,
         }
+    if chromas_market is None:
+        has_market_rows = any(
+            len(cells) >= 4 and str(cells[0]).strip().isdigit()
+            for cells in table_parser.rows
+        )
+        has_markets_section = bool(re.search(r"\bMarkets\b", text, re.I))
+        if has_market_rows or has_markets_section:
+            chromas_market = {
+                "marketplace": "chromas.gg",
+                "price_usd": None,
+                "price_display": "",
+                "sold_7d": 0,
+            }
     marketplace_prices = {"chromas.gg": chromas_market} if chromas_market else {}
     selected_marketplace = "chromas.gg" if chromas_market and chromas_market["sold_7d"] > 0 else None
     selected_market = chromas_market if selected_marketplace else None
@@ -419,6 +434,243 @@ def _fetch_item_detail(url: str, cached: dict | None):
                 continue
     raise RuntimeError(f"ROBASE item page failed after retries: {url}")
 
+
+# Free, unauthenticated Jina Reader transport used only when ROBASE blocks
+# GitHub Actions. It relays ROBASE pages; it is not a pricing source.
+JINA_READER_PREFIX = "https://r.jina.ai/https://robase.gg/item/"
+JINA_REQUEST_INTERVAL_SECONDS = 3.2  # public Reader limit: 20 requests/minute
+JINA_REQUEST_TIMEOUT_SECONDS = 30
+_JINA_RATE_LOCK = threading.Lock()
+_JINA_NEXT_REQUEST_AT = 0.0
+
+
+def _wait_for_jina_rate_slot():
+    """Enforce the unauthenticated Reader limit across all detail-page workers."""
+    global _JINA_NEXT_REQUEST_AT
+    with _JINA_RATE_LOCK:
+        now = time.monotonic()
+        slot = max(now, _JINA_NEXT_REQUEST_AT)
+        _JINA_NEXT_REQUEST_AT = slot + JINA_REQUEST_INTERVAL_SECONDS
+    delay = slot - now
+    if delay > 0:
+        time.sleep(delay)
+
+
+def _parse_jina_item_detail(url: str, document: str, fetched_at_utc: str, cached: dict) -> dict:
+    """Parse only the chromas.gg Price (7d) row from Jina's ROBASE markdown."""
+    if not isinstance(document, str) or not document.strip() or len(document) > 1_000_000:
+        raise ValueError("Jina Reader returned an empty or oversized ROBASE item page")
+    slug = urlsplit(url).path.rstrip("/").rsplit("/", 1)[-1].casefold()
+    if not re.fullmatch(r"[a-z0-9-]{1,100}", slug):
+        raise ValueError("invalid ROBASE item slug for Jina Reader")
+    markdown = "\n".join(
+        line[2:] if line.startswith("> ") else line
+        for line in document.splitlines()
+    )
+    cached_name = " ".join(str((cached or {}).get("name") or "").split())
+    about_marker = re.search(r"(?i)#{1,6}\s+About\s+", markdown)
+    if not about_marker:
+        raise ValueError(f"Jina Reader page omitted canonical ROBASE identity: {slug}")
+    about_tail = markdown[about_marker.end():].lstrip()
+    if cached_name:
+        if not about_tail.casefold().startswith(cached_name.casefold()):
+            raise ValueError(f"Jina Reader item name mismatch for cached slug: {slug}")
+        name = cached_name
+        description_match = re.search(
+            rf"{re.escape(cached_name)}\s+is\s+(?:a|an)\s+"
+            r"(?P<category>.+?)\s+item in Roblox Murder Mystery 2\s+\(MM2\)",
+            about_tail,
+            re.I,
+        )
+        if not description_match:
+            raise ValueError(f"Jina Reader page omitted canonical item description: {slug}")
+        category = " ".join(description_match.group("category").split())
+    else:
+        description_match = re.search(
+            r"(?P<name>[^.\n]+?)\s+is\s+(?:a|an)\s+(?P<category>.+?)\s+"
+            r"item in Roblox Murder Mystery 2\s+\(MM2\)",
+            about_tail,
+            re.I,
+        )
+        if not description_match:
+            raise ValueError(f"Jina Reader page omitted canonical item description: {slug}")
+        name = " ".join(description_match.group("name").split())
+        category = " ".join(description_match.group("category").split())
+
+    chromas_match = re.search(
+        r"\|\s*\d+\s*\|\s*(?P<market>[^|]*chromas\.gg[^|]*)"
+        r"\|\s*(?P<price>[^|]*)\|\s*(?P<sold>[^|]*)\|",
+        markdown,
+        re.I,
+    )
+    if chromas_match is None:
+        # A valid ROBASE markets table can omit a marketplace with no sales.
+        # Treat that as no chromas.gg 7D sample, never as permission to use
+        # another marketplace's price.
+        other_market_rows = re.search(
+            r"\|\s*\d+\s*\|\s*[^|]*(?:starpets|bhopp\.com)[^|]*\|",
+            markdown,
+            re.I,
+        )
+        has_markets_section = bool(re.search(r"(?i)#{1,6}\s+Markets\b", markdown))
+        if not other_market_rows and not has_markets_section:
+            raise ValueError(f"Jina Reader page omitted the ROBASE markets table: {slug}")
+        market_price = None
+        market_display = ""
+        market_sold_7d = 0
+    else:
+        raw_price = chromas_match.group("price").replace(",", "").strip()
+        raw_sold = chromas_match.group("sold").replace(",", "").strip()
+        if not raw_sold.isdigit():
+            raise ValueError(f"invalid chromas.gg Sold (7d) count: {slug}")
+        market_sold_7d = int(raw_sold)
+        if raw_price in {"—", "-", ""}:
+            market_price = None
+            market_display = ""
+        else:
+            price_match = re.fullmatch(r"\$\s*([0-9]+(?:\.[0-9]+)?)", raw_price)
+            if not price_match:
+                raise ValueError(f"invalid chromas.gg Price (7d): {slug}")
+            market_price = float(price_match.group(1))
+            if not math.isfinite(market_price) or market_price <= 0:
+                raise ValueError(f"non-positive chromas.gg Price (7d): {slug}")
+            market_display = "$" + price_match.group(1)
+        if (market_sold_7d == 0) != (market_price is None):
+            raise ValueError(f"chromas.gg price/sales mismatch: {slug}")
+
+    old = dict(cached or {})
+    old_signature = (
+        old.get("selected_marketplace"),
+        old.get("price_display"),
+        old.get("marketplace_prices"),
+    )
+    chromas_market = {
+        "marketplace": "chromas.gg",
+        "price_usd": market_price,
+        "price_display": market_display,
+        "sold_7d": market_sold_7d,
+    }
+    selected = "chromas.gg" if market_sold_7d > 0 else None
+    fresh = dict(old)
+    fresh.update({
+        "name": name,
+        "robase_slug": slug,
+        "robase_category": category,
+        "cash_price_usd": market_price,
+        "price_display": market_display,
+        "marketplace_prices": {"chromas.gg": chromas_market},
+        "selected_marketplace": selected,
+        "selected_marketplace_sold_7d": market_sold_7d,
+        "price_window_days": 7 if selected else None,
+        "status": "verified",
+        "source": url,
+        "price_basis": "chromas_gg_7d_price",
+        "last_checked_at_utc": fetched_at_utc,
+        "etag": "",
+        "last_modified": "",
+    })
+    total_sales = re.search(
+        r"(?P<sold7>[0-9,]+)\s+cop(?:y|ies)\s+(?:changed hands|sold) in the last 7 days"
+        r".*?\((?P<sold30>[0-9,]+)\s+in 30 days\)",
+        markdown,
+        re.I | re.S,
+    )
+    if total_sales:
+        fresh["sold_7d"] = int(total_sales.group("sold7").replace(",", ""))
+        fresh["sold_30d"] = int(total_sales.group("sold30").replace(",", ""))
+    else:
+        no_recent_sales = re.search(
+            r"(?P<sold30>[0-9,]+)\s+cop(?:y|ies)\s+sold in the last 30 days,\s*none in the last 7 days",
+            markdown,
+            re.I,
+        )
+        if no_recent_sales:
+            fresh["sold_7d"] = 0
+            fresh["sold_30d"] = int(no_recent_sales.group("sold30").replace(",", ""))
+    value_match = re.search(r"Its value is\s+([0-9,]+)", markdown, re.I)
+    if value_match:
+        fresh["bloxswaps_value"] = int(value_match.group(1).replace(",", ""))
+    supply_match = DETAIL_SUPPLY_RE.search(markdown)
+    if supply_match:
+        fresh["bloxswaps_copies"] = int(supply_match.group(1).replace(",", ""))
+        fresh["bloxswaps_holders"] = int(supply_match.group(2).replace(",", ""))
+    new_signature = (
+        fresh.get("selected_marketplace"),
+        fresh.get("price_display"),
+        fresh.get("marketplace_prices"),
+    )
+    fresh["price_updated_at_utc"] = (
+        old.get("price_updated_at_utc") or fetched_at_utc
+        if old_signature == new_signature
+        else fetched_at_utc
+    )
+    return fresh
+
+
+def _fetch_item_detail_jina(url: str, cached: dict | None):
+    """Fetch a ROBASE item page through Jina Reader when direct access is blocked."""
+    slug = urlsplit(url).path.rstrip("/").rsplit("/", 1)[-1].casefold()
+    if not re.fullmatch(r"[a-z0-9-]{1,100}", slug):
+        raise ValueError("invalid ROBASE item slug for Jina Reader")
+    reader_url = JINA_READER_PREFIX + slug
+    for use_direct_engine in (True, False):
+        attempt = 0
+        while attempt < 3:
+            headers = {
+                "Accept": "text/plain",
+                "X-Respond-With": "markdown",
+                "X-No-Cache": "true",
+            }
+            if use_direct_engine:
+                headers["X-Engine"] = "direct"
+            request = Request(reader_url, headers=headers)
+            _wait_for_jina_rate_slot()
+            try:
+                with urlopen(request, timeout=JINA_REQUEST_TIMEOUT_SECONDS) as response:
+                    if response.status != 200:
+                        raise RuntimeError(f"Jina Reader returned HTTP {response.status}")
+                    raw = response.read(1_000_001)
+                    if len(raw) > 1_000_000:
+                        raise RuntimeError(f"Jina Reader item page exceeded 1 MB: {slug}")
+                    document = raw.decode("utf-8", errors="strict")
+                fetched_at = _utc_now()
+                fresh = _parse_jina_item_detail(url, document, fetched_at, cached or {})
+                old_signature = (
+                    (cached or {}).get("selected_marketplace"),
+                    (cached or {}).get("price_display"),
+                    (cached or {}).get("marketplace_prices"),
+                )
+                new_signature = (
+                    fresh.get("selected_marketplace"),
+                    fresh.get("price_display"),
+                    fresh.get("marketplace_prices"),
+                )
+                return fresh, "unchanged" if old_signature == new_signature else "updated"
+            except HTTPError as exc:
+                if exc.code == 422 and use_direct_engine:
+                    # Some valid ROBASE pages need Reader's default renderer.
+                    break
+                if exc.code not in {401, 429, 500, 502, 503, 504} or attempt == 2:
+                    body = exc.read(512).decode("utf-8", errors="replace").strip()
+                    detail = f": {body[:160]}" if body else ""
+                    raise RuntimeError(
+                        f"Jina Reader HTTP {exc.code} for {slug}{detail}"
+                    ) from exc
+                retry_after = retry_after_seconds((exc.headers or {}).get("Retry-After", "")) or 0.0
+                default_delay = 30.0 if exc.code in {401, 429} else 2.0 ** attempt
+                time.sleep(min(60.0, max(retry_after, default_delay)))
+                attempt += 1
+            except (TimeoutError, URLError, UnicodeDecodeError, ValueError):
+                if attempt == 2:
+                    raise
+                time.sleep(2.0 ** attempt)
+                attempt += 1
+        else:
+            continue
+        # A 422 from the direct engine falls through to the default engine.
+        continue
+    raise RuntimeError(f"Jina Reader item refresh failed after retries: {slug}")
+
 def _write_json_atomic(path: Path, payload: dict):
     """Write JSON atomically without replacing a good snapshot with partial data."""
     path.parent.mkdir(parents=True, exist_ok=True)
@@ -495,6 +747,7 @@ def fetch_snapshot(output: Path = DEFAULT_OUTPUT, timeout: int = REQUEST_TIMEOUT
         if isinstance(row, dict) and row.get("robase_slug")
     }
     request = Request(URL, headers=dict(ROBASE_REQUEST_HEADERS))
+    index_fallback = False
     try:
         with urlopen(request, timeout=timeout) as response:
             if response.status != 200:
@@ -504,40 +757,93 @@ def fetch_snapshot(output: Path = DEFAULT_OUTPUT, timeout: int = REQUEST_TIMEOUT
             raise RuntimeError("ROBASE response exceeded 5 MB safety limit")
         document = raw.decode("utf-8", errors="strict")
     except Exception as exc:
-        _mark_refresh_failed(
-            output,
-            previous,
-            reason=f"ROBASE catalogue index refresh failed: {type(exc).__name__}: {exc}",
-            failures=[f"index:{type(exc).__name__}"],
-        )
-        raise
-    link_parser = _TableParser()
-    link_parser.feed(document)
-    item_urls = sorted(link_parser.item_links)
-    visible = _VisibleTextParser()
-    visible.feed(document)
-    visible_text = " ".join(visible.parts)
-    count_match = re.search(r"All MM2 items\s+([0-9,]+)", visible_text, re.I)
-    expected_count = int(count_match.group(1).replace(",", "")) if count_match else 0
-    if expected_count < 200 or len(item_urls) != expected_count:
-        reason = f"ROBASE item index incomplete: expected={expected_count or 'unknown'} links={len(item_urls)}"
-        _mark_refresh_failed(
-            output,
-            previous,
-            expected_count=expected_count,
-            returned_count=len(item_urls),
-            failures=["index:incomplete"],
-            reason=reason,
-        )
-        raise ValueError(reason)
+        # The homepage/index can be temporarily blocked (for example HTTP 403)
+        # while individual public item pages remain accessible. In that case,
+        # reuse ONLY the complete snapshot's immutable item slugs as a worklist.
+        # Every detail page is still fetched/validated below; cached prices are
+        # never refreshed by timestamp or accepted as current without a 200/304.
+        expected_count = previous.get("catalog_expected_count")
+        previous_rows = previous.get("items")
+        fallback_rows = []
+        seen_slugs = set()
+        if (
+            type(expected_count) is int
+            and expected_count >= 200
+            and isinstance(previous_rows, list)
+            and len(previous_rows) == expected_count
+        ):
+            for row in previous_rows:
+                if not isinstance(row, dict):
+                    fallback_rows = []
+                    break
+                slug = str(row.get("robase_slug") or "").casefold()
+                if (
+                    not re.fullmatch(r"[a-z0-9-]{1,100}", slug)
+                    or slug in seen_slugs
+                    or row.get("source") != f"https://robase.gg/item/{slug}"
+                    or not str(row.get("name") or "").strip()
+                    or row.get("status") != "verified"
+                ):
+                    fallback_rows = []
+                    break
+                seen_slugs.add(slug)
+                fallback_rows.append(f"https://robase.gg/item/{slug}")
+        if len(fallback_rows) == expected_count:
+            item_urls = sorted(fallback_rows)
+            index_fallback = True
+            print(
+                "[robase] catalogue index unavailable "
+                f"({type(exc).__name__}); refreshing all {expected_count} "
+                "previously verified item pages by exact cached slug"
+            )
+        else:
+            _mark_refresh_failed(
+                output,
+                previous,
+                reason=f"ROBASE catalogue index refresh failed: {type(exc).__name__}: {exc}",
+                failures=[f"index:{type(exc).__name__}"],
+            )
+            raise
+    if not index_fallback:
+        link_parser = _TableParser()
+        link_parser.feed(document)
+        item_urls = sorted(link_parser.item_links)
+        visible = _VisibleTextParser()
+        visible.feed(document)
+        visible_text = " ".join(visible.parts)
+        count_match = re.search(r"All MM2 items\s+([0-9,]+)", visible_text, re.I)
+        expected_count = int(count_match.group(1).replace(",", "")) if count_match else 0
+        if expected_count < 200 or len(item_urls) != expected_count:
+            reason = f"ROBASE item index incomplete: expected={expected_count or 'unknown'} links={len(item_urls)}"
+            _mark_refresh_failed(
+                output,
+                previous,
+                expected_count=expected_count,
+                returned_count=len(item_urls),
+                failures=["index:incomplete"],
+                reason=reason,
+            )
+            raise ValueError(reason)
 
     results = {}
     failures = []
     updated = unchanged = 0
+    jina_enabled = (
+        os.environ.get("ROBASE_JINA_FALLBACK", "").strip().casefold()
+        in {"1", "true", "yes", "on"}
+    )
+    jina_item_fallbacks = 0
     with ThreadPoolExecutor(max_workers=DETAIL_WORKERS) as pool:
+        use_jina = index_fallback and jina_enabled
+        detail_fetcher = _fetch_item_detail_jina if use_jina else _fetch_item_detail
+        if use_jina:
+            print(
+                "[robase] using unauthenticated Jina Reader transport "
+                "for all item pages (20 requests/minute cap; source remains ROBASE)"
+            )
         futures = {
             pool.submit(
-                _fetch_item_detail,
+                detail_fetcher,
                 url,
                 cached_by_slug.get(urlsplit(url).path.rstrip("/").rsplit("/", 1)[-1]),
             ): url
@@ -547,7 +853,16 @@ def fetch_snapshot(output: Path = DEFAULT_OUTPUT, timeout: int = REQUEST_TIMEOUT
             url = futures[future]
             slug = urlsplit(url).path.rstrip("/").rsplit("/", 1)[-1]
             try:
-                row, status = future.result()
+                try:
+                    row, status = future.result()
+                except Exception:
+                    if not use_jina and jina_enabled:
+                        jina_item_fallbacks += 1
+                        row, status = _fetch_item_detail_jina(
+                            url, cached_by_slug.get(slug)
+                        )
+                    else:
+                        raise
                 key = row["robase_slug"].casefold()
                 if key in results:
                     raise ValueError(f"duplicate ROBASE source slug: {key}")
@@ -563,6 +878,8 @@ def fetch_snapshot(output: Path = DEFAULT_OUTPUT, timeout: int = REQUEST_TIMEOUT
                 if cached and cached.get("name") and cached.get("robase_slug") == slug:
                     results[slug] = dict(cached)
 
+    if jina_item_fallbacks:
+        print(f"[robase] Jina Reader item-page fallbacks used: {jina_item_fallbacks}")
     if failures:
         print("[robase] item-page failure samples: " + " | ".join(failures[:20]))
     rows = sorted(results.values(), key=lambda item: (item["name"].casefold(), item["robase_slug"]))

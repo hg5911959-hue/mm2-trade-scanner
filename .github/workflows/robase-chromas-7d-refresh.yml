@@ -1,0 +1,116 @@
+name: ROBASE Chromas 7D Price Refresh
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/robase-chromas-7d-refresh.yml"
+      - "tools/robase_prices.py"
+  schedule:
+    - cron: "*/10 * * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: robase-chromas-7d-refresh
+  cancel-in-progress: false
+
+jobs:
+  refresh:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    timeout-minutes: 20
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Set up Python
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
+
+      - name: Restore last complete ROBASE catalogue
+        run: |
+          set -euo pipefail
+          mkdir -p data
+          if git fetch --no-tags origin refs/heads/robase-prices:refs/remotes/origin/robase-prices >/dev/null 2>&1 \
+            && git cat-file -e refs/remotes/origin/robase-prices:data/robase_prices.json 2>/dev/null; then
+            git show refs/remotes/origin/robase-prices:data/robase_prices.json > data/robase_prices.json
+            echo "Restored last dedicated chromas.gg 7D snapshot."
+          elif git fetch --no-tags origin refs/heads/state:refs/remotes/origin/state >/dev/null 2>&1 \
+            && git cat-file -e refs/remotes/origin/state:data/robase_prices.json 2>/dev/null; then
+            git show refs/remotes/origin/state:data/robase_prices.json > data/robase_prices.json
+            echo "Bootstrapped item identities from the previous durable state snapshot."
+          else
+            echo "::error::No complete ROBASE catalogue is available to seed the exact 222-item refresh."
+            exit 1
+          fi
+
+      - name: Refresh all 222 chromas.gg Price (7d) item pages
+        env:
+          ROBASE_JINA_FALLBACK: "true"
+        run: |
+          python -u -m tools.robase_prices --output data/robase_prices.json
+
+      - name: Validate complete and fresh chromas.gg 7D snapshot
+        run: |
+          python - <<'PY'
+          import json
+          import time
+          from pathlib import Path
+
+          path = Path("data/robase_prices.json")
+          data = json.loads(path.read_text(encoding="utf-8"))
+          rows = data.get("items")
+          assert data.get("catalog_complete") is True, "catalogue is incomplete"
+          assert data.get("catalog_expected_count") == 222, "expected exactly 222 catalogue entries"
+          assert isinstance(rows, list) and len(rows) == 222, "expected exactly 222 item rows"
+          assert data.get("price_basis") == "chromas_gg_7d_price", "wrong price basis"
+          seen = set()
+          for row in rows:
+              slug = row.get("robase_slug")
+              assert isinstance(slug, str) and slug not in seen, "missing or duplicate item slug"
+              seen.add(slug)
+              assert row.get("status") == "verified", f"unverified item: {slug}"
+              assert row.get("price_basis") == "chromas_gg_7d_price", f"wrong basis: {slug}"
+              assert row.get("source") == f"https://robase.gg/item/{slug}", f"wrong source identity: {slug}"
+              checked = row.get("last_checked_at_utc")
+              assert isinstance(checked, str) and checked.endswith("Z"), f"missing UTC check time: {slug}"
+              from datetime import datetime
+              age = time.time() - datetime.fromisoformat(checked.replace("Z", "+00:00")).timestamp()
+              assert 0 <= age <= 15 * 60, f"stale item page: {slug} ({age:.0f}s)"
+              market = (row.get("marketplace_prices") or {}).get("chromas.gg")
+              assert isinstance(market, dict), f"missing chromas.gg market row: {slug}"
+              sold = market.get("sold_7d")
+              price = market.get("price_usd")
+              assert isinstance(sold, int) and sold >= 0, f"invalid chromas.gg 7D sales count: {slug}"
+              assert (sold == 0 and price is None) or (sold > 0 and isinstance(price, (int, float)) and price > 0), f"invalid chromas.gg 7D price/sample: {slug}"
+          from tools.cash_market import load_robase_price_catalog
+          catalog = load_robase_price_catalog(path)
+          assert catalog["cash_eligible_count"] >= 8, (
+              "fewer than 8 fresh items have at least 3 chromas.gg Sold (7d); "
+              "refusing to publish a catalogue that cannot safely qualify cash trades"
+          )
+          print(
+              f"[robase-refresh] PASS: {len(rows)}/222 exact items; "
+              f"cash_eligible={catalog['cash_eligible_count']}; "
+              "chromas.gg Price (7d) only; all item pages <=15m old."
+          )
+          PY
+
+      - name: Publish dedicated price snapshot
+        run: |
+          set -euo pipefail
+          cp data/robase_prices.json "$RUNNER_TEMP/robase_prices.json"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git checkout --orphan robase-prices
+          git rm -rf . >/dev/null 2>&1 || true
+          mkdir -p data
+          cp "$RUNNER_TEMP/robase_prices.json" data/robase_prices.json
+          git add data/robase_prices.json
+          git commit -m "data: refresh chromas.gg 7d item prices"
+          git push --force origin HEAD:refs/heads/robase-prices
