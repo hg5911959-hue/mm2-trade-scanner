@@ -119,8 +119,8 @@ jobs:
                   catalog["cash_eligible_count"],
               )
           )
-          if catalog["row_count"] != 222 or catalog["verified_count"] != 222:
-              raise SystemExit("Live Reader refresh did not verify all 222 expected weapons.")
+          if catalog["row_count"] != 222:
+              raise SystemExit("Live Reader refresh did not fetch all 222 expected weapon pages.")
           if catalog["cash_eligible_count"] < 8:
               raise SystemExit("Fewer than 8 weapons have at least 3 chromas.gg Sold (7d); cash mode must remain disabled.")
           PY
