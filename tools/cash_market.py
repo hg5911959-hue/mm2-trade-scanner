@@ -403,8 +403,9 @@ def load_robase_price_catalog(path="data/robase_prices.json", max_age_days=1, no
             raise RuntimeError("[cash] Invalid ROBASE price or verification timestamp.")
         age = current - checked_at
         fresh = 0 <= age <= max_age_seconds
-        # A failed full-catalogue refresh preserves last known-good values,
-        # but explicitly downgrades every row so none can qualify a cash alert.
+        # A failed full-catalogue refresh preserves last known-good values.
+        # Each row remains eligible only while its own verification timestamp
+        # is within the bounded runtime window; expired rows are downgraded.
         page_verified = row.get("status") == "verified" and fresh
         if not page_verified and not refresh_failed:
             page_stale_rows.append(name or slug)
