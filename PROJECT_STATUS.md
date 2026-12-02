@@ -1,99 +1,137 @@
-# MM2 Trade Scanner — Current Project Status
+# MM2 Market Intelligence — Project Status
 
-**Last verified:** 2026-11-28 19:30 UTC  
-**Production branch:** `main`  
-**Current main commit:** `4ce51c5e9c188b3b682f50ac41b7324554d63659`
+Last verified: **2026-12-02 23:48 UTC**
 
-This file is the current hand-off checkpoint. It records verified production behavior and the next safe work items. Do not treat an open draft PR as production code.
+Current release state: **production is running; final release is not yet approved.** PR #305 is merged. PR #306 is open and is the remaining production-freshness fix.
 
-## Production invariants — do not change casually
+## Current GitHub checkpoint
 
-- **Feed:** structured BloxSwaps API v2; do not silently fall back to HTML scraping.
-- **Cash price source:** ROBASE snapshot, selecting **Chroma.gg Price (7d)** and **completed sales (7d)** only. No 30-day price, StarPets, or all-marketplaces fallback in production.
-- **Minimum sample:** at least 3 completed Chroma.gg sales in the 7-day window. Unverified, stale, missing, and low-sample rows remain blocked.
-- **Trade decision:** exact BloxSwaps/ROBASE weapon identity; cash filter enabled; minimum estimated profit USD 2; minimum margin 5%. Supreme Value and Stability are informational only and never cash filters.
-- **Supreme/ Stability reference:** sourced through the RBLXValue official API archive. Telegram display uses Supreme `value_source_b` and RBLXValue Stability. The production cash scan does not call the RBLXValue API.
-- **Delivery:** individual Telegram alerts, persisted delivery guard before send, uncertain deliveries quarantined, definite failures queued for retry. Never automatically resend an uncertain delivery.
-- **Pagination:** preserve the 1,000-page overall safety ceiling and 25-page pending-cursor fallback. Do not lower page limits without evidence that cursor/boundary handling remains complete.
-- **State:** preserve the separate `state` branch and validated persistence workflow. Do not reset dedupe, seen, pending, watch, or quarantine state during refactors.
+- Main commit: `c8945ceb9274bc50c0cffa5340a9addc8c399bc9`
+- PR #305 — independent ROBASE refresh dispatch: **merged**.
+- PR #306 — bounded ROBASE freshness and safe partial-catalogue mode: **open, mergeable**.
+- PR #306 head: `02a3a8ac1b20d43f8b745d8641b57bc3a36714b1`
+- PR #306 latest-head scanner CI: **861 tests passed twice; Ruff and configured mypy checks passed**.
+- PR #306 exact-head ROBASE live validation: **pending**. Do not merge until this check passes on the exact head above.
 
-## Changes merged into main
+## Production facts
 
-- **PR #289:** stricter Ruff checks and mypy for the typed configuration modules.
-- **PR #290:** unmatched-name retention policy (14 days), preserving active and invalid-timestamp records.
-- **PR #291:** prune the unmatched registry at scan start, including scans with no new unmatched names. Registry read/write failures are non-blocking for live scanning.
-- **PR #292:** dashboard now displays cash-eligible catalogue items and every blocked item with its reason. It distinguishes missing Chroma data, zero 7-day sales, and low sample. Also corrected README price/fee wording, pagination documentation, and centrally parsed configuration documentation. Added a Node syntax check for dashboard JavaScript to PR CI.
-- **PR #293:** suppress only the transient `ROBASE price not freshly verified` message from identity diagnostics in cash mode. Genuine missing/low-sample cash-price gaps remain visible.
-- **PR #294:** extracted feed diagnostics and listing deduplication/history persistence from `scan_once`, preserving private-history fail-open and public-history fail-closed behavior.
-- **PR #295:** extracted `mark_alerted`, `mark_pending`, and `mark_seen_ad` into typed, tested helpers in `tools/scan_state_actions.py`. The new module is included in strict Ruff and mypy checks.
-- Old PR #288 was closed as superseded by the current-main version in PR #294.
+### ROBASE / Chroma.gg
 
-## Latest verified production data
+Latest published price snapshot:
 
-### ROBASE cash catalogue
+- Fetched: `2026-12-02T23:38:12Z`
+- Catalogue: **222/222 rows**, complete, zero item-page failures.
+- Item verification timestamps: `23:26:25Z` through `23:38:12Z`.
+- Source: **Chroma.gg Price (7d) only**.
+- Minimum sample: **3 completed sales in 7 days**.
+- No guessed, substituted, or stale price is eligible.
 
-- Snapshot fetched: **2026-11-28 19:20:59 UTC**.
-- **222/222** catalogue items; snapshot complete; **0** item-page failures.
-- **202** rows have a verified Chroma.gg 7-day price.
-- **190** are cash-eligible (price present and at least 3 completed 7-day sales).
-- **32** are blocked: **12** low-sample, **6** with zero 7-day sales, **14** without Chroma.gg 7-day data.
-- Dashboard deployment for the current dashboard change completed successfully.
+Important catalogue distinction, confirmed against `tools/robase_identity.py` and the 994-entry BloxSwaps identity catalogue:
 
-### RBLXValue reference archive
+- 222 is the number of ROBASE catalogue rows, **not 222 weapons**.
+- **214 actual weapon identities** map exactly; zero weapon identities are missing or ambiguous.
+- The other **8 rows are pets/non-weapons** (`<3` and seven Chroma Fire pets) and are excluded from weapon matching.
+- Of the 214 weapons, **188 currently meet price + 3-sale eligibility**, 5 have a low sales sample, and 21 have zero 7D sales.
+- The catalogue-level count of 192 price/sample-qualified rows includes 4 pet rows; those pets remain excluded from weapon trades. Do not report 192 as the number of eligible weapons.
 
-- Latest archive fetched: **2026-11-28 19:00:58 UTC**.
-- 214/214 exact weapon identities; 214 Supreme values; 212 Stability values; 156 blended estimates.
-- Latest collection used **12/60** permitted requests. The production scan itself used **0** RBLXValue API requests.
-- Telegram market-info snapshot was about 0.3 hours old during the latest completed live scan; informational only.
+### Latest completed production scan
 
-### Durable scanner state
+Run: `46996724483`
 
-- Unmatched-name registry: **538** entries after 60 expired diagnostic entries were pruned.
-- Pending rechecks: **0**.
-- Telegram uncertain-delivery quarantine: **2** unresolved IDs. One has a BloxSwaps listing and owner URL; the other has a source ad ID but no stored listing/owner URL. Both require manual verification; do not replay automatically.
-- Daily metrics after the latest persisted scan: **1,666** scans, **234** alerts sent, **0** scan failures.
+- **16/16 scan cycles succeeded**.
+- **16/16 pagination passes completed**, each with `complete=True` and `seen_boundary=True`.
+- Pagination ranged from 13–15 pages / 260–300 API posts.
+- ROBASE loaded 222/222; 200 rows had a verified price, 22 had no price because of zero sales.
+- No stale-page scan-cycle failures occurred in this run.
+- No Cash opportunity qualified, so no Cash alert was sent.
+- Three uncertain Telegram deliveries remained quarantined; no automatic resend occurred.
+- State persistence completed at `2026-12-02T23:48:29Z`.
 
-## Latest completed live scans
+A preceding run, `46995046142`, demonstrated the remaining 23-minute freshness defect: 12/16 cycles succeeded and 4 later cycles failed as pages aged. That run also produced one valid Cash alert of **+$2.58**, accepted by Telegram; first-seen-to-alert was **1.49 seconds**. The later cycle failures are why PR #306 remains necessary even though the latest scan completed successfully with a newer snapshot.
 
-**Run `46180242825`**, commit `534195bb8c146a836bde337dda637d6c8646256c`:
+Daily state metrics at the latest persisted checkpoint:
 
-- 14/14 scan cycles succeeded in 420 seconds.
-- Every cycle reached the seen boundary and logged `complete=True`; feed depth ranged from 5 to 10 pages.
-- One cash trade alert was accepted by Telegram: estimated profit **$6.72**, confirmed in about 0.44 seconds.
-- No delivery failure or new uncertain delivery; the two historical quarantine IDs remained quarantined.
-- No freshness-only ROBASE message was added to the unmatched identity registry after PR #293.
+- Scans: 2,281
+- Alerts sent: 91
+- Scan failures: 123 (daily cumulative; includes earlier stale-price failures)
+- Live RBLXValue API requests by the cash scanner: 0
 
-**Previous run `46179885423`**, commit `f60774b18bdd81df62dd7f3d96acc2efd5ce7b7e`:
+### Telegram delivery quarantine
 
-- 14/14 scan cycles succeeded in 420 seconds; every cycle logged `complete=True` and reached the seen boundary.
-- Two cash trade alerts were accepted by Telegram: estimated profits **$2.23** and **$5.47**, each confirmed in about 0.46 seconds.
-- A separate maintenance message was also accepted.
+Exactly three message deliveries remain uncertain and must not be deleted or automatically resent:
 
-Both runs had zero scan-cycle failures and zero pending rechecks. The latest run on current `main` commit `4ce51c5e9c188b3b682f50ac41b7324554d63659` was in progress at the time of this checkpoint; it includes PR #295's extracted scan-state helpers.
+- `3f62fc661f3ddb99e7206f1e`
+- `623932dc3bc736224d9289d3`
+- `b2b16167867a2cbce3a20d92`
 
-## Code structure and validation
+Resolve these only through an explicit delivery reconciliation. Do not retry blindly.
 
-- `scanner.py`: 6,560 lines at this checkpoint.
-- `scan_once`: **433 lines**, down from 492 in the immediately preceding baseline; only the delivery coordinator remains nested. Keep its non-idempotent Telegram path intact unless an extraction has explicit regression tests.
-- Feed reporting, listing persistence, and scan-state mutations now live in focused helpers.
-- CI runs the full isolated test suite twice, checks that tests do not mutate `data/`, runs repository-wide Ruff checks, stricter Ruff checks on typed utility modules, mypy on those modules, and the ROBASE pricing tests.
-- The main test and ROBASE workflows passed on current commit `4ce51c5e9c188b3b682f50ac41b7324554d63659`. Its live scan was still running when this file was written.
+### Informational value snapshot
 
-## Remaining work — continue in this order
+The scanner loads the daily RBLXValue archive for Telegram reference information only:
 
-1. Verify the current-main CI and live scan on `4ce51c5`; inspect pagination completeness, alert delivery, and state persistence.
-2. Continue the `scan_once` refactor only where behavior can be preserved and regression-tested. The remaining nested delivery coordinator is intentionally sensitive because it owns non-idempotent Telegram delivery.
-3. Review the two quarantined deliveries manually. Do not auto-resend or delete their state.
-4. Monitor the new cash-price freshness suppression and confirm it stops adding transient freshness failures to the unmatched registry while preserving real cash-price gaps.
-5. Keep the 32 blocked ROBASE catalogue items visible with their reasons; do not loosen the 3-sale minimum to improve the coverage percentage.
-6. Revisit unmatched alias coverage only with exact, verified BloxSwaps/ROBASE identities. Never guess mappings.
-7. Consider alert feedback/threshold analysis only after enough reliable historical observations exist; do not change the USD 2 / 5% gates based on a small sample.
+- Snapshot: `2026-12-02T10:34:12Z` (13.11 hours old at the latest scan).
+- 214 mapped Supreme-based values from RBLXValue's `value_source_b` field.
+- 212 Stability values from RBLXValue.
+- Informational only; these values do not filter or qualify Cash trades.
+- No direct Supreme scraping. No live RBLXValue API calls in the production cash scan.
 
-## Other open PRs — not production changes
+## PR #306 — required before final release
 
-- **PR #203:** isolated RBLXValue blended-value shadow research. It does not alter live cash alerts; do not merge it into production valuation without a separate decision.
-- **PR #159:** broad reliability/private-state migration draft. Requires separate security, persistence, and migration review before any merge.
-- **PR #100:** separate cash-market/order-book and Discord ingestion work. Experimental and not part of the current BloxSwaps cash scanner path.
-- **PR #297:** adaptive scan-loop finish reserve. Draft and not production yet; intended to use more of the 540-second polling deadline during fast cycles while expanding the reserve after slow cycles.
+The 23-minute runtime page-age limit was too short for a 222-page free Reader refresh, the ten-minute scan cadence, and a nine-minute scan window. Pages could expire during the scan and cause later cycles to fail before evaluating offers.
 
-**Do not publish a project score yet.** The requested final evaluation should wait until the current-main live run is verified and the remaining manual quarantine and release checks are resolved.
+PR #306 implements:
+
+1. A **40-minute hard per-item runtime freshness bound**.
+2. A **30-minute preflight threshold** that enters partial-catalogue mode before a page can expire during the scan window.
+3. Strict publication validation remains unchanged: every page in a newly published snapshot must have been checked within 15 minutes.
+4. In partial mode, only expired or malformed rows are downgraded; other individually fresh rows remain eligible. Invalid timestamps are never accepted as prices.
+5. The same policy is applied to both live and reusable scanner workflows.
+6. Regression tests cover 34-minute acceptance, 41-minute rejection, malformed timestamp handling, and preserving Surclassements/Déclassements while excluding Ajouts/Offres.
+
+Latest-head test status: 861 tests passed twice; Ruff and mypy checks passed. The exact-head live ROBASE test is still pending. Merge only after all required checks pass on the exact PR head.
+
+## Trading and scanner rules — do not regress
+
+- Scan BloxSwaps independently of the price refresh job.
+- Use only exact mapped ROBASE weapon identities; reject any listing with an unknown/out-of-catalogue item.
+- Preserve item quantities and duplicates.
+- Exclude Ajouts and Offres wildcard listings; retain Surclassements and Déclassements.
+- Chroma.gg Price (7d) is the only cash-price source.
+- Minimum completed-sales sample: 3.
+- Minimum cash profit: **$2**; minimum margin: **5%**.
+- Never show buyer price or resale haircut in the alert.
+- RBLXValue value and Stability remain informational only.
+- Never send unknown or unverified prices.
+- Preserve Telegram idempotency and the three uncertain-delivery quarantine records.
+
+## Comparison with the earlier 2026-11-22 baseline
+
+Measured directly against baseline commit `baede287b9aab55af5ed71b99037b01553e65326`:
+
+| Metric | 2026-11-22 baseline | Current main after PR #305 |
+|---|---:|---:|
+| Tests passing in the recorded baseline | 491 | 857 |
+| `scanner.py` lines | 5,878 | 6,562 |
+| `scanner.py` size | 271 KB | 294 KB |
+| `scan_once` lines | 755 | 433 |
+| `fetch_bloxswaps_all` lines | 514 | 32 |
+| Top-level functions | 157 | 191 |
+| Classes | 7 | 10 |
+| Broad `except Exception` blocks in `scanner.py` | 25 | 30 |
+
+The current architecture is materially more modular: `scan_once` is about 43% shorter and `fetch_bloxswaps_all` is now a small coordinator over extracted helpers. Test coverage has expanded substantially. However, the whole file is larger and the broad-exception count increased by five; do not claim the current version is better in every metric. These remain review items.
+
+The configured mypy job currently checks three typed modules, not the entire legacy `scanner.py`. Full-project typing and a further review of broad exception boundaries remain engineering debt, not a reason to weaken production safety.
+
+## Next actions — continue from here
+
+1. Wait for PR #306's exact-head ROBASE live validation; do not merge a stale-head result.
+2. If all checks pass, merge PR #306 using its exact head SHA.
+3. Verify the first production scan after merge: 16/16 cycles, complete pagination, no stale-page cycle failures, state persisted, and no duplicate Telegram delivery.
+4. Verify the next published ROBASE snapshot remains 222/222 complete and recalculate the 214-weapon / 188-eligible counts.
+5. Rename the dashboard metric `Cash-eligible items` to a precise catalogue-level label, because the 192 row count includes four non-weapon pet rows.
+6. Update this file again with the post-merge production run and final results.
+7. Only then complete the final code-quality review and provide the final project rating.
+
+**Do not call the project 10/10 or final until the exact-head PR #306 checks and post-merge production verification are complete.**
