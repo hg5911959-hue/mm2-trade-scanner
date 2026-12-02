@@ -155,7 +155,7 @@ jobs:
                       partial_catalogue = True
                       break
               except (TypeError, ValueError):
-                  stale = True
+                  partial_catalogue = True
                   break
           if partial_catalogue:
               snapshot["last_refresh_status"] = "failed"
