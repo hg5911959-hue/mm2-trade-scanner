@@ -26,11 +26,15 @@ class RobaseChromas7DRefreshWorkflowTests(IsolatedDataTestCase):
         self.assertIn("chromas_gg_7d_price", workflow)
         self.assertIn('catalog["cash_eligible_count"] >= 8', workflow)
 
-    def test_scanner_consumes_only_the_dedicated_snapshot_and_fails_closed_when_missing(self):
+    def test_scanner_uses_state_fallback_and_keeps_feed_scanning_when_dedicated_snapshot_is_missing_or_stale(self):
         workflow = (ROOT / ".github/workflows/scan.yml").read_text(encoding="utf-8")
         self.assertIn("Restore dedicated chromas.gg 7d price snapshot", workflow)
         self.assertIn("refs/remotes/origin/robase-prices:data/robase_prices.json", workflow)
-        self.assertIn("cash-profit alerts will remain fail-closed", workflow)
+        self.assertIn("refs/remotes/origin/state:data/robase_prices.json", workflow)
+        self.assertIn('snapshot["last_refresh_status"] = "failed"', workflow)
+        self.assertIn("age > 23 * 60", workflow)
+        self.assertIn("stale rows are ineligible", workflow)
+        self.assertIn("Daily ROBASE history skipped", workflow)
         self.assertNotIn("python -m tools.robase_prices --output data/robase_prices.json", workflow)
 
     def test_live_cash_catalogue_ttl_covers_the_rate_limited_refresh_cadence(self):
