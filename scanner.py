@@ -4948,7 +4948,7 @@ def _load_cash_market_catalog(daily_shadow_mode: bool) -> tuple[dict | None, boo
         if verified_cash_rows == 0:
             print(
                 "[cash] No verified cash prices yet; cash-profit alerts are safely disabled "
-                "until prices are manually verified."
+                "until a fresh, verified ROBASE price snapshot is available."
             )
     else:
         print("[mode] mode=value")
