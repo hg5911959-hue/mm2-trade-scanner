@@ -15,6 +15,7 @@ class RobaseRefreshSchedulerWatchdogTests(IsolatedDataTestCase):
             "  continue-scan-loop:", 1
         )[0]
         self.assertIn("actions: write", refresh_job)
+        self.assertIn("timeout-minutes: 2", refresh_job)
         self.assertIn("github.event_name != 'workflow_dispatch'", refresh_job)
         self.assertIn("inputs.auto_chain && !inputs.dry_run", refresh_job)
         self.assertIn(".github/workflows/robase-chromas-7d-refresh.yml", refresh_job)
