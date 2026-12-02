@@ -283,7 +283,13 @@ jobs:
           rm -f state-bundle/data/discord_messages.json state-bundle/data/discord_messages.json.tmp
           # Never persist manual prices or legacy third-party valuation caches/history.
           rm -f state-bundle/data/cash_prices.csv
-          rm -f state-bundle/data/robase_prices.json state-bundle/data/robase_prices.json.refresh-failed.json
+          if git fetch --no-tags origin refs/heads/robase-prices:refs/remotes/origin/robase-prices >/dev/null 2>&1 \
+            && git cat-file -e refs/remotes/origin/robase-prices:data/robase_prices.json 2>/dev/null; then
+            rm -f state-bundle/data/robase_prices.json state-bundle/data/robase_prices.json.refresh-failed.json
+            echo "Dedicated ROBASE snapshot is published; removing the duplicate from durable state."
+          else
+            echo "::warning::Dedicated ROBASE snapshot is not published yet; retaining the state-branch fallback for the next scan."
+          fi
           rm -f state-bundle/data/supreme_values.json state-bundle/data/supreme_values_audit.json
           # Retain only the separately validated public BloxSwaps cash-history database.
           rm -f state-bundle/data/market_history.sqlite3 state-bundle/data/history.csv
