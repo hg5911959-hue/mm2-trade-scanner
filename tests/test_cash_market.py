@@ -459,7 +459,7 @@ class CashMarketTests(IsolatedDataTestCase):
 
     def test_robase_snapshot_rejects_naive_or_non_utc_check_timestamps(self):
         now = datetime(2026, 11, 21, tzinfo=UTC)
-        for timestamp in ("2026-11-21T00:00:00", "2026-11-21T01:00:00+01:00"):
+        for timestamp in ("2026-11-21T00:00:00", "2026-11-21T01:00:00+01:00", "not-a-timestamp"):
             with self.subTest(timestamp=timestamp), tempfile.TemporaryDirectory() as directory:
                 path = Path(directory) / "robase.json"
                 snapshot = self._robase_snapshot(now)
@@ -563,6 +563,22 @@ class CashMarketTests(IsolatedDataTestCase):
             )
             self.assertEqual(result[0:2], (2.5, 2.5))
             self.assertEqual(result[3], [])
+
+    def test_failed_refresh_downgrades_only_a_malformed_page_timestamp(self):
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "robase.json"
+            now = datetime(2026, 11, 21, tzinfo=UTC)
+            snapshot = self._robase_snapshot(now)
+            snapshot["last_refresh_status"] = "failed"
+            snapshot["items"][2]["last_checked_at_utc"] = "not-a-timestamp"
+            path.write_text(json.dumps(snapshot), encoding="utf-8")
+
+            catalog = load_robase_price_catalog(path, now=now)
+            self.assertEqual(catalog["row_count"], 222)
+            self.assertEqual(catalog["verified_count"], 220)
+            self.assertEqual(catalog["cash_eligible_count"], 219)
+            self.assertEqual(catalog["items_by_slug"]["item-2"]["status"], "unverified")
+            self.assertEqual(catalog["items_by_slug"]["item-3"]["status"], "verified")
 
     def test_failed_fallback_with_expired_pages_keeps_catalog_loadable_but_disables_cash_prices(self):
         with tempfile.TemporaryDirectory() as directory:
