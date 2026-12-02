@@ -7,24 +7,27 @@ ROOT = Path(__file__).resolve().parents[1]
 
 
 class RobaseRefreshSchedulerWatchdogTests(IsolatedDataTestCase):
-    def test_automated_scan_chain_dispatches_price_refresh_without_waiting_for_it(self):
+    def test_automated_scheduler_dispatches_price_refresh_independently(self):
         scheduler = (ROOT / ".github/workflows/scan-scheduler.yml").read_text(encoding="utf-8")
         refresh = (ROOT / ".github/workflows/robase-chromas-7d-refresh.yml").read_text(encoding="utf-8")
 
-        self.assertIn("continue-scan-loop:", scheduler)
-        self.assertIn("actions: write", scheduler)
-        wait = scheduler.index("Wait until ten minutes after this scan started")
-        refresh_dispatch = scheduler.index("Dispatch independent ROBASE price refresh")
-        next_scan = scheduler.index("Dispatch the next live scan when no other scan is active")
-        self.assertLess(wait, refresh_dispatch)
-        self.assertLess(refresh_dispatch, next_scan)
-        self.assertIn(".github/workflows/robase-chromas-7d-refresh.yml", scheduler)
-        self.assertIn("gh api --method POST", scheduler)
-        self.assertIn("independent ROBASE 222-item refresh dispatched", scheduler)
+        refresh_job = scheduler.split("  refresh-robase-prices:\\n", 1)[1].split(
+            "  continue-scan-loop:\\n", 1
+        )[0]
+        self.assertIn("actions: write", refresh_job)
+        self.assertIn("github.event_name != 'workflow_dispatch'", refresh_job)
+        self.assertIn("inputs.auto_chain && !inputs.dry_run", refresh_job)
+        self.assertIn(".github/workflows/robase-chromas-7d-refresh.yml", refresh_job)
+        self.assertIn("gh api --method POST", refresh_job)
+        self.assertIn("independent ROBASE 222-item refresh dispatched in parallel", refresh_job)
+        self.assertNotIn("needs:", refresh_job)
 
-        # The scanner chain dispatches the refresh asynchronously. The refresh
-        # retains its own serialization and never shares the scanner's state.
+        continuation = scheduler.split("  continue-scan-loop:\\n", 1)[1]
+        self.assertNotIn("Dispatch independent ROBASE price refresh", continuation)
+        self.assertIn("Dispatch the next live scan when no other scan is active", continuation)
+
+        # The refresh stays serialized separately and does not share scanner state.
         self.assertIn("group: robase-chromas-7d-refresh", refresh)
         self.assertIn("cancel-in-progress: false", refresh)
-        self.assertIn("cron: \"*/10 * * * *\"", refresh)
+        self.assertIn("cron: \\"*/10 * * * *\\"", refresh)
         self.assertNotIn("RBLXVALUE_API_KEY", scheduler)
