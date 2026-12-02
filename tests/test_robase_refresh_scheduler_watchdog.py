@@ -31,4 +31,7 @@ class RobaseRefreshSchedulerWatchdogTests(IsolatedDataTestCase):
         self.assertIn("group: robase-chromas-7d-refresh", refresh)
         self.assertIn("cancel-in-progress: false", refresh)
         self.assertIn('cron: "*/10 * * * *"', refresh)
+        scanner = (ROOT / "scanner.py").read_text(encoding="utf-8")
+        self.assertIn("until a fresh, verified ROBASE price snapshot is available.", scanner)
+        self.assertNotIn("until prices are manually verified.", scanner)
         self.assertNotIn("RBLXVALUE_API_KEY", scheduler)
