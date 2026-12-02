@@ -477,6 +477,9 @@ class RblxValueGuardTests(IsolatedDataTestCase):
         self.assertFalse(guard.is_ad_renewal_required(
             401, "watch an ad every 12 hours"
         ))
+        self.assertTrue(guard.is_ad_renewal_required(
+            200, "Please view an ad every 12 hours to renew access"
+        ))
         self.assertFalse(guard.is_ad_renewal_required(
             403, "API key invalid and revoked"
         ))
