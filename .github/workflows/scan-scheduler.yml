@@ -109,9 +109,7 @@ jobs:
             exit 0
           fi
 
-          if gh api --method POST \\
-            "/repos/$GITHUB_REPOSITORY/actions/workflows/$workflow_id/dispatches" \\
-            -f ref=main; then
+          if gh api --method POST "/repos/$GITHUB_REPOSITORY/actions/workflows/$workflow_id/dispatches" -f ref=main; then
             echo "[chain] independent ROBASE 222-item refresh dispatched; scanner continues separately."
           else
             echo "::warning::ROBASE refresh dispatch failed; the scheduled refresh remains enabled as fallback."
