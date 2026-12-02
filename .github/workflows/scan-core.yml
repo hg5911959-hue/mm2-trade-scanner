@@ -114,9 +114,8 @@ jobs:
           ):
               raise SystemExit("State-branch ROBASE fallback is not a complete 222-item chromas.gg 7d snapshot.")
           snapshot["last_refresh_status"] = "failed"
-          snapshot["last_refresh_failure_reason"] = "dedicated robase-prices branch is not available yet"
           path.write_text(
-              json.dumps(snapshot, ensure_ascii=False, sort_keys=True, separators=(",", ":")) + "\\n",
+              json.dumps(snapshot, ensure_ascii=False, sort_keys=True, separators=(",", ":")) + "\n",
               encoding="utf-8",
           )
           PY
