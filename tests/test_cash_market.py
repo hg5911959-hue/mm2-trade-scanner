@@ -548,6 +548,25 @@ class CashMarketTests(IsolatedDataTestCase):
             self.assertEqual(result[0:2], (2.5, 2.5))
             self.assertEqual(result[3], [])
 
+    def test_failed_fallback_with_expired_pages_keeps_catalog_loadable_but_disables_cash_prices(self):
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "robase.json"
+            now = datetime(2026, 11, 21, tzinfo=UTC)
+            snapshot_time = now - timedelta(hours=1)
+            snapshot = self._robase_snapshot(snapshot_time)
+            snapshot["last_refresh_status"] = "failed"
+            snapshot["last_refresh_attempt_at_utc"] = now.isoformat()
+            path.write_text(json.dumps(snapshot), encoding="utf-8")
+
+            catalog = load_robase_price_catalog(path, now=now)
+            self.assertEqual(catalog["refresh_status"], "failed")
+            self.assertEqual(catalog["row_count"], 222)
+            self.assertEqual(catalog["verified_count"], 0)
+            self.assertEqual(catalog["cash_eligible_count"], 0)
+            self.assertTrue(
+                all(row["status"] == "unverified" for row in catalog["items_by_slug"].values())
+            )
+
 
 if __name__ == "__main__":
     unittest.main()
