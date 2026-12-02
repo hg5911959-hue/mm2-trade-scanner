@@ -99,6 +99,8 @@ class RblxValueGuardTests(IsolatedDataTestCase):
         self.assertTrue(guard.is_key_error(403, "Your access token has expired"))
         self.assertTrue(guard.is_key_error(403, "API key not activated"))
         self.assertTrue(guard.is_key_error(403, "Your API key has not been activated"))
+        self.assertFalse(guard.is_key_error(403, "API key expired: watch an ad every 12 hours to renew access"))
+        self.assertTrue(guard.is_ad_renewal_required(403, "Please watch an ad every 12 hours to renew API access"))
         self.assertFalse(guard.is_key_error(429, "Rate limit exceeded"))
         self.assertTrue(guard.is_key_error(403, "API key disabled"))
         self.assertTrue(guard.is_key_error(401, "Unauthorized"))
@@ -457,6 +459,27 @@ class RblxValueGuardTests(IsolatedDataTestCase):
                     guard.is_key_blocked(now=1_800_000_000, key="rbx_test_key",
                                          block_path=self.block)
 
+
+
+    def test_ad_renewal_gate_never_enters_credential_breaker(self):
+        message = "API key expired; watch an ad every 12 hours to renew access"
+        with self.assertRaises(guard.RblxValueAdRenewalRequired):
+            guard.raise_for_key_error(
+                403, message, key="rbx_test_key", now=1_800_000_000
+            )
+        self.assertFalse(self.block.exists())
+        self.assertFalse(guard.is_key_blocked(
+            now=1_800_000_001, key="rbx_test_key",
+            block_path=self.block,
+        ))
+
+    def test_ad_renewal_gate_only_applies_to_forbidden_responses(self):
+        self.assertFalse(guard.is_ad_renewal_required(
+            401, "watch an ad every 12 hours"
+        ))
+        self.assertFalse(guard.is_ad_renewal_required(
+            403, "API key invalid and revoked"
+        ))
 
 
 if __name__ == "__main__":
