@@ -244,6 +244,12 @@ class WorkflowReliabilityTests(IsolatedDataTestCase):
             )[1].split("      - name:", 1)[0]
             self.assertIn('snapshot.get("last_refresh_status") != "success"', history)
             self.assertIn("Daily ROBASE history skipped", history)
+            cleanup = workflow.split(
+                "      - name: Prepare state artifact", 1
+            )[1].split("      - name:", 1)[0]
+            self.assertIn("refs/remotes/origin/robase-prices", cleanup)
+            self.assertIn("Dedicated ROBASE snapshot is not published yet", cleanup)
+            self.assertIn("rm -f state-bundle/data/robase_prices.json", cleanup)
 
     def test_manual_scan_dispatch_defaults_to_dry_run(self):
         workflow = (ROOT / ".github/workflows/scan.yml").read_text(encoding="utf-8")
