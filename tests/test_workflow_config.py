@@ -238,6 +238,7 @@ class WorkflowReliabilityTests(IsolatedDataTestCase):
             self.assertIn('snapshot.get("catalog_expected_count") != 222', restore)
             self.assertIn("Each item must still pass its own freshness check", restore)
             self.assertIn("age > 30 * 60", restore)
+            self.assertIn("partial_catalogue = True", restore)
             self.assertIn('snapshot["last_refresh_status"] = "failed"', restore)
             history = workflow.split(
                 "      - name: Archive one daily ROBASE rolling-sales snapshot", 1
