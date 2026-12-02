@@ -80,7 +80,9 @@ jobs:
           set -euo pipefail
           git fetch --no-tags origin refs/heads/robase-daily-history:refs/remotes/origin/robase-daily-history
           mkdir -p "$RUNNER_TEMP/rblxvalue-budget-check"
-          git show refs/remotes/origin/robase-daily-history:data/api_key_blocked.json > "$RUNNER_TEMP/rblxvalue-budget-check/api_key_blocked.json"
+          if git cat-file -e refs/remotes/origin/robase-daily-history:data/api_key_blocked.json 2>/dev/null; then
+            git show refs/remotes/origin/robase-daily-history:data/api_key_blocked.json > "$RUNNER_TEMP/rblxvalue-budget-check/api_key_blocked.json"
+          fi
           git show refs/remotes/origin/robase-daily-history:data/rblxvalue_request_budget.json > "$RUNNER_TEMP/rblxvalue-budget-check/rblxvalue_request_budget.json"
           python tools/validate_state.py --directory "$RUNNER_TEMP/rblxvalue-budget-check" --api-safety-only
       - name: Restore last complete ROBASE catalogue for live validation
