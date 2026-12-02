@@ -87,6 +87,36 @@ jobs:
           echo "[chain] waiting $delay seconds to preserve the ten-minute scan cadence."
           if [ "$delay" -gt 0 ]; then sleep "$delay"; fi
 
+      # The full 222-page refresh takes about 12 minutes at the free Reader
+      # rate limit. Dispatch on every ten-minute scheduler tick: the refresh
+      # workflow's non-cancelling concurrency group keeps one run active and
+      # one latest run queued, so price refreshes do not depend on cron delivery.
+      - name: Dispatch independent ROBASE price refresh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          workflow_id="$(gh api "/repos/$GITHUB_REPOSITORY/actions/workflows" \\
+            --jq '.workflows[] | select(.path == ".github/workflows/robase-chromas-7d-refresh.yml") | .id' 2>/dev/null || true)"
+          if [ -z "$workflow_id" ]; then
+            echo "::warning::Could not resolve ROBASE refresh workflow id; price refresh dispatch skipped."
+            exit 0
+          fi
+
+          workflow_state="$(gh api "/repos/$GITHUB_REPOSITORY/actions/workflows/$workflow_id" --jq '.state' 2>/dev/null || echo unknown)"
+          if [ "$workflow_state" != "active" ]; then
+            echo "[chain] ROBASE refresh workflow state is '$workflow_state'; respecting disabled or unknown state."
+            exit 0
+          fi
+
+          if gh api --method POST \\
+            "/repos/$GITHUB_REPOSITORY/actions/workflows/$workflow_id/dispatches" \\
+            -f ref=main; then
+            echo "[chain] independent ROBASE 222-item refresh dispatched; scanner continues separately."
+          else
+            echo "::warning::ROBASE refresh dispatch failed; the scheduled refresh remains enabled as fallback."
+          fi
+
       - name: Dispatch the next live scan when no other scan is active
         env:
           GH_TOKEN: ${{ github.token }}
