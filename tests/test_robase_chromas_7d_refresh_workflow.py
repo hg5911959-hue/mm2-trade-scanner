@@ -36,6 +36,10 @@ class RobaseChromas7DRefreshWorkflowTests(IsolatedDataTestCase):
         self.assertIn("stale rows are ineligible", workflow)
         self.assertIn("Daily ROBASE history skipped", workflow)
         self.assertNotIn("python -m tools.robase_prices --output data/robase_prices.json", workflow)
+        cleanup = workflow.split("      - name: Prepare state artifact", 1)[1].split("      - name:", 1)[0]
+        self.assertIn("refs/remotes/origin/robase-prices", cleanup)
+        self.assertIn("Dedicated ROBASE snapshot is not published yet", cleanup)
+        self.assertIn("rm -f state-bundle/data/robase_prices.json", cleanup)
 
     def test_live_cash_catalogue_ttl_covers_the_rate_limited_refresh_cadence(self):
         source = (ROOT / "tools/cash_market.py").read_text(encoding="utf-8")
