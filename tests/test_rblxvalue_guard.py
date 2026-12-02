@@ -473,8 +473,8 @@ class RblxValueGuardTests(IsolatedDataTestCase):
             block_path=self.block,
         ))
 
-    def test_ad_renewal_gate_only_applies_to_forbidden_responses(self):
-        self.assertFalse(guard.is_ad_renewal_required(
+    def test_ad_renewal_gate_requires_explicit_ad_message(self):
+        self.assertTrue(guard.is_ad_renewal_required(
             401, "watch an ad every 12 hours"
         ))
         self.assertTrue(guard.is_ad_renewal_required(
