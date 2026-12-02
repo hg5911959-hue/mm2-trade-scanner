@@ -124,6 +124,46 @@ jobs:
             echo "::error::Neither dedicated nor state-branch ROBASE snapshot is available; refusing to scan without a complete catalogue."
             exit 1
           fi
+          python - <<'PY'
+          import json
+          from datetime import datetime, timezone
+          from pathlib import Path
+
+          path = Path("data/robase_prices.json")
+          snapshot = json.loads(path.read_text(encoding="utf-8"))
+          items = snapshot.get("items")
+          if (
+              snapshot.get("catalog_complete") is not True
+              or snapshot.get("catalog_expected_count") != 222
+              or not isinstance(items, list)
+              or len(items) != 222
+          ):
+              raise SystemExit("Restored ROBASE snapshot is not a complete 222-item catalogue.")
+          now = datetime.now(timezone.utc)
+          stale = False
+          for item in items:
+              try:
+                  checked = datetime.fromisoformat(
+                      str(item.get("last_checked_at_utc") or "").replace("Z", "+00:00")
+                  )
+                  if checked.tzinfo is None or checked.utcoffset() is None:
+                      stale = True
+                      break
+                  age = (now - checked.astimezone(timezone.utc)).total_seconds()
+                  if age < 0 or age > 23 * 60:
+                      stale = True
+                      break
+              except (TypeError, ValueError):
+                  stale = True
+                  break
+          if stale:
+              snapshot["last_refresh_status"] = "failed"
+              path.write_text(
+                  json.dumps(snapshot, ensure_ascii=False, sort_keys=True, separators=(",", ":")) + "\\n",
+                  encoding="utf-8",
+              )
+              print("::warning::ROBASE snapshot contains expired item pages; stale rows are ineligible, but BloxSwaps scanning will continue.")
+          PY
 
       - name: Archive one daily ROBASE rolling-sales snapshot
         if: env.CASH_FILTER == '1' || env.CASH_FILTER == 'true' || env.CASH_FILTER == 'yes' || env.CASH_FILTER == 'on'
