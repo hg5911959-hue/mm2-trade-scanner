@@ -341,8 +341,15 @@ def cash_profit_bounds(give_bounds, receive_bounds):
     return receive_min - give_max, receive_max - give_min
 
 
-def load_robase_price_catalog(path="data/robase_prices.json", max_age_days=1, now=None, max_age_seconds=23 * 60):
-    """Load ROBASE rows by immutable source slug; display names are not unique."""
+def load_robase_price_catalog(path="data/robase_prices.json", max_age_days=1, now=None, max_age_seconds=40 * 60):
+    """Load ROBASE rows by immutable source slug; display names are not unique.
+
+    The 40-minute page-age bound covers the 12-minute full refresh, the
+    ten-minute scanner cadence, and the nine-minute polling window with
+    scheduling headroom. Each published snapshot is still independently
+    required to have every page checked within 15 minutes; older pages fail
+    closed and cannot qualify cash alerts.
+    """
     import json
     from datetime import UTC, datetime
 
