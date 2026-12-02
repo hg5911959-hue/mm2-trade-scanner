@@ -358,7 +358,7 @@ class WorkflowReliabilityTests(IsolatedDataTestCase):
                     if path.name == "watchdog-scheduler.yml":
                         allowed_jobs = {"enable-schedules", "recover-stale-scan"}
                     elif path.name == "scan-scheduler.yml":
-                        allowed_jobs = {"continue-scan-loop"}
+                        allowed_jobs = {"continue-scan-loop", "refresh-robase-prices"}
                     else:
                         allowed_jobs = set()
                     self.assertIn(job_name, allowed_jobs)
