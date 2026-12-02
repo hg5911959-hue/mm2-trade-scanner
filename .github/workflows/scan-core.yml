@@ -154,7 +154,7 @@ jobs:
                   if age < 0 or age > 30 * 60:
                       partial_catalogue = True
                       break
-              except (TypeError, ValueError):
+              except (TypeError, ValueError, OverflowError):
                   partial_catalogue = True
                   break
           if partial_catalogue:
