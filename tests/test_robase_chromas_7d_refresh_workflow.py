@@ -18,7 +18,7 @@ class RobaseChromas7DRefreshWorkflowTests(IsolatedDataTestCase):
         self.assertNotIn("actions: write", refresh_job)
         rblx_workflow = (ROOT / ".github/workflows/rblxvalue-daily-history.yml").read_text(encoding="utf-8")
         self.assertGreaterEqual(rblx_workflow.count("refs/remotes/origin/main:tools/validate_state.py"), 2)
-        self.assertIn("if git cat-file -e refs/remotes/origin/robase-daily-history:data/api_key_blocked.json", workflow)
+        self.assertIn("if git cat-file -e refs/remotes/origin/robase-daily-history:data/api_key_blocked.json", rblx_workflow)
         self.assertIn("refs/heads/robase-prices", workflow)
         self.assertIn("20 requests/minute", source)
         self.assertIn("JINA_REQUEST_INTERVAL_SECONDS = 3.2", source)
