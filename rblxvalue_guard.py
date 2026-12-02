@@ -443,7 +443,7 @@ def log_request_count() -> None:
 
 def is_ad_renewal_required(status: int, detail: str) -> bool:
     """Recognize the provider's human ad-renewal gate, not credential revocation."""
-    if int(status) != 403:
+    if int(status) not in (200, 401, 403):
         return False
     text = str(detail or "").casefold()
     markers = (
