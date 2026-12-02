@@ -419,10 +419,26 @@ class CashMarketTests(IsolatedDataTestCase):
         path = Path(tmp.name) / "robase.json"
         now = datetime(2026, 11, 21, tzinfo=UTC)
         snapshot = self._robase_snapshot(now)
-        snapshot["items"][1]["last_checked_at_utc"] = (now - timedelta(minutes=24)).isoformat().replace("+00:00", "Z")
+        snapshot["items"][1]["last_checked_at_utc"] = (now - timedelta(minutes=41)).isoformat().replace("+00:00", "Z")
         path.write_text(json.dumps(snapshot), encoding="utf-8")
         with self.assertRaisesRegex(RuntimeError, "not all freshly verified"):
             load_robase_price_catalog(path, now=now)
+
+    def test_robase_catalog_keeps_pages_fresh_through_full_scheduled_scan_window(self):
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "robase.json"
+            now = datetime(2026, 11, 21, tzinfo=UTC)
+            snapshot = self._robase_snapshot(now)
+            path.write_text(json.dumps(snapshot), encoding="utf-8")
+
+            # A page can be 34 minutes old at the end of the full refresh +
+            # cadence + scan window and must remain usable within the bound.
+            catalog = load_robase_price_catalog(
+                path, now=now + timedelta(minutes=34)
+            )
+            self.assertEqual(catalog["row_count"], 222)
+            self.assertEqual(catalog["verified_count"], 221)
+            self.assertEqual(catalog["cash_eligible_count"], 220)
 
     def test_robase_catalog_rejects_incomplete_catalogue_and_duplicate_slugs(self):
         tmp = tempfile.TemporaryDirectory()
