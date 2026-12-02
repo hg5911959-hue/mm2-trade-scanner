@@ -159,7 +159,7 @@ jobs:
           if stale:
               snapshot["last_refresh_status"] = "failed"
               path.write_text(
-                  json.dumps(snapshot, ensure_ascii=False, sort_keys=True, separators=(",", ":")) + "\\n",
+                  json.dumps(snapshot, ensure_ascii=False, sort_keys=True, separators=(",", ":")) + "\n",
                   encoding="utf-8",
               )
               print("::warning::ROBASE snapshot contains expired item pages; stale rows are ineligible, but BloxSwaps scanning will continue.")
