@@ -32,7 +32,7 @@ class RobaseChromas7DRefreshWorkflowTests(IsolatedDataTestCase):
         self.assertIn("refs/remotes/origin/robase-prices:data/robase_prices.json", workflow)
         self.assertIn("refs/remotes/origin/state:data/robase_prices.json", workflow)
         self.assertIn('snapshot["last_refresh_status"] = "failed"', workflow)
-        self.assertIn("age > 40 * 60", workflow)
+        self.assertIn("age > 30 * 60", workflow)
         self.assertIn("stale rows are ineligible", workflow)
         self.assertIn("Daily ROBASE history skipped", workflow)
         self.assertNotIn("python -m tools.robase_prices --output data/robase_prices.json", workflow)
