@@ -399,10 +399,17 @@ def load_robase_price_catalog(path="data/robase_prices.json", max_age_days=1, no
             if checked_dt.tzinfo is None or checked_dt.utcoffset() != timedelta(0):
                 raise ValueError("last_checked_at_utc must be UTC-aware")
             checked_at = checked_dt.timestamp()
-        except (TypeError, ValueError, OverflowError):
-            raise RuntimeError("[cash] Invalid ROBASE price or verification timestamp.")
-        age = current - checked_at
-        fresh = 0 <= age <= max_age_seconds
+            age = current - checked_at
+            fresh = 0 <= age <= max_age_seconds
+        except (TypeError, ValueError, OverflowError) as exc:
+            if not refresh_failed:
+                raise RuntimeError(
+                    "[cash] Invalid ROBASE price or verification timestamp."
+                ) from exc
+            # A preflight-marked failed snapshot may still support other rows.
+            # This malformed row is never cash-eligible, but does not hide
+            # otherwise fresh, independently verified prices.
+            fresh = False
         # A failed full-catalogue refresh preserves last known-good values.
         # Each row remains eligible only while its own verification timestamp
         # is within the bounded runtime window; expired rows are downgraded.
