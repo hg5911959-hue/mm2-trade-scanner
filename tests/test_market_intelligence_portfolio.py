@@ -40,6 +40,18 @@ class PortfolioLedgerTests(IsolatedDataTestCase):
         self.assertEqual(portfolio["positions"]["soul"]["cost_basis_usd"], "7.75")
         self.assertEqual(summarize_portfolio(portfolio)["open_cost_basis_usd"], "31.00")
 
+    def test_trade_accepts_fractional_relative_allocation_weights(self):
+        portfolio = record_purchase(new_portfolio(), "Turkey", 1, "31",
+                                    occurred_at_utc=STAMP)
+        portfolio = record_trade(
+            portfolio, [{"name": "Turkey"}],
+            [{"name": "Raygun"}, {"name": "Soul"}],
+            {"Raygun": "0.001", "Soul": "0.002"},
+            occurred_at_utc=STAMP,
+        )
+        self.assertEqual(portfolio["positions"]["raygun"]["cost_basis_usd"], "10.33")
+        self.assertEqual(portfolio["positions"]["soul"]["cost_basis_usd"], "20.67")
+
     def test_trade_rounding_never_creates_negative_cost_basis(self):
         portfolio = record_purchase(new_portfolio(), "Tiny Item", 1, "0.03",
                                     occurred_at_utc=STAMP)
