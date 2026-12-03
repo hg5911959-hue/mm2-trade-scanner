@@ -83,18 +83,33 @@ def new_portfolio(*, created_at_utc: str | None = None) -> dict[str, Any]:
 def _validated(portfolio: Mapping[str, Any]) -> dict[str, Any]:
     if not isinstance(portfolio, Mapping) or portfolio.get("schema_version") != SCHEMA_VERSION:
         raise ValueError("unsupported portfolio schema")
+    if portfolio.get("currency") != "USD":
+        raise ValueError("portfolio currency must be USD")
     positions = portfolio.get("positions")
     ledger = portfolio.get("ledger")
     if not isinstance(positions, Mapping) or not isinstance(ledger, list):
         raise ValueError("invalid portfolio structure")
     result = copy.deepcopy(dict(portfolio))
+    for timestamp_field in ("created_at_utc", "updated_at_utc"):
+        timestamp = result.get(timestamp_field)
+        if not isinstance(timestamp, str) or not timestamp.strip():
+            raise ValueError(f"portfolio {timestamp_field} is missing")
+        result[timestamp_field] = _timestamp(timestamp)
     for key, position in result["positions"].items():
-        if not isinstance(position, dict) or _key(position.get("name")) != key:
+        if not isinstance(key, str) or not isinstance(position, dict) or _key(position.get("name")) != key:
             raise ValueError("invalid portfolio position identity")
-        if _quantity(position.get("quantity")) <= 0:
-            raise ValueError("invalid portfolio position quantity")
-        _money(position.get("cost_basis_usd"), "cost basis")
-    _money(result.get("realized_profit_usd", "0"), "realized profit", allow_negative=True)
+        position["quantity"] = _quantity(position.get("quantity"))
+        position["cost_basis_usd"] = str(_money(position.get("cost_basis_usd"), "cost basis"))
+    for entry in result["ledger"]:
+        if not isinstance(entry, Mapping) or entry.get("type") not in {"purchase", "trade", "sale"}:
+            raise ValueError("invalid portfolio ledger entry")
+        occurred_at = entry.get("occurred_at_utc")
+        if not isinstance(occurred_at, str) or not occurred_at.strip():
+            raise ValueError("portfolio ledger timestamp is missing")
+        entry["occurred_at_utc"] = _timestamp(occurred_at)
+    result["realized_profit_usd"] = str(
+        _money(result.get("realized_profit_usd", "0"), "realized profit", allow_negative=True)
+    )
     return result
 
 
