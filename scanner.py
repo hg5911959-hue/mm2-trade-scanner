@@ -4734,9 +4734,9 @@ def save_watch_state(ads):
     now = time.time()
     active = {}
     for ad_id, entry in ads.items():
-        key = str(ad_id).strip()
-        if not key:
-            raise RuntimeError("[state] Watch-window entry has an empty listing ID.")
+        if not isinstance(ad_id, str) or not ad_id.strip():
+            raise RuntimeError("[state] Watch-window entry has an invalid listing ID.")
+        key = ad_id.strip()
         created, _updated = _validated_watch_entry_timestamps(key, entry, now)
         if now - created <= WATCH_TTL_SECONDS:
             active[key] = entry
