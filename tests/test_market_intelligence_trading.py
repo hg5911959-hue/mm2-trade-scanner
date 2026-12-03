@@ -14,24 +14,24 @@ def snapshot():
         "catalog_expected_count": 222,
         "fetched_at_utc": "2026-12-03T11:55:00Z",
         "items": [
-            {"name": "Turkey", "robase_slug": "turkey", "source": "https://robase.gg/item/turkey",
+            {"name": "Turkey", "robase_slug": "turkey", "bloxswaps_slug": "turkey-k", "robase_category": "Godly", "source": "https://robase.gg/item/turkey",
              "price_basis": "chromas_gg_7d_price", "status": "verified", "selected_marketplace": "chromas.gg",
              "price_window_days": 7, "selected_marketplace_sold_7d": 12,
              "cash_price_usd": 29.10, "last_checked_at_utc": "2026-12-03T11:55:00Z"},
-            {"name": "Raygun", "robase_slug": "raygun", "source": "https://robase.gg/item/raygun",
+            {"name": "Raygun", "robase_slug": "raygun", "bloxswaps_slug": "raygun-g", "robase_category": "Godly", "source": "https://robase.gg/item/raygun",
              "price_basis": "chromas_gg_7d_price", "status": "verified", "selected_marketplace": "chromas.gg",
              "price_window_days": 7, "selected_marketplace_sold_7d": 8,
              "cash_price_usd": 31.48, "last_checked_at_utc": "2026-12-03T11:55:00Z"},
-            {"name": "Low Sample", "robase_slug": "low-sample", "source": "https://robase.gg/item/low-sample",
+            {"name": "Low Sample", "robase_slug": "low-sample", "bloxswaps_slug": "low-sample-k", "robase_category": "Rare", "source": "https://robase.gg/item/low-sample",
              "price_basis": "chromas_gg_7d_price", "status": "verified", "selected_marketplace": "chromas.gg",
              "price_window_days": 7, "selected_marketplace_sold_7d": 2,
              "cash_price_usd": 9.00, "last_checked_at_utc": "2026-12-03T11:55:00Z"},
-            {"name": "Other Market", "robase_slug": "other-market", "source": "https://robase.gg/item/other-market",
+            {"name": "Other Market", "robase_slug": "other-market", "bloxswaps_slug": "other-market-g", "robase_category": "Rare", "source": "https://robase.gg/item/other-market",
              "price_basis": "chromas_gg_7d_price", "status": "verified", "selected_marketplace": "starpets.gg",
              "price_window_days": 7, "selected_marketplace_sold_7d": 99,
              "cash_price_usd": 99.00, "last_checked_at_utc": "2026-12-03T11:55:00Z"},
         ] + [
-            {"name": f"Unpriced item {index}", "robase_slug": f"unpriced-{index}",
+            {"name": f"Unpriced item {index}", "robase_slug": f"unpriced-{index}", "bloxswaps_slug": f"unpriced-{index}-k", "robase_category": "Common",
              "source": f"https://robase.gg/item/unpriced-{index}",
              "price_basis": "chromas_gg_7d_price", "status": "verified"}
             for index in range(218)
@@ -96,6 +96,18 @@ class TradingEvaluatorTests(IsolatedDataTestCase):
         data = snapshot()
         data["items"][0]["source"] = "https://robase.gg/item/not-turkey"
         with self.assertRaisesRegex(ValueError, "source identity mismatch"):
+            build_price_index(data, now=NOW)
+
+    def test_catalogue_requires_unique_bloxswaps_weapon_identity(self):
+        data = snapshot()
+        data["items"][1]["bloxswaps_slug"] = data["items"][0]["bloxswaps_slug"]
+        with self.assertRaisesRegex(ValueError, "duplicate BloxSwaps weapon identity"):
+            build_price_index(data, now=NOW)
+
+    def test_catalogue_rejects_missing_bloxswaps_weapon_identity(self):
+        data = snapshot()
+        del data["items"][0]["bloxswaps_slug"]
+        with self.assertRaisesRegex(ValueError, "BloxSwaps weapon identity"):
             build_price_index(data, now=NOW)
 
     def test_catalogue_must_declare_exact_222_item_universe(self):
