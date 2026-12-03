@@ -9,6 +9,54 @@ import scanner
 
 
 class WatchStateCapacityTests(IsolatedDataTestCase):
+    def test_load_watch_state_rejects_missing_created_timestamp_without_pruning(self):
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "watch_ads.json"
+            original = {"ad-missing-time": {"updated_at": 1_000.0}}
+            path.write_text(json.dumps({"version": 1, "ads": original}), encoding="utf-8")
+            with (
+                patch.object(scanner, "WATCH_FILE", path),
+                patch.object(scanner.time, "time", return_value=1_000.0),
+            ):
+                with self.assertRaisesRegex(RuntimeError, "invalid timestamp"):
+                    scanner.load_watch_state()
+            self.assertEqual(json.loads(path.read_text(encoding="utf-8"))["ads"], original)
+
+    def test_load_watch_state_rejects_non_finite_and_future_timestamps(self):
+        invalid_entries = (
+            {"created_at": float("nan"), "updated_at": 1_000.0},
+            {"created_at": 1_001.0, "updated_at": 1_001.0},
+            {"created_at": 999.0, "updated_at": 1_001.0},
+        )
+        for entry in invalid_entries:
+            with self.subTest(entry=entry), tempfile.TemporaryDirectory() as directory:
+                path = Path(directory) / "watch_ads.json"
+                original = {"ad-invalid-time": entry}
+                path.write_text(json.dumps({"version": 1, "ads": original}), encoding="utf-8")
+                with (
+                    patch.object(scanner, "WATCH_FILE", path),
+                    patch.object(scanner.time, "time", return_value=1_000.0),
+                ):
+                    with self.assertRaisesRegex(RuntimeError, "future timestamp|non-finite"):
+                        scanner.load_watch_state()
+                self.assertEqual(json.loads(path.read_text(encoding="utf-8"))["ads"], original)
+
+    def test_save_watch_state_rejects_corrupt_entry_without_overwriting_file(self):
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "watch_ads.json"
+            original = {"ad-safe": {"created_at": 900.0, "updated_at": 950.0}}
+            path.write_text(json.dumps({"version": 1, "ads": original}), encoding="utf-8")
+            with (
+                patch.object(scanner, "WATCH_FILE", path),
+                patch.object(scanner.time, "time", return_value=1_000.0),
+            ):
+                with self.assertRaisesRegex(RuntimeError, "invalid timestamp"):
+                    scanner.save_watch_state({
+                        "ad-safe": {"created_at": 900.0, "updated_at": 950.0},
+                        "ad-corrupt": {"updated_at": 950.0},
+                    })
+            self.assertEqual(json.loads(path.read_text(encoding="utf-8"))["ads"], original)
+
     def test_watch_capacity_is_aligned_with_seen_listing_capacity(self):
         self.assertEqual(scanner.MAX_WATCHED_ADS, scanner.MAX_SEEN_ADS)
 
