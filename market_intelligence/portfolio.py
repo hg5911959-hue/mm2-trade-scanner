@@ -34,6 +34,16 @@ def _money(value: Any, label: str, *, allow_negative: bool = False) -> Decimal:
     return result.quantize(Decimal("0.01"))
 
 
+def _weight(value: Any, label: str) -> Decimal:
+    try:
+        result = Decimal(str(value))
+    except (InvalidOperation, TypeError, ValueError):
+        raise ValueError(f"{label} must be a finite positive weight") from None
+    if not result.is_finite() or result <= 0:
+        raise ValueError(f"{label} must be a finite positive weight")
+    return result
+
+
 def _quantity(value: Any) -> int:
     if isinstance(value, bool):
         raise ValueError("quantity must be a positive integer")
@@ -163,9 +173,7 @@ def record_trade(
         if key in seen_receive:
             raise ValueError("duplicate incoming item; combine quantities")
         seen_receive.add(key)
-        weight = _money(allocation_weights.get(name), f"allocation weight for {name}")
-        if weight <= 0:
-            raise ValueError(f"allocation weight for {name} must be greater than zero")
+        weight = _weight(allocation_weights.get(name), f"allocation weight for {name}")
         incoming.append((name, key, qty, weight))
         total_weight += weight
     if set(allocation_weights) != {entry[0] for entry in incoming}:
