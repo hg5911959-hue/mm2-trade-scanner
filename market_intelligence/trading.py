@@ -143,7 +143,12 @@ def build_price_index(
         raw_market_price = market_row.get("price_usd")
         selected_market = row.get("selected_marketplace")
         if selected_market is None:
-            if raw_sales != 0 or raw_market_price is not None or row.get("cash_price_usd") is not None:
+            if (
+                row.get("selected_marketplace_sold_7d") != raw_sales
+                or raw_sales != 0
+                or raw_market_price is not None
+                or row.get("cash_price_usd") is not None
+            ):
                 raise ValueError(f"unselected Chroma.gg price has inconsistent sales or price: {name}")
             continue
         if selected_market != MARKETPLACE:
