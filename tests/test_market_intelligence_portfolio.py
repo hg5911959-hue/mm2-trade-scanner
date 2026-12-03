@@ -71,7 +71,7 @@ class PortfolioLedgerTests(unittest.TestCase):
 
     def test_sale_rejects_negative_proceeds(self):
         portfolio = record_purchase(new_portfolio(), "Turkey", 1, "31", occurred_at_utc=STAMP)
-        with self.assertRaisesRegex(ValueError, "finite amount"):
+        with self.assertRaisesRegex(ValueError, "non-negative"):
             record_sale(portfolio, "Turkey", 1, "-1")
 
     def test_save_and_load_round_trip(self):
