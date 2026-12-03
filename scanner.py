@@ -4692,7 +4692,7 @@ def _validated_watch_entry_timestamps(ad_id, entry, now):
         or created > now or updated > now
     ):
         raise RuntimeError(
-            f"[state] Watch-window entry {ad_id} has a non-finite or future timestamp; "
+            f"[state] Watch-window entry {ad_id} has a non-finite, reversed, or future timestamp; "
             "refusing to discard it."
         )
     return created, updated
