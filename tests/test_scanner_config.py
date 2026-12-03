@@ -20,7 +20,7 @@ class ScannerConfigTests(IsolatedDataTestCase):
         self.assertEqual(config.cash_min_profit_usd, 2.0)
         self.assertEqual(config.cash_min_profit_usd_small, 2.0)
         self.assertEqual(config.cash_min_verified_rows, 8)
-        self.assertEqual(config.cash_min_margin_percent, 5.0)
+        self.assertEqual(config.cash_min_margin_percent, 0.0)
         self.assertFalse(config.cash_filter)
         self.assertEqual(config.default_values_ttl_seconds, 12 * 60 * 60)
         self.assertEqual(config.values_ttl_seconds, 12 * 60 * 60)
@@ -41,6 +41,7 @@ class ScannerConfigTests(IsolatedDataTestCase):
             "CASH_MAX_AGE_DAYS": "0",
             "CASH_MAX_LISTING_AGE_SECONDS": "5",
             "CASH_MIN_PROFIT_USD": "0.25",
+            "CASH_MIN_PROFIT_USD_SMALL": "1.50",
             "CASH_MIN_VERIFIED_ROWS": "-1",
         })
         self.assertEqual(config.bloxswaps_url, "https://example.test/trades")
@@ -50,7 +51,8 @@ class ScannerConfigTests(IsolatedDataTestCase):
         self.assertEqual(config.max_alerts_per_run, 0)
         self.assertEqual(config.cash_max_age_days, 1)
         self.assertEqual(config.cash_max_listing_age_seconds, 60)
-        self.assertEqual(config.cash_min_profit_usd, 1.0)
+        self.assertEqual(config.cash_min_profit_usd, 2.0)
+        self.assertEqual(config.cash_min_profit_usd_small, 2.0)
         self.assertEqual(config.cash_min_verified_rows, 0)
 
     def test_runtime_scan_settings_are_parsed_and_session_limit_falls_back_to_run_limit(self):
