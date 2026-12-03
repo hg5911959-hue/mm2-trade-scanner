@@ -102,7 +102,7 @@ Resolve only through explicit delivery reconciliation. Preserve Telegram idempot
 ## RBLXValue reference snapshot and API budget
 
 - Latest archived RBLXValue snapshot: `2026-12-02T10:34:12Z`; 214 Supreme-based value fields and 212 Stability fields.
-- At 10:10 UTC on Dec 3, this snapshot was about 23.6 hours old and still within the 24-hour display TTL. The scheduled workflow is configured for 11:30 and 23:30 UTC; if the next 11:30 run is delayed, the reference-only block may be omitted after the 24-hour TTL. Cash qualification is unaffected.
+- At 10:10 UTC on Dec 3, this snapshot was about 23.6 hours old and still within the **36-hour display TTL** enforced by `tools/supreme_telegram_info.py`. The scheduled workflow is configured for 11:30 and 23:30 UTC; a delayed daily refresh does not immediately remove the reference-only block. Cash qualification is unaffected.
 - Persistent rolling API ledger: 12 requests in the active 24-hour window out of 60; 48 remain. Twelve older timestamps remain in the stored ledger but are already outside the rolling window.
 - No active `data/api_key_blocked.json` breaker record was present at this checkpoint.
 - The Cash scanner itself made zero live RBLXValue requests in all post-merge production scans. Never spend the remaining budget on repeated polling; let the scheduled daily workflow refresh the reference archive.
