@@ -95,6 +95,11 @@ class TradingEvaluatorTests(IsolatedDataTestCase):
         with self.assertRaisesRegex(ValueError, "min_sales_7d"):
             build_price_index(snapshot(), now=NOW, min_sales_7d=0)
 
+    def test_boolean_schema_version_cannot_be_valued(self):
+        portfolio = {"schema_version": True, "positions": {}}
+        with self.assertRaisesRegex(ValueError, "portfolio schema"):
+            value_portfolio(portfolio, snapshot(), now=NOW)
+
     def test_non_usd_portfolio_cannot_be_valued_as_usd(self):
         portfolio = {"schema_version": 1, "currency": "EUR", "positions": {}}
         with self.assertRaisesRegex(ValueError, "currency must be USD"):
