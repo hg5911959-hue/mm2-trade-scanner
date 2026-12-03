@@ -1,12 +1,12 @@
 # MM2 Market Intelligence — Project Status
 
-Last verified: **2026-12-03 10:15 UTC**
+Last verified: **2026-12-03 10:20 UTC**
 
 Current release state: **production is running; final release is not yet approved.** PRs #305–#309 are merged. The ROBASE freshness and duplicate-refresh-dispatch defects are fixed in production; the active-check behavior has been verified in live workflow logs.
 
 ## GitHub checkpoint
 
-- Main commit before this status update: `90d09a2404ee514214fe4a249f4c83b5e8f052ec`.
+- Main commit before this status update: `37aaee5738d1645c80ee250fffe5a620929ab113`.
 - PR #305 — independent ROBASE refresh dispatch: merged.
 - PR #306 — bounded ROBASE freshness and safe partial-catalogue mode: merged as `1b3c473eb49788f7370d3992aaed6abb0dd83b97`.
 - PR #307 — precise dashboard catalogue-count label: merged as `99b5a3d4bc4b564c22053e94e5735b39bf6bd855`.
@@ -73,6 +73,16 @@ ROBASE refresh run `47077028908` published the 09:44:21Z snapshot. Run `47078693
 - Every cycle loaded 222/222 catalogue rows: 203 verified cash prices, 19 ineligible rows, zero expired prices.
 - Two Cash alerts were accepted by Telegram: message IDs `11146` and `11147`, calculated profits **$8.39** and **$3.33**. Feed-refresh-to-Telegram latency: **25.48s** and **28.74s**.
 - State persistence completed successfully.
+
+### Run 47083605683 — post-merge chained scan
+
+<https://github.com/hg5911959-hue/mm2-trade-scanner/actions/runs/47083605683>
+
+- Scan and durable state-persistence jobs: **success**.
+- **16/16 cycles succeeded**; **16/16 pagination passes** completed with `complete=True` and `seen_boundary=True`.
+- Every cycle loaded 222/222 catalogue rows: 203 verified cash prices, 19 ineligible rows, zero expired prices.
+- No listing qualified for the $2+ Cash-profit and 5% margin gates in this run, so zero trade alerts were expected.
+- State restored 5,749 previously alerted IDs and kept all 3 uncertain-delivery IDs quarantined; zero current uncertain deliveries and no duplicate resend.
 
 ### PR #309 live coordination evidence
 
@@ -149,8 +159,8 @@ The configured mypy job checks three typed modules, not the entire legacy `scann
 
 ## Next actions — continue without losing this checkpoint
 
-1. Verify run `47083605683` completes all 16 cycles, all pagination passes, and durable state persistence.
-2. Verify ROBASE refresh run `47083629087` publishes a complete 222/222 Chroma.gg 7D snapshot with zero failures; keep the dedicated snapshot under the 40-minute hard freshness limit.
+1. Verify ROBASE refresh run `47083629087` publishes a complete 222/222 Chroma.gg 7D snapshot with zero failures; keep the dedicated snapshot under the 40-minute hard freshness limit.
+2. Verify the next scan-chain continuation sees the active refresh and skips duplicate dispatch; keep the 10-minute scan cadence.
 3. Continue monitoring the 10-minute scan chain and confirm active-refresh/active-scan checks prevent duplicate work.
 4. Expand missed-listing tests for duplicate IDs across pages, empty intermediate cursor pages, feed reorder, new posts arriving during pagination, cursor expiry, and interrupted scans.
 5. Measure first-seen-to-Telegram latency across more new listings; current 1.41-second first-seen and 23–49-second feed-refresh observations are samples, not universal guarantees.
