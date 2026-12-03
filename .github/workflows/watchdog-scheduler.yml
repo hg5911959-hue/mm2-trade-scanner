@@ -221,7 +221,7 @@ jobs:
           fi
 
           last_dispatch="$(gh api "$runs_url?event=workflow_dispatch&per_page=100" \
-            --jq '[.workflow_runs[] | .created_at] | map(select(. != null)) | max // empty')"
+            --jq '[.workflow_runs[] | select(.head_branch == "main") | .created_at] | map(select(. != null)) | max // empty')"
           dispatch_age_minutes="$(python - "$last_dispatch" <<'PY'
           import sys
           from datetime import datetime, timezone
@@ -249,7 +249,7 @@ jobs:
             echo "::warning::Could not decode the shared RBLXValue request budget; refusing recovery dispatch."
             exit 0
           fi
-          remaining_budget="$(python - "$budget_json" <<'PY'
+          if ! remaining_budget="$(python - "$budget_json" <<'PY'
           import json
           import math
           import sys
@@ -258,6 +258,8 @@ jobs:
 
           try:
               data = json.loads(Path(sys.argv[1]).read_text(encoding="utf-8"))
+              if not isinstance(data, dict):
+                  raise ValueError("invalid budget root")
               limit = data.get("limit")
               stamps = data.get("request_timestamps_epoch")
               if type(limit) is not int or not 1 <= limit <= 60 or not isinstance(stamps, list) or len(stamps) > 60:
@@ -270,17 +272,17 @@ jobs:
                   if stamp > now - 86400:
                       active.append(stamp)
               print(limit - len(active))
-          except (OSError, ValueError, TypeError, json.JSONDecodeError):
+          except (OSError, ValueError, TypeError):
               raise SystemExit(2)
           PY
-          )" || {
+          )"; then
             echo "::warning::Shared rolling RBLXValue request budget is invalid; refusing recovery dispatch."
             exit 0
-          }"
+          fi
           if ! [[ "$remaining_budget" =~ ^[0-9]+$ ]] || [ "$remaining_budget" -lt 30 ]; then
             echo "[rblxvalue-watchdog] only $remaining_budget request(s) remain in the rolling budget; 30 are required for a safe full refresh."
             exit 0
           fi
 
-          gh api --method POST "$runs_url/../$workflow_id/dispatches" -f ref=main
+          gh api --method POST "/repos/$GITHUB_REPOSITORY/actions/workflows/$workflow_id/dispatches" -f ref=main
           echo "[rblxvalue-watchdog] stale RBLXValue reference refresh dispatched; API request budget preflight passed."
