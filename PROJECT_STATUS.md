@@ -1,17 +1,18 @@
 # MM2 Market Intelligence — Project Status
 
-Last verified: **2026-12-03 10:20 UTC**
+Last verified: **2026-12-03 11:17 UTC**
 
 Current release state: **production is running; final release is not yet approved.** PRs #305–#309 are merged. The ROBASE freshness and duplicate-refresh-dispatch defects are fixed in production; the active-check behavior has been verified in live workflow logs.
 
 ## GitHub checkpoint
 
-- Main commit before this status update: `37aaee5738d1645c80ee250fffe5a620929ab113`.
+- Main commit before this status update: `dbbc3c02a36685ae34bd874e246dae4589da009e`.
 - PR #305 — independent ROBASE refresh dispatch: merged.
 - PR #306 — bounded ROBASE freshness and safe partial-catalogue mode: merged as `1b3c473eb49788f7370d3992aaed6abb0dd83b97`.
 - PR #307 — precise dashboard catalogue-count label: merged as `99b5a3d4bc4b564c22053e94e5735b39bf6bd855`.
 - PR #308 — BloxSwaps pagination safety regressions: merged as `c6adefd769097737f904ef56c87af650f7e79182`.
 - PR #309 — coordinated ROBASE refresh dispatches and prevented duplicate queue buildup: merged as `cdf4eaa745f5fd1be50a424e1b8fb611ba2d3bce`.
+- PR #310 — six additional BloxSwaps pagination/interleaving regression tests: merged as `6f9c8b4f05f3fb8b7f3ddd44a11a59e5a1845b91`.
 - PR #308 and PR #309 exact-head test suites: **867 tests passed twice**; repository Ruff, stricter typed-module Ruff, and configured mypy checks passed.
 - Post-merge main CI on commit `cdf4eaa745f5fd1be50a424e1b8fb611ba2d3bce`: **867 tests passed twice**, Ruff and configured mypy checks passed.
 - Documentation-only follow-up main CI on commit `90d09a2404ee514214fe4a249f4c83b5e8f052ec`: **867 tests passed twice**, Ruff and configured mypy checks passed.
@@ -91,6 +92,33 @@ ROBASE refresh run `47077028908` published the 09:44:21Z snapshot. Run `47078693
 - The 30-minute fallback schedule remains enabled. The normal live scan chain dispatches refreshes only when no queued/running refresh exists.
 - One push-triggered refresh after the PR merge completed successfully and directly verified 222/222 pages in about 17.5 seconds.
 
+
+### Run 47091991238 — latest completed chained scan
+
+<https://github.com/hg5911959-hue/mm2-trade-scanner/actions/runs/47091991238>
+
+- Scan and state-persistence jobs completed successfully.
+- **16/16 cycles succeeded**; **16/16 pagination passes** were complete with `complete=True` and `seen_boundary=True`.
+- Every cycle loaded 222/222 catalogue rows: 203 verified cash prices, 19 ineligible rows, zero expired prices.
+- One Cash trade alert was accepted by Telegram: message ID `11157`, profit **$14.56**. Message `11156` was a maintenance summary, not a trade alert.
+- For the Cash alert, scanner first-seen-to-alert was **0.63s** and feed-refresh-to-Telegram was **14.12s**. These are observed timings for one listing, not guarantees.
+- The three historical uncertain-delivery IDs remained quarantined; no duplicate resend.
+
+### PR #310 post-merge verification checkpoint
+
+- PR #310 added six tests for duplicate IDs across pages, empty intermediate cursor pages, feed reorder with an interleaved new post, a listing appearing on a later cursor page, expired/invalid cursor responses, and interrupted cursor requests.
+- The first test attempt exposed three incorrect assertions about the existing initial-page accounting and safe cursor retention. Those assertions were corrected; no production code change was needed.
+- The corrected exact-head run passed **873 tests twice** with Ruff and configured mypy checks.
+- Merge commit: `6f9c8b4f05f3fb8b7f3ddd44a11a59e5a1845b91`.
+- Post-merge main CI run `47094441959` was queued/in progress at this checkpoint; verify its conclusion before release sign-off.
+
+### Freshness and API checkpoint at 11:17 UTC
+
+- Dedicated Chroma.gg 7D snapshot fetched at `2026-12-03T11:13:11Z`: 222/222 rows, complete catalogue, zero item-page failures, 191 rows eligible under the current 7D sale/sample and positive-cash-price rule.
+- RBLXValue archive remained `2026-12-02T10:34:12Z`, within the 36-hour display-only TTL. The next scheduled archive refresh is at 11:30 UTC.
+- Persistent request ledger held 24 historical timestamps, with **0 requests in the rolling last 24 hours** at 11:16 UTC. No active key-block record was present. Do not poll or force API calls; let the scheduled job refresh the info-only archive.
+- Production scan run `47093648894` was still in progress at this checkpoint; wait for all 16 cycles and durable state persistence before recording its result.
+
 ## Telegram delivery quarantine
 
 Exactly three historical deliveries remain uncertain. Do not delete or automatically resend them:
@@ -159,8 +187,8 @@ The configured mypy job checks three typed modules, not the entire legacy `scann
 
 ## Next actions — continue without losing this checkpoint
 
-1. Verify ROBASE refresh run `47083629087` publishes a complete 222/222 Chroma.gg 7D snapshot with zero failures; keep the dedicated snapshot under the 40-minute hard freshness limit.
-2. Verify the next scan-chain continuation sees the active refresh and skips duplicate dispatch; keep the 10-minute scan cadence.
+1. Verify post-merge main CI run `47094441959` and chained scan run `47093648894` complete successfully, including durable state persistence.
+2. Verify the 11:30 UTC RBLXValue reference-only archive refresh; keep API calls within the 60/day fail-closed budget.
 3. Continue monitoring the 10-minute scan chain and confirm active-refresh/active-scan checks prevent duplicate work.
 4. Expand missed-listing tests for duplicate IDs across pages, empty intermediate cursor pages, feed reorder, new posts arriving during pagination, cursor expiry, and interrupted scans.
 5. Measure first-seen-to-Telegram latency across more new listings; current 1.41-second first-seen and 23–49-second feed-refresh observations are samples, not universal guarantees.
