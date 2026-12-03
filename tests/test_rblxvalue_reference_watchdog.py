@@ -53,10 +53,10 @@ class RBLXValueReferenceWatchdogTests(IsolatedDataTestCase):
         import subprocess
         import textwrap
 
-        script = self.job.split("        run: |", 1)[1].lstrip()
+        script = textwrap.dedent(self.job.split("        run: |", 1)[1])
         result = subprocess.run(
             ["bash", "-n"],
-            input=textwrap.dedent(script),
+            input=script,
             text=True,
             capture_output=True,
             timeout=10,
