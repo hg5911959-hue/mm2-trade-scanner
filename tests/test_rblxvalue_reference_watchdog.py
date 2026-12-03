@@ -43,4 +43,4 @@ class RBLXValueReferenceWatchdogTests(IsolatedDataTestCase):
         self.assertIn("refusing recovery dispatch", self.job)
 
     def test_manual_dispatch_uses_the_main_branch_workflow_endpoint(self):
-        self.assertIn('gh api --method POST "$runs_url/../$workflow_id/dispatches" -f ref=main', self.job)
+        self.assertIn('gh api --method POST "/repos/$GITHUB_REPOSITORY/actions/workflows/$workflow_id/dispatches" -f ref=main', self.job)
