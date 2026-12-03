@@ -30,7 +30,7 @@ def snapshot():
              "marketplace_prices": {"chromas.gg": {"marketplace": "chromas.gg", "sold_7d": 2, "price_usd": 9.00}},
              "cash_price_usd": 9.00, "last_checked_at_utc": "2026-12-03T11:55:00Z"},
             {"name": "Other Market", "robase_slug": "other-market", "bloxswaps_slug": "other-market-g", "robase_category": "Rare", "source": "https://robase.gg/item/other-market",
-             "price_basis": "chromas_gg_7d_price", "status": "verified", "selected_marketplace": "chromas.gg",
+             "price_basis": "chromas_gg_7d_price", "status": "verified", "selected_marketplace": None,
              "price_window_days": 7, "selected_marketplace_sold_7d": 0,
              "marketplace_prices": {"chromas.gg": {"marketplace": "chromas.gg", "sold_7d": 0, "price_usd": None}},
              "cash_price_usd": None, "last_checked_at_utc": "2026-12-03T11:55:00Z"},
