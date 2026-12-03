@@ -56,6 +56,18 @@ class TradingEvaluatorTests(IsolatedDataTestCase):
         with self.assertRaisesRegex(ValueError, "inconsistent sales or price"):
             build_price_index(data, now=NOW)
 
+    def test_unselected_zero_sale_row_rejects_boolean_sales_count(self):
+        data = snapshot()
+        data["items"][3]["selected_marketplace_sold_7d"] = False
+        with self.assertRaisesRegex(ValueError, "inconsistent sales or price"):
+            build_price_index(data, now=NOW)
+
+    def test_trade_sides_must_be_sequences_of_items_not_strings(self):
+        with self.assertRaisesRegex(ValueError, "both give and receive"):
+            evaluate_trade("Turkey", [{"name": "Raygun"}], snapshot(), now=NOW)
+        with self.assertRaisesRegex(ValueError, "both give and receive"):
+            evaluate_trade([{"name": "Turkey"}], "Raygun", snapshot(), now=NOW)
+
     def test_trade_uses_chromas_seller_proceeds(self):
         result = evaluate_trade([{"name": "Turkey"}], [{"name": "Raygun"}],
                                 snapshot(), now=NOW)
