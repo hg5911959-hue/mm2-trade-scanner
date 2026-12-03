@@ -18,6 +18,12 @@ class PortfolioLedgerTests(IsolatedDataTestCase):
         self.assertEqual(result["position_count"], 0)
         self.assertEqual(result["open_cost_basis_usd"], "0.00")
 
+    def test_portfolio_rejects_boolean_schema_version(self):
+        portfolio = new_portfolio(created_at_utc=STAMP)
+        portfolio["schema_version"] = True
+        with self.assertRaisesRegex(ValueError, "schema"):
+            summarize_portfolio(portfolio)
+
     def test_portfolio_rejects_non_usd_currency(self):
         portfolio = new_portfolio(created_at_utc=STAMP)
         portfolio["currency"] = "EUR"
