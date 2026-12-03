@@ -83,13 +83,15 @@ def build_price_index(
         raise ValueError("snapshot items must be a list")
 
     index: dict[str, dict[str, Any]] = {}
+    seen_names: set[str] = set()
     for row in snapshot["items"]:
         if not isinstance(row, Mapping):
-            continue
+            raise ValueError("price catalogue contains a non-object item row")
         name = _name(row.get("name"))
         key = _key(name)
-        if key in index:
+        if key in seen_names:
             raise ValueError(f"duplicate item in price snapshot: {name}")
+        seen_names.add(key)
         if row.get("status") != "verified":
             continue
         if row.get("selected_marketplace") != MARKETPLACE:
