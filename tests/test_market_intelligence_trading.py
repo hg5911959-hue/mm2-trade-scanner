@@ -50,6 +50,12 @@ class TradingEvaluatorTests(IsolatedDataTestCase):
     def test_only_verified_chromas_seven_day_rows_are_indexed(self):
         self.assertEqual(set(build_price_index(snapshot(), now=NOW)), {"turkey", "raygun"})
 
+    def test_unselected_zero_sale_row_must_reconcile_sales_count(self):
+        data = snapshot()
+        del data["items"][3]["selected_marketplace_sold_7d"]
+        with self.assertRaisesRegex(ValueError, "inconsistent sales or price"):
+            build_price_index(data, now=NOW)
+
     def test_trade_uses_chromas_seller_proceeds(self):
         result = evaluate_trade([{"name": "Turkey"}], [{"name": "Raygun"}],
                                 snapshot(), now=NOW)
