@@ -219,6 +219,8 @@ class WorkflowReliabilityTests(IsolatedDataTestCase):
         self.assertIn("inputs.rblxvalue_value_profit_shadow && 'mm2-supreme-value-shadow'", core)
         live = (ROOT / ".github/workflows/scan.yml").read_text(encoding="utf-8")
         self.assertIn('CASH_MIN_PROFIT_USD: "2.00"', live)
+        self.assertIn('CASH_MIN_MARGIN_PERCENT: "0.0"', live)
+        self.assertIn('CASH_MIN_MARGIN_PERCENT: "0.0"', core)
 
     def test_existing_state_branch_is_validated_before_scanning(self):
         workflow = (ROOT / ".github/workflows/scan.yml").read_text(encoding="utf-8")
