@@ -3,11 +3,14 @@ from __future__ import annotations
 
 from datetime import datetime, timezone
 from decimal import Decimal, InvalidOperation
+import re
 from typing import Any, Mapping, Sequence
 
 PRICE_BASIS = "chromas_gg_7d_price"
 MARKETPLACE = "chromas.gg"
 EXPECTED_CATALOG_COUNT = 222
+_ALLOWED_CATEGORIES = {"Ancient", "Godly", "Chroma", "Legendary", "Rare", "Uncommon", "Common", "Unique", "Classic"}
+_SLUG_RE = re.compile(r"[a-z0-9-]{1,100}\\Z")
 
 
 def _name(value: Any) -> str:
@@ -85,6 +88,7 @@ def build_price_index(
     index: dict[str, dict[str, Any]] = {}
     seen_names: set[str] = set()
     seen_slugs: set[str] = set()
+    seen_bloxswaps_slugs: set[str] = set()
     for row in snapshot["items"]:
         if not isinstance(row, Mapping):
             raise ValueError("price catalogue contains a non-object item row")
@@ -94,9 +98,20 @@ def build_price_index(
             raise ValueError(f"duplicate item in price snapshot: {name}")
         seen_names.add(key)
         slug = row.get("robase_slug")
-        if not isinstance(slug, str) or not slug or slug.casefold() in seen_slugs:
-            raise ValueError(f"missing or duplicate ROBASE source slug: {name}")
-        seen_slugs.add(slug.casefold())
+        if not isinstance(slug, str) or not _SLUG_RE.fullmatch(slug):
+            raise ValueError(f"invalid ROBASE source slug: {name}")
+        if slug in seen_slugs:
+            raise ValueError(f"duplicate ROBASE source slug: {name}")
+        seen_slugs.add(slug)
+        bloxswaps_slug = row.get("bloxswaps_slug")
+        if not isinstance(bloxswaps_slug, str) or not _SLUG_RE.fullmatch(bloxswaps_slug):
+            raise ValueError(f"missing or invalid BloxSwaps weapon identity: {name}")
+        if bloxswaps_slug in seen_bloxswaps_slugs:
+            raise ValueError(f"duplicate BloxSwaps weapon identity: {name}")
+        seen_bloxswaps_slugs.add(bloxswaps_slug)
+        category = row.get("robase_category")
+        if category not in _ALLOWED_CATEGORIES:
+            raise ValueError(f"invalid ROBASE weapon category: {name}")
         if row.get("source") != f"https://robase.gg/item/{slug}":
             raise ValueError(f"ROBASE source identity mismatch: {name}")
         if row.get("price_basis") != PRICE_BASIS:
