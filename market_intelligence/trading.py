@@ -68,6 +68,10 @@ def build_price_index(
     """Return only fresh, verified Chroma.gg 7d rows; fail closed on bad snapshots."""
     if not isinstance(snapshot, Mapping):
         raise ValueError("price snapshot must be an object")
+    if type(max_age_seconds) is not int or max_age_seconds <= 0:
+        raise ValueError("max_age_seconds must be a positive integer")
+    if type(min_sales_7d) is not int or min_sales_7d <= 0:
+        raise ValueError("min_sales_7d must be a positive integer")
     if snapshot.get("price_basis") != PRICE_BASIS:
         raise ValueError("snapshot is not based on Chroma.gg 7d prices")
     if snapshot.get("catalog_complete") is not True:
@@ -266,6 +270,8 @@ def value_portfolio(
     """Mark inventory to verified Chroma.gg 7d seller proceeds, never asking prices."""
     if not isinstance(portfolio, Mapping) or portfolio.get("schema_version") != 1:
         raise ValueError("unsupported portfolio schema")
+    if portfolio.get("currency", "USD") != "USD":
+        raise ValueError("portfolio currency must be USD")
     positions = portfolio.get("positions")
     if not isinstance(positions, Mapping):
         raise ValueError("portfolio positions must be an object")
