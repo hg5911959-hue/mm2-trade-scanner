@@ -57,6 +57,9 @@ jobs:
       }}
     runs-on: ubuntu-latest
     timeout-minutes: 2
+    concurrency:
+      group: robase-refresh-dispatch
+      cancel-in-progress: false
     permissions:
       actions: write
     steps:
@@ -74,6 +77,16 @@ jobs:
           workflow_state="$(gh api "/repos/$GITHUB_REPOSITORY/actions/workflows/$workflow_id" --jq '.state' 2>/dev/null || echo unknown)"
           if [ "$workflow_state" != "active" ]; then
             echo "[chain] ROBASE refresh workflow state is '$workflow_state'; respecting disabled or unknown state."
+            exit 0
+          fi
+
+          active_refreshes="$(gh api "/repos/$GITHUB_REPOSITORY/actions/workflows/$workflow_id/runs?per_page=20" --jq '[.workflow_runs[] | select(.status != "completed")] | length' 2>/dev/null || echo unknown)"
+          if ! [[ "$active_refreshes" =~ ^[0-9]+$ ]]; then
+            echo "::warning::Could not verify active ROBASE refresh runs; skipping duplicate dispatch and leaving the scheduled fallback enabled."
+            exit 0
+          fi
+          if [ "$active_refreshes" -gt 0 ]; then
+            echo "[chain] $active_refreshes ROBASE refresh run(s) already queued or active; skipping duplicate dispatch."
             exit 0
           fi
 
