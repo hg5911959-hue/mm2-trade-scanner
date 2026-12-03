@@ -360,7 +360,7 @@ class WorkflowReliabilityTests(IsolatedDataTestCase):
                     job_match = list(re.finditer(r"(?m)^  ([a-zA-Z0-9_-]+):\s*$", prefix))
                     job_name = job_match[-1].group(1) if job_match else ""
                     if path.name == "watchdog-scheduler.yml":
-                        allowed_jobs = {"enable-schedules", "recover-stale-scan"}
+                        allowed_jobs = {"enable-schedules", "recover-stale-scan", "recover-stale-rblxvalue-history"}
                     elif path.name == "scan-scheduler.yml":
                         allowed_jobs = {"continue-scan-loop", "refresh-robase-prices"}
                     else:
