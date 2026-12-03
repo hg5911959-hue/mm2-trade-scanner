@@ -81,7 +81,11 @@ def new_portfolio(*, created_at_utc: str | None = None) -> dict[str, Any]:
 
 
 def _validated(portfolio: Mapping[str, Any]) -> dict[str, Any]:
-    if not isinstance(portfolio, Mapping) or portfolio.get("schema_version") != SCHEMA_VERSION:
+    if (
+        not isinstance(portfolio, Mapping)
+        or type(portfolio.get("schema_version")) is not int
+        or portfolio.get("schema_version") != SCHEMA_VERSION
+    ):
         raise ValueError("unsupported portfolio schema")
     if portfolio.get("currency") != "USD":
         raise ValueError("portfolio currency must be USD")
