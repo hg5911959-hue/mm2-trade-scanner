@@ -268,7 +268,11 @@ def value_portfolio(
     min_sales_7d: int = 3,
 ) -> dict[str, Any]:
     """Mark inventory to verified Chroma.gg 7d seller proceeds, never asking prices."""
-    if not isinstance(portfolio, Mapping) or portfolio.get("schema_version") != 1:
+    if (
+        not isinstance(portfolio, Mapping)
+        or type(portfolio.get("schema_version")) is not int
+        or portfolio.get("schema_version") != 1
+    ):
         raise ValueError("unsupported portfolio schema")
     if portfolio.get("currency", "USD") != "USD":
         raise ValueError("portfolio currency must be USD")
