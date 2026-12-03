@@ -95,6 +95,25 @@ class WatchStateCapacityTests(IsolatedDataTestCase):
                     })
             self.assertEqual(json.loads(path.read_text(encoding="utf-8"))["ads"], original)
 
+    def test_load_and_save_reject_invalid_system_clock_without_mutating_state(self):
+        for invalid_now in (float("nan"), float("inf"), 0.0, -1.0):
+            with self.subTest(now=invalid_now), tempfile.TemporaryDirectory() as directory:
+                path = Path(directory) / "watch_ads.json"
+                original = {
+                    "ad-safe": {"created_at": 900.0, "updated_at": 950.0}
+                }
+                path.write_text(json.dumps({"version": 1, "ads": original}), encoding="utf-8")
+                original_text = path.read_text(encoding="utf-8")
+                with (
+                    patch.object(scanner, "WATCH_FILE", path),
+                    patch.object(scanner.time, "time", return_value=invalid_now),
+                ):
+                    with self.assertRaisesRegex(RuntimeError, "System clock is invalid"):
+                        scanner.load_watch_state()
+                    with self.assertRaisesRegex(RuntimeError, "System clock is invalid"):
+                        scanner.save_watch_state(original)
+                self.assertEqual(path.read_text(encoding="utf-8"), original_text)
+
     def test_load_watch_state_prunes_only_valid_expired_entries(self):
         with tempfile.TemporaryDirectory() as directory:
             path = Path(directory) / "watch_ads.json"
