@@ -4672,9 +4672,15 @@ def _validated_watch_entry_timestamps(ad_id, entry, now):
     """Reject corrupt/future timestamps instead of silently pruning unresolved listings."""
     if not isinstance(entry, dict):
         raise RuntimeError("[state] Watch-window entry has an invalid structure.")
+    created_raw = entry.get("created_at")
+    updated_raw = entry.get("updated_at", created_raw)
+    if isinstance(created_raw, bool) or isinstance(updated_raw, bool):
+        raise RuntimeError(
+            f"[state] Watch-window entry {ad_id} has a boolean timestamp; refusing to discard it."
+        )
     try:
-        created = float(entry.get("created_at"))
-        updated = float(entry.get("updated_at", created))
+        created = float(created_raw)
+        updated = float(updated_raw)
     except (TypeError, ValueError, OverflowError):
         raise RuntimeError(
             f"[state] Watch-window entry {ad_id} has an invalid timestamp; refusing to discard it."
@@ -4706,9 +4712,9 @@ def load_watch_state():
     now = time.time()
     active = {}
     for ad_id, entry in ads.items():
-        key = str(ad_id).strip()
-        if not key:
-            raise RuntimeError("[state] Watch-window entry has an empty listing ID.")
+        if not isinstance(ad_id, str) or not ad_id.strip():
+            raise RuntimeError("[state] Watch-window entry has an invalid listing ID.")
+        key = ad_id.strip()
         created, _updated = _validated_watch_entry_timestamps(key, entry, now)
         if now - created <= WATCH_TTL_SECONDS:
             active[key] = entry
