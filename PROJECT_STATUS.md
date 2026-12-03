@@ -2,7 +2,7 @@
 
 Last verified: **2026-12-03 11:17 UTC**
 
-Current release state: **production is running; final release is not yet approved.** PRs #305–#309 are merged. The ROBASE freshness and duplicate-refresh-dispatch defects are fixed in production; the active-check behavior has been verified in live workflow logs.
+Current release state: **production is running; final release is not yet approved.** PRs #305–#310 are merged. The ROBASE freshness and duplicate-refresh-dispatch defects are fixed in production; the active-check behavior has been verified in live workflow logs.
 
 ## GitHub checkpoint
 
