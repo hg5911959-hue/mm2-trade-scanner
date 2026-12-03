@@ -192,6 +192,7 @@ def record_trade(
 
     allocated = Decimal("0")
     cumulative_weight = Decimal("0")
+    incoming_allocations: list[dict[str, Any]] = []
     for index, (name, key, qty, weight) in enumerate(incoming):
         if index == len(incoming) - 1:
             basis = total_basis - allocated
@@ -202,6 +203,11 @@ def record_trade(
             ).quantize(Decimal("0.01"))
             basis = target_allocated - allocated
             allocated = target_allocated
+        incoming_allocations.append({
+            "name": name,
+            "quantity": qty,
+            "cost_basis_allocated_usd": str(basis.quantize(Decimal("0.01"))),
+        })
         position = _position(result, name)
         position["quantity"] += qty
         position["cost_basis_usd"] = str(
@@ -209,8 +215,15 @@ def record_trade(
         )
     result["ledger"].append({
         "type": "trade",
-        "give": [{"name": name, "quantity": qty} for _, name, qty, _ in outgoing],
-        "receive": [{"name": name, "quantity": qty} for name, _, qty, _ in incoming],
+        "give": [
+            {
+                "name": name,
+                "quantity": qty,
+                "cost_basis_released_usd": str(basis.quantize(Decimal("0.01"))),
+            }
+            for _, name, qty, basis in outgoing
+        ],
+        "receive": incoming_allocations,
         "cost_basis_transferred_usd": str(total_basis.quantize(Decimal("0.01"))),
         "occurred_at_utc": stamp,
     })
