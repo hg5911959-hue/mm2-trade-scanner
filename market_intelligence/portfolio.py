@@ -14,7 +14,9 @@ SCHEMA_VERSION = 1
 
 
 def _name(value: Any) -> str:
-    result = " ".join(str(value or "").split())
+    if not isinstance(value, str):
+        raise ValueError("item name must be a string")
+    result = " ".join(value.split())
     if not result:
         raise ValueError("item name is required")
     return result
@@ -100,22 +102,94 @@ def _validated(portfolio: Mapping[str, Any]) -> dict[str, Any]:
             raise ValueError(f"portfolio {timestamp_field} is missing")
         result[timestamp_field] = _timestamp(timestamp)
     for key, position in result["positions"].items():
-        if not isinstance(key, str) or not isinstance(position, dict) or _key(position.get("name")) != key:
+        if (
+            not isinstance(key, str)
+            or not isinstance(position, dict)
+            or _key(position.get("name")) != key
+        ):
             raise ValueError("invalid portfolio position identity")
+        position["name"] = _name(position["name"])
         position["quantity"] = _quantity(position.get("quantity"))
         position["cost_basis_usd"] = str(_money(position.get("cost_basis_usd"), "cost basis"))
-    for index, entry in enumerate(result["ledger"]):
-        if not isinstance(entry, Mapping) or entry.get("type") not in {"purchase", "trade", "sale"}:
+
+    realized_from_sales = Decimal("0")
+    for index, raw_entry in enumerate(result["ledger"]):
+        if not isinstance(raw_entry, Mapping):
             raise ValueError("invalid portfolio ledger entry")
-        entry = dict(entry)
+        entry = dict(raw_entry)
+        kind = entry.get("type")
+        if kind not in {"purchase", "trade", "sale"}:
+            raise ValueError("invalid portfolio ledger entry")
         occurred_at = entry.get("occurred_at_utc")
         if not isinstance(occurred_at, str) or not occurred_at.strip():
             raise ValueError("portfolio ledger timestamp is missing")
         entry["occurred_at_utc"] = _timestamp(occurred_at)
+
+        if kind == "purchase":
+            entry["item"] = _name(entry.get("item"))
+            entry["quantity"] = _quantity(entry.get("quantity"))
+            cash = _money(entry.get("cash_usd"), "purchase cost")
+            if cash <= 0:
+                raise ValueError("ledger purchase cost must be greater than zero")
+            entry["cash_usd"] = str(cash)
+        elif kind == "sale":
+            entry["item"] = _name(entry.get("item"))
+            entry["quantity"] = _quantity(entry.get("quantity"))
+            proceeds = _money(entry.get("net_proceeds_usd"), "net proceeds")
+            released = _money(entry.get("cost_basis_released_usd"), "released cost basis")
+            profit = _money(
+                entry.get("realized_profit_usd"), "realized profit", allow_negative=True
+            )
+            if profit != proceeds - released:
+                raise ValueError("ledger sale profit does not reconcile with proceeds and cost basis")
+            entry["net_proceeds_usd"] = str(proceeds)
+            entry["cost_basis_released_usd"] = str(released)
+            entry["realized_profit_usd"] = str(profit)
+            realized_from_sales += profit
+        else:
+            give = entry.get("give")
+            receive = entry.get("receive")
+            if not isinstance(give, list) or not give or not isinstance(receive, list) or not receive:
+                raise ValueError("ledger trade must contain give and receive entries")
+            normalized_give = []
+            normalized_receive = []
+            released_total = Decimal("0")
+            allocated_total = Decimal("0")
+            for row in give:
+                if not isinstance(row, Mapping):
+                    raise ValueError("invalid ledger trade give entry")
+                basis = _money(row.get("cost_basis_released_usd"), "released cost basis")
+                released_total += basis
+                normalized_give.append({
+                    "name": _name(row.get("name")),
+                    "quantity": _quantity(row.get("quantity")),
+                    "cost_basis_released_usd": str(basis),
+                })
+            for row in receive:
+                if not isinstance(row, Mapping):
+                    raise ValueError("invalid ledger trade receive entry")
+                basis = _money(row.get("cost_basis_allocated_usd"), "allocated cost basis")
+                allocated_total += basis
+                normalized_receive.append({
+                    "name": _name(row.get("name")),
+                    "quantity": _quantity(row.get("quantity")),
+                    "cost_basis_allocated_usd": str(basis),
+                })
+            transferred = _money(
+                entry.get("cost_basis_transferred_usd"), "transferred cost basis"
+            )
+            if released_total != transferred or allocated_total != transferred:
+                raise ValueError("ledger trade cost-basis allocations do not reconcile")
+            entry["give"] = normalized_give
+            entry["receive"] = normalized_receive
+            entry["cost_basis_transferred_usd"] = str(transferred)
         result["ledger"][index] = entry
+
     result["realized_profit_usd"] = str(
         _money(result.get("realized_profit_usd", "0"), "realized profit", allow_negative=True)
     )
+    if _money(result["realized_profit_usd"], "realized profit", allow_negative=True) != realized_from_sales:
+        raise ValueError("portfolio realized profit does not reconcile with sale ledger")
     return result
 
 
