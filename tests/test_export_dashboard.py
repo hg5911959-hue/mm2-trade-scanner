@@ -69,6 +69,13 @@ def catalogue():
 
 
 class RobaseDashboardPayloadTests(IsolatedDataTestCase):
+    def test_public_metric_label_clarifies_catalogue_rows_are_not_weapon_count(self):
+        dashboard = Path(__file__).resolve().parents[1] / "docs" / "index.html"
+        source = dashboard.read_text(encoding="utf-8")
+        self.assertIn("Eligible catalogue entries", source)
+        self.assertIn("catalogue rows, not weapon count", source)
+        self.assertNotIn("Cash-eligible items", source)
+
     def test_uses_only_chroma_market_price_and_sales_7d(self):
         with tempfile.TemporaryDirectory() as tmp:
             path = Path(tmp) / "prices.json"
