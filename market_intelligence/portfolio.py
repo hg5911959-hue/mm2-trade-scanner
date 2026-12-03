@@ -3,7 +3,6 @@ from __future__ import annotations
 
 import copy
 import json
-import math
 import os
 import tempfile
 from datetime import datetime, timezone
@@ -25,12 +24,12 @@ def _key(value: Any) -> str:
     return _name(value).casefold()
 
 
-def _money(value: Any, label: str) -> Decimal:
+def _money(value: Any, label: str, *, allow_negative: bool = False) -> Decimal:
     try:
         result = Decimal(str(value))
     except (InvalidOperation, TypeError, ValueError):
-        raise ValueError(f"{label} must be a finite non-negative amount") from None
-    if not result.is_finite() or result < 0:
+        raise ValueError(f"{label} must be a finite amount") from None
+    if not result.is_finite() or (result < 0 and not allow_negative):
         raise ValueError(f"{label} must be a finite non-negative amount")
     return result.quantize(Decimal("0.01"))
 
@@ -85,7 +84,7 @@ def _validated(portfolio: Mapping[str, Any]) -> dict[str, Any]:
         if _quantity(position.get("quantity")) <= 0:
             raise ValueError("invalid portfolio position quantity")
         _money(position.get("cost_basis_usd"), "cost basis")
-    _money(result.get("realized_profit_usd", "0"), "realized profit")
+    _money(result.get("realized_profit_usd", "0"), "realized profit", allow_negative=True)
     return result
 
 
@@ -136,7 +135,7 @@ def record_trade(
     result = _validated(portfolio)
     if not give or not receive:
         raise ValueError("trade must contain give and receive items")
-    outgoing: list[tuple[str, int, Decimal]] = []
+    outgoing: list[tuple[str, str, int, Decimal]] = []
     total_basis = Decimal("0")
     seen_give: set[str] = set()
     for entry in give:
@@ -151,7 +150,7 @@ def record_trade(
             raise ValueError(f"insufficient inventory: {name}")
         basis = _money(position["cost_basis_usd"], "cost basis")
         removed_basis = (basis * Decimal(qty) / Decimal(position["quantity"])).quantize(Decimal("0.01"))
-        outgoing.append((key, qty, removed_basis))
+        outgoing.append((key, name, qty, removed_basis))
         total_basis += removed_basis
 
     incoming: list[tuple[str, int, Decimal]] = []
@@ -173,7 +172,7 @@ def record_trade(
         raise ValueError("allocation weights must match incoming item names exactly")
 
     stamp = _timestamp(occurred_at_utc)
-    for key, qty, removed_basis in outgoing:
+    for key, _given_name, qty, removed_basis in outgoing:
         position = result["positions"][key]
         remaining_qty = position["quantity"] - qty
         remaining_basis = _money(position["cost_basis_usd"], "cost basis") - removed_basis
@@ -197,8 +196,7 @@ def record_trade(
         )
     result["ledger"].append({
         "type": "trade",
-        "give": [{"name": result_name, "quantity": qty} for result_name, qty, _ in
-                 [(result["positions"].get(key, {}).get("name", key), q, b) for key, q, b in outgoing]],
+        "give": [{"name": name, "quantity": qty} for _, name, qty, _ in outgoing],
         "receive": [{"name": name, "quantity": qty} for name, _, qty, _ in incoming],
         "cost_basis_transferred_usd": str(total_basis.quantize(Decimal("0.01"))),
         "occurred_at_utc": stamp,
