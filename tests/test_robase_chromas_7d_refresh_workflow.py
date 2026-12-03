@@ -32,7 +32,7 @@ class RobaseChromas7DRefreshWorkflowTests(IsolatedDataTestCase):
         self.assertIn("refs/remotes/origin/robase-prices:data/robase_prices.json", workflow)
         self.assertIn("refs/remotes/origin/state:data/robase_prices.json", workflow)
         self.assertIn('snapshot["last_refresh_status"] = "failed"', workflow)
-        self.assertIn("age > 23 * 60", workflow)
+        self.assertIn("age > 30 * 60", workflow)
         self.assertIn("stale rows are ineligible", workflow)
         self.assertIn("Daily ROBASE history skipped", workflow)
         self.assertNotIn("python -m tools.robase_prices --output data/robase_prices.json", workflow)
@@ -43,4 +43,4 @@ class RobaseChromas7DRefreshWorkflowTests(IsolatedDataTestCase):
 
     def test_live_cash_catalogue_ttl_covers_the_rate_limited_refresh_cadence(self):
         source = (ROOT / "tools/cash_market.py").read_text(encoding="utf-8")
-        self.assertIn("max_age_seconds=23 * 60", source)
+        self.assertIn("max_age_seconds=40 * 60", source)

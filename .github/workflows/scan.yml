@@ -133,29 +133,30 @@ jobs:
           ):
               raise SystemExit("Restored ROBASE snapshot is not a complete 222-item catalogue.")
           now = datetime.now(timezone.utc)
-          stale = False
+          partial_catalogue = False
           for item in items:
               try:
                   checked = datetime.fromisoformat(
                       str(item.get("last_checked_at_utc") or "").replace("Z", "+00:00")
                   )
                   if checked.tzinfo is None or checked.utcoffset() is None:
-                      stale = True
+                      partial_catalogue = True
                       break
                   age = (now - checked.astimezone(timezone.utc)).total_seconds()
-                  if age < 0 or age > 23 * 60:
-                      stale = True
+                  # Reserve the full 9-minute scan window before the 40-minute page expiry.
+                  if age < 0 or age > 30 * 60:
+                      partial_catalogue = True
                       break
-              except (TypeError, ValueError):
-                  stale = True
+              except (TypeError, ValueError, OverflowError):
+                  partial_catalogue = True
                   break
-          if stale:
+          if partial_catalogue:
               snapshot["last_refresh_status"] = "failed"
               path.write_text(
                   json.dumps(snapshot, ensure_ascii=False, sort_keys=True, separators=(",", ":")) + "\n",
                   encoding="utf-8",
               )
-              print("::warning::ROBASE snapshot contains expired item pages; stale rows are ineligible, but BloxSwaps scanning will continue.")
+              print("::warning::ROBASE snapshot is near or past the per-page freshness boundary; stale rows are ineligible, but BloxSwaps scanning will continue.")
           PY
 
       - name: Archive one daily ROBASE rolling-sales snapshot

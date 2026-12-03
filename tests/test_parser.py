@@ -2803,6 +2803,47 @@ class RequestedOffersExclusionTests(IsolatedDataTestCase):
         self.assertEqual(stats["offers_excluded_count"], 0)
 
 
+class PreservedTradeCategoriesTests(IsolatedDataTestCase):
+    def test_surclassements_and_declassements_wildcards_remain_trade_candidates(self):
+        for wildcard in ("SURCLASSEMENTS", "DÉCLASSEMENTS"):
+            with self.subTest(wildcard=wildcard):
+                post = {
+                    "id": "preserved-category-post",
+                    "tradePostItems": [
+                        {"displayName": "Snowcannon", "quantity": 1, "tradeRole": "OFFERED"},
+                        {"displayName": "Harvester", "quantity": 2, "tradeRole": "REQUESTED"},
+                    ],
+                    "requestedWildcards": [wildcard],
+                }
+                payload = json.dumps(
+                    {"initialPage": {"items": [post], "meta": {"cursor": None}}},
+                    separators=(",", ":"),
+                )
+                html = (
+                    '<script>self.__next_f.push([1,' + json.dumps(payload) + ']);</script>'
+                    '<article><div>Propose <img alt="Snowcannon"></div>'
+                    '<div>Recherche <img alt="Harvester"></div>'
+                    '<a href="/fr/trade-mm2?ad=preserved-category-post">Discussion</a>'
+                    '<a href="/fr/users/123">Owner</a></article>'
+                )
+                listings, stats = parse_page(html)
+                self.assertEqual(len(listings), 1)
+                self.assertEqual(stats["offers_excluded_count"], 0)
+                self.assertEqual(stats["addition_count"], 0)
+
+    def test_surclassements_and_declassements_card_labels_do_not_hide_trades(self):
+        html = (
+            '<article><div>Propose <img alt="Snowcannon"></div>'
+            '<div>Recherche <img alt="Harvester"></div>'
+            '<span>Surclassements</span><span>Déclassements</span>'
+            '<a href="/fr/users/123">Owner</a></article>'
+        )
+        listings, stats = parse_page(html)
+        self.assertEqual(len(listings), 1)
+        self.assertEqual(stats["offers_excluded_count"], 0)
+        self.assertEqual(stats["addition_count"], 0)
+
+
 class LiveBloxSwapsFixtureTests(IsolatedDataTestCase):
     def test_redacted_real_bloxswaps_card_matches_rsc_quantities(self):
         fixture = Path(__file__).parent / "fixtures" / "bloxswaps-live-sample.html"
