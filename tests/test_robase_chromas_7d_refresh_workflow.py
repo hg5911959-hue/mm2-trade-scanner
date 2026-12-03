@@ -9,7 +9,9 @@ class RobaseChromas7DRefreshWorkflowTests(IsolatedDataTestCase):
     def test_dedicated_refresh_is_scheduled_and_uses_the_free_reader_fallback(self):
         workflow = (ROOT / ".github/workflows/robase-chromas-7d-refresh.yml").read_text(encoding="utf-8")
         source = (ROOT / "tools/robase_prices.py").read_text(encoding="utf-8")
-        self.assertIn('cron: "*/10 * * * *"', workflow)
+        self.assertIn('cron: "7,37 * * * *"', workflow)
+        self.assertIn("Fallback every 30m", workflow)
+        self.assertNotIn('cron: "*/10 * * * *"', workflow)
         self.assertIn("push:\n    branches: [main]", workflow)
         self.assertIn('ROBASE_JINA_FALLBACK: "true"', workflow)
         self.assertIn("permissions:\n  contents: read", workflow)

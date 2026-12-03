@@ -16,6 +16,12 @@ class RobaseRefreshSchedulerWatchdogTests(IsolatedDataTestCase):
         )[0]
         self.assertIn("actions: write", refresh_job)
         self.assertIn("timeout-minutes: 2", refresh_job)
+        self.assertIn("group: robase-refresh-dispatch", refresh_job)
+        self.assertIn("cancel-in-progress: false", refresh_job)
+        self.assertIn("actions/workflows/$workflow_id/runs?per_page=20", refresh_job)
+        self.assertIn("active_refreshes=", refresh_job)
+        self.assertIn("already queued or active; skipping duplicate dispatch", refresh_job)
+        self.assertIn("Could not verify active ROBASE refresh runs", refresh_job)
         self.assertIn("github.event_name != 'workflow_dispatch'", refresh_job)
         self.assertIn("inputs.auto_chain && !inputs.dry_run", refresh_job)
         self.assertIn(".github/workflows/robase-chromas-7d-refresh.yml", refresh_job)
@@ -30,7 +36,9 @@ class RobaseRefreshSchedulerWatchdogTests(IsolatedDataTestCase):
         # The refresh stays serialized separately and does not share scanner state.
         self.assertIn("group: robase-chromas-7d-refresh", refresh)
         self.assertIn("cancel-in-progress: false", refresh)
-        self.assertIn('cron: "*/10 * * * *"', refresh)
+        self.assertIn('cron: "7,37 * * * *"', refresh)
+        self.assertIn("Fallback every 30m", refresh)
+        self.assertNotIn('cron: "*/10 * * * *"', refresh)
         scanner = (ROOT / "scanner.py").read_text(encoding="utf-8")
         self.assertIn("until a fresh, verified ROBASE price snapshot is available.", scanner)
         self.assertNotIn("until prices are manually verified.", scanner)
