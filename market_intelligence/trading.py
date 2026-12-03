@@ -201,3 +201,81 @@ def evaluate_trade(
             "Historical 7-day seller proceeds are not live buyer quotes or guaranteed sale prices."
         ),
     }
+
+
+def value_portfolio(
+    portfolio: Mapping[str, Any],
+    snapshot: Mapping[str, Any],
+    *,
+    now: datetime | None = None,
+    max_age_seconds: int = 40 * 60,
+    min_sales_7d: int = 3,
+) -> dict[str, Any]:
+    """Mark inventory to verified Chroma.gg 7d seller proceeds, never asking prices."""
+    if not isinstance(portfolio, Mapping) or portfolio.get("schema_version") != 1:
+        raise ValueError("unsupported portfolio schema")
+    positions = portfolio.get("positions")
+    if not isinstance(positions, Mapping):
+        raise ValueError("portfolio positions must be an object")
+    prices = build_price_index(
+        snapshot, now=now, max_age_seconds=max_age_seconds,
+        min_sales_7d=min_sales_7d,
+    )
+    cost_basis = Decimal("0")
+    market_value = Decimal("0")
+    sales_total = 0
+    missing: list[str] = []
+    lines: list[dict[str, Any]] = []
+    for key, position in positions.items():
+        if not isinstance(position, Mapping):
+            raise ValueError("portfolio position must be an object")
+        name = _name(position.get("name"))
+        if _key(name) != key:
+            raise ValueError("portfolio position identity does not match its key")
+        quantity = _quantity(position.get("quantity"))
+        basis = _decimal(position.get("cost_basis_usd"), "cost basis")
+        if basis < 0:
+            raise ValueError("cost basis must be non-negative")
+        cost_basis += basis
+        price = prices.get(key)
+        if price is None:
+            missing.append(name)
+            lines.append({
+                "name": name, "quantity": quantity,
+                "cost_basis_usd": str(basis.quantize(Decimal("0.01"))),
+                "market_value_net_7d_usd": None,
+                "unrealized_profit_usd": None,
+                "sold_7d": None,
+            })
+            continue
+        item_value = price["cash_price_usd"] * quantity
+        market_value += item_value
+        sales_total += int(price["sold_7d"])
+        lines.append({
+            "name": name,
+            "quantity": quantity,
+            "cost_basis_usd": str(basis.quantize(Decimal("0.01"))),
+            "market_value_net_7d_usd": str(item_value.quantize(Decimal("0.01"))),
+            "unrealized_profit_usd": str((item_value - basis).quantize(Decimal("0.01"))),
+            "sold_7d": int(price["sold_7d"]),
+        })
+    complete = not missing
+    unrealized = market_value - cost_basis
+    return {
+        "status": "complete" if complete else "incomplete",
+        "price_basis": PRICE_BASIS,
+        "position_count": len(positions),
+        "cost_basis_usd": str(cost_basis.quantize(Decimal("0.01"))),
+        "market_value_net_7d_usd": (
+            str(market_value.quantize(Decimal("0.01"))) if complete else None
+        ),
+        "unrealized_profit_usd": (
+            str(unrealized.quantize(Decimal("0.01"))) if complete else None
+        ),
+        "sold_7d_sum": sales_total if complete else None,
+        "missing_or_ineligible_items": sorted(missing, key=str.casefold),
+        "positions": lines,
+        "warning": (
+            "Historical seller proceeds are estimates, not live bids or guaranteed liquidation values."
+        ),
+    }
