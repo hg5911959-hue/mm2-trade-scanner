@@ -11,7 +11,7 @@ class RBLXValueReferenceWatchdogTests(IsolatedDataTestCase):
     @classmethod
     def setUpClass(cls):
         cls.workflow = WORKFLOW.read_text(encoding="utf-8")
-        cls.job = cls.workflow.split("  recover-stale-rblxvalue-history:\\n", 1)[1]
+        cls.job = cls.workflow.split("  recover-stale-rblxvalue-history:", 1)[1]
 
     def test_reference_recovery_is_least_privilege_and_has_no_api_secret(self):
         self.assertIn("needs: enable-schedules", self.workflow)
