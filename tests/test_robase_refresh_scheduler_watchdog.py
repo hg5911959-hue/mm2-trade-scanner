@@ -36,7 +36,9 @@ class RobaseRefreshSchedulerWatchdogTests(IsolatedDataTestCase):
         # The refresh stays serialized separately and does not share scanner state.
         self.assertIn("group: robase-chromas-7d-refresh", refresh)
         self.assertIn("cancel-in-progress: false", refresh)
-        self.assertIn('cron: "*/10 * * * *"', refresh)
+        self.assertIn('cron: "7,37 * * * *"', refresh)
+        self.assertIn("Fallback every 30m", refresh)
+        self.assertNotIn('cron: "*/10 * * * *"', refresh)
         scanner = (ROOT / "scanner.py").read_text(encoding="utf-8")
         self.assertIn("until a fresh, verified ROBASE price snapshot is available.", scanner)
         self.assertNotIn("until prices are manually verified.", scanner)
