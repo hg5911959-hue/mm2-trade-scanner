@@ -27,6 +27,7 @@ class WatchStateCapacityTests(IsolatedDataTestCase):
             {"created_at": float("nan"), "updated_at": 1_000.0},
             {"created_at": 1_001.0, "updated_at": 1_001.0},
             {"created_at": 999.0, "updated_at": 1_001.0},
+            {"created_at": 999.0, "updated_at": 998.0},
             {"created_at": True, "updated_at": 999.0},
             {"created_at": 999.0, "updated_at": False},
         )
@@ -41,7 +42,7 @@ class WatchStateCapacityTests(IsolatedDataTestCase):
                     patch.object(scanner.time, "time", return_value=1_000.0),
                 ):
                     with self.assertRaisesRegex(
-                        RuntimeError, "boolean timestamp|future timestamp|non-finite"
+                        RuntimeError, "boolean timestamp|future timestamp|non-finite|reversed"
                     ):
                         scanner.load_watch_state()
                 self.assertEqual(path.read_text(encoding="utf-8"), original_text)
