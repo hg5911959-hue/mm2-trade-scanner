@@ -16,6 +16,12 @@ class RobaseRefreshSchedulerWatchdogTests(IsolatedDataTestCase):
         )[0]
         self.assertIn("actions: write", refresh_job)
         self.assertIn("timeout-minutes: 2", refresh_job)
+        self.assertIn("group: robase-refresh-dispatch", refresh_job)
+        self.assertIn("cancel-in-progress: false", refresh_job)
+        self.assertIn("actions/workflows/$workflow_id/runs?per_page=20", refresh_job)
+        self.assertIn("active_refreshes=", refresh_job)
+        self.assertIn("already queued or active; skipping duplicate dispatch", refresh_job)
+        self.assertIn("Could not verify active ROBASE refresh runs", refresh_job)
         self.assertIn("github.event_name != 'workflow_dispatch'", refresh_job)
         self.assertIn("inputs.auto_chain && !inputs.dry_run", refresh_job)
         self.assertIn(".github/workflows/robase-chromas-7d-refresh.yml", refresh_job)
