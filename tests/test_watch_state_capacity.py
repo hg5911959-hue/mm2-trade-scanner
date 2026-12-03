@@ -95,6 +95,26 @@ class WatchStateCapacityTests(IsolatedDataTestCase):
                     })
             self.assertEqual(json.loads(path.read_text(encoding="utf-8"))["ads"], original)
 
+    def test_load_watch_state_prunes_only_valid_expired_entries(self):
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "watch_ads.json"
+            now = 1_000_000.0
+            entries = {
+                "ad-expired": {
+                    "created_at": now - scanner.WATCH_TTL_SECONDS - 1,
+                    "updated_at": now - 1,
+                },
+                "ad-active": {"created_at": now - 10, "updated_at": now - 5},
+            }
+            path.write_text(json.dumps({"version": 1, "ads": entries}), encoding="utf-8")
+            with (
+                patch.object(scanner, "WATCH_FILE", path),
+                patch.object(scanner.time, "time", return_value=now),
+            ):
+                self.assertEqual(set(scanner.load_watch_state()), {"ad-active"})
+            stored = json.loads(path.read_text(encoding="utf-8"))
+            self.assertEqual(set(stored["ads"]), {"ad-active"})
+
     def test_watch_capacity_is_aligned_with_seen_listing_capacity(self):
         self.assertEqual(scanner.MAX_WATCHED_ADS, scanner.MAX_SEEN_ADS)
 
