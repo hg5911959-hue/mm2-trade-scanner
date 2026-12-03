@@ -4741,7 +4741,7 @@ def save_watch_state(ads):
         )
     atomic_write_text(
         WATCH_FILE,
-        json.dumps({"version": 1, "ads": active}, ensure_ascii=False, indent=2) + "\\n",
+        json.dumps({"version": 1, "ads": active}, ensure_ascii=False, indent=2) + "\n",
     )
 
 
