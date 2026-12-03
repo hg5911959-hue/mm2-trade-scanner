@@ -46,6 +46,22 @@ class CashListingFreshnessTests(IsolatedDataTestCase):
         missing = dict(base, listing={})
         self.assertFalse(scanner.qualifies_cash(missing))
 
+    def test_two_dollar_profit_qualifies_without_an_unapproved_five_percent_margin_floor(self):
+        now = datetime.now(timezone.utc)
+        result = {
+            "manual_review": False,
+            "cash_estimate_only": False,
+            "cash_price_basis": "chromas.gg Price (7d)",
+            "cash_profit_worst": 2.0,
+            "margin": 2.0,
+            "give_total_max": 100.0,
+            "listing": {"posted_at": now.isoformat()},
+        }
+        with patch.object(scanner, "CASH_MIN_MARGIN_PERCENT", 0.0):
+            self.assertTrue(scanner.qualifies_cash(result))
+            below_threshold = dict(result, cash_profit_worst=1.99, margin=1.99)
+            self.assertFalse(scanner.qualifies_cash(below_threshold))
+
     def test_watch_fingerprint_changes_when_listing_is_refreshed(self):
         listing = {
             "give_items": [{"name": "Knife A", "quantity": 1}],

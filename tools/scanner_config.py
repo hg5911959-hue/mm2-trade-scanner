@@ -174,13 +174,13 @@ class ScannerConfig:
                 source, "MAX_SUCCESS_GAP_SECONDS", 24 * 60 * 60, minimum=60 * 60
             ),
             suspicious_profit_percent=_float(source, "SUSPICIOUS_PROFIT_PERCENT", 100.0),
-            cash_min_profit_usd=_float(source, "CASH_MIN_PROFIT_USD", 2.0, minimum=1.0),
+            cash_min_profit_usd=_float(source, "CASH_MIN_PROFIT_USD", 2.0, minimum=2.0),
             cash_min_profit_usd_small=_float(
-                source, "CASH_MIN_PROFIT_USD_SMALL", 2.0, minimum=1.0
+                source, "CASH_MIN_PROFIT_USD_SMALL", 2.0, minimum=2.0
             ),
             cash_min_verified_rows=_int(source, "CASH_MIN_VERIFIED_ROWS", 8, minimum=0),
             cash_min_margin_percent=_nonnegative_float(
-                source, "CASH_MIN_MARGIN_PERCENT", 5.0
+                source, "CASH_MIN_MARGIN_PERCENT", 0.0
             ),
             cash_max_age_days=_int(source, "CASH_MAX_AGE_DAYS", 1, minimum=1),
             cash_max_listing_age_seconds=_int(
