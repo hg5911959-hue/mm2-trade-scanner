@@ -1,0 +1,119 @@
+import unittest
+from datetime import datetime, timezone
+
+from market_intelligence.trading import build_price_index, evaluate_trade
+
+NOW = datetime(2026, 12, 3, 12, 0, tzinfo=timezone.utc)
+
+
+def snapshot():
+    return {
+        "price_basis": "chromas_gg_7d_price",
+        "catalog_complete": True,
+        "fetched_at_utc": "2026-12-03T11:55:00Z",
+        "items": [
+            {"name": "Turkey", "status": "verified", "selected_marketplace": "chromas.gg",
+             "price_window_days": 7, "selected_marketplace_sold_7d": 12,
+             "cash_price_usd": 29.10, "last_checked_at_utc": "2026-12-03T11:55:00Z"},
+            {"name": "Raygun", "status": "verified", "selected_marketplace": "chromas.gg",
+             "price_window_days": 7, "selected_marketplace_sold_7d": 8,
+             "cash_price_usd": 31.48, "last_checked_at_utc": "2026-12-03T11:55:00Z"},
+            {"name": "Low Sample", "status": "verified", "selected_marketplace": "chromas.gg",
+             "price_window_days": 7, "selected_marketplace_sold_7d": 2,
+             "cash_price_usd": 9.00, "last_checked_at_utc": "2026-12-03T11:55:00Z"},
+            {"name": "Other Market", "status": "verified", "selected_marketplace": "starpets.gg",
+             "price_window_days": 7, "selected_marketplace_sold_7d": 99,
+             "cash_price_usd": 99.00, "last_checked_at_utc": "2026-12-03T11:55:00Z"},
+        ],
+    }
+
+
+class TradingEvaluatorTests(unittest.TestCase):
+    def test_only_verified_chromas_seven_day_rows_are_indexed(self):
+        self.assertEqual(set(build_price_index(snapshot(), now=NOW)), {"turkey", "raygun"})
+
+    def test_trade_uses_chromas_seller_proceeds(self):
+        result = evaluate_trade([{"name": "Turkey"}], [{"name": "Raygun"}],
+                                snapshot(), now=NOW)
+        self.assertEqual(result["recommendation"], "positive_cash_spread")
+        self.assertEqual(result["cash_delta_usd"], "2.38")
+
+    def test_multiple_quantities_are_counted(self):
+        result = evaluate_trade([{"name": "Turkey"}],
+                                [{"name": "Raygun", "quantity": 2}],
+                                snapshot(), now=NOW)
+        self.assertEqual(result["receive_net_7d_usd"], "62.96")
+        self.assertEqual(result["cash_delta_usd"], "33.86")
+
+    def test_low_sample_item_makes_result_incomplete(self):
+        result = evaluate_trade([{"name": "Turkey"}], [{"name": "Low Sample"}],
+                                snapshot(), now=NOW)
+        self.assertEqual(result["recommendation"], "insufficient_data")
+        self.assertEqual(result["missing_or_ineligible_items"], ["Low Sample"])
+        self.assertIsNone(result["cash_delta_usd"])
+
+    def test_other_market_is_not_a_fallback(self):
+        result = evaluate_trade([{"name": "Turkey"}], [{"name": "Other Market"}],
+                                snapshot(), now=NOW)
+        self.assertEqual(result["recommendation"], "insufficient_data")
+
+    def test_stale_snapshot_fails_closed(self):
+        data = snapshot()
+        data["fetched_at_utc"] = "2026-12-03T10:00:00Z"
+        with self.assertRaisesRegex(ValueError, "stale"):
+            build_price_index(data, now=NOW)
+
+    def test_future_snapshot_fails_closed(self):
+        data = snapshot()
+        data["fetched_at_utc"] = "2026-12-03T12:01:00Z"
+        with self.assertRaisesRegex(ValueError, "future"):
+            build_price_index(data, now=NOW)
+
+    def test_incomplete_catalogue_fails_closed(self):
+        data = snapshot()
+        data["catalog_complete"] = False
+        with self.assertRaisesRegex(ValueError, "incomplete"):
+            build_price_index(data, now=NOW)
+
+    def test_wrong_price_basis_fails_closed(self):
+        data = snapshot()
+        data["price_basis"] = "all_marketplaces"
+        with self.assertRaisesRegex(ValueError, "Chroma.gg 7d"):
+            build_price_index(data, now=NOW)
+
+    def test_future_item_timestamp_is_excluded(self):
+        data = snapshot()
+        data["items"][0]["last_checked_at_utc"] = "2026-12-03T12:01:00Z"
+        index = build_price_index(data, now=NOW)
+        self.assertNotIn("turkey", index)
+        self.assertIn("raygun", index)
+
+    def test_duplicate_identity_is_rejected(self):
+        data = snapshot()
+        data["items"].append(dict(data["items"][0], name=" turkey "))
+        with self.assertRaisesRegex(ValueError, "duplicate"):
+            build_price_index(data, now=NOW)
+
+    def test_duplicate_side_item_is_rejected(self):
+        with self.assertRaisesRegex(ValueError, "duplicate"):
+            evaluate_trade([{"name": "Turkey"}, {"name": " turkey "}],
+                           [{"name": "Raygun"}], snapshot(), now=NOW)
+
+    def test_invalid_quantity_is_rejected(self):
+        with self.assertRaisesRegex(ValueError, "quantity"):
+            evaluate_trade([{"name": "Turkey", "quantity": 0}],
+                           [{"name": "Raygun"}], snapshot(), now=NOW)
+
+    def test_negative_spread_is_not_recommended(self):
+        result = evaluate_trade([{"name": "Raygun"}], [{"name": "Turkey"}],
+                                snapshot(), now=NOW)
+        self.assertEqual(result["recommendation"], "negative_cash_spread")
+        self.assertEqual(result["cash_delta_usd"], "-2.38")
+
+    def test_empty_side_is_rejected(self):
+        with self.assertRaisesRegex(ValueError, "both give and receive"):
+            evaluate_trade([], [{"name": "Turkey"}], snapshot(), now=NOW)
+
+
+if __name__ == "__main__":
+    unittest.main()
