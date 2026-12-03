@@ -1,12 +1,12 @@
 # MM2 Market Intelligence — Project Status
 
-Last verified: **2026-12-03 11:17 UTC**
+Last verified: **2026-12-03 11:21 UTC**
 
 Current release state: **production is running; final release is not yet approved.** PRs #305–#310 are merged. The ROBASE freshness and duplicate-refresh-dispatch defects are fixed in production; the active-check behavior has been verified in live workflow logs.
 
 ## GitHub checkpoint
 
-- Main commit before this status update: `dbbc3c02a36685ae34bd874e246dae4589da009e`.
+- Main commit before this status update: `ed004d8ca8e635651c46cc16bb4f8ab99e612277`.
 - PR #305 — independent ROBASE refresh dispatch: merged.
 - PR #306 — bounded ROBASE freshness and safe partial-catalogue mode: merged as `1b3c473eb49788f7370d3992aaed6abb0dd83b97`.
 - PR #307 — precise dashboard catalogue-count label: merged as `99b5a3d4bc4b564c22053e94e5735b39bf6bd855`.
@@ -15,6 +15,8 @@ Current release state: **production is running; final release is not yet approve
 - PR #310 — six additional BloxSwaps pagination/interleaving regression tests: merged as `6f9c8b4f05f3fb8b7f3ddd44a11a59e5a1845b91`.
 - PR #308 and PR #309 exact-head test suites: **867 tests passed twice**; repository Ruff, stricter typed-module Ruff, and configured mypy checks passed.
 - Post-merge main CI on commit `cdf4eaa745f5fd1be50a424e1b8fb611ba2d3bce`: **867 tests passed twice**, Ruff and configured mypy checks passed.
+- Post-merge main CI on PR #310 merge commit `6f9c8b4f05f3fb8b7f3ddd44a11a59e5a1845b91`: **873 tests passed twice**, Ruff and configured mypy checks passed.
+- Latest documentation-only main CI on commit `ed004d8ca8e635651c46cc16bb4f8ab99e612277`: **873 tests passed twice**, Ruff and configured mypy checks passed.
 - Documentation-only follow-up main CI on commit `90d09a2404ee514214fe4a249f4c83b5e8f052ec`: **867 tests passed twice**, Ruff and configured mypy checks passed.
 - PR #309 live ROBASE validation passed on its PR head: **222/222 pages**, 203 verified, 191 cash-eligible, zero failures, using Jina Reader at 20 requests/minute.
 - Current-main ROBASE Pricing run `47081918237` completed successfully; its full live validation step was skipped because the post-merge direct refresh had already published a fresh 222-row snapshot.
@@ -104,13 +106,25 @@ ROBASE refresh run `47077028908` published the 09:44:21Z snapshot. Run `47078693
 - For the Cash alert, scanner first-seen-to-alert was **0.63s** and feed-refresh-to-Telegram was **14.12s**. These are observed timings for one listing, not guarantees.
 - The three historical uncertain-delivery IDs remained quarantined; no duplicate resend.
 
+
+### Run 47093648894 — post-merge production scan and persistence
+
+<https://github.com/hg5911959-hue/mm2-trade-scanner/actions/runs/47093648894>
+
+- Scan and durable state-persistence jobs completed successfully.
+- **16/16 cycles succeeded**; **16/16 pagination passes** completed with `complete=True` and `seen_boundary=True`; zero scan-cycle failures.
+- Every cycle loaded 222/222 catalogue rows: 203 verified cash prices, 19 ineligible rows, zero expired prices.
+- Three Cash alerts were accepted by Telegram: message IDs `11158`, `11159`, and `11160`; calculated profits **$2.71, $2.56, and $5.24**.
+- Feed-refresh-to-Telegram latency was **48.64s, 54.88s, and 18.86s**. The third listing's scanner-first-seen-to-alert latency was **0.93s**. The first two were already present in the feed for hours before the scan.
+- The three historical uncertain-delivery IDs remained quarantined; no duplicate resend.
+
 ### PR #310 post-merge verification checkpoint
 
 - PR #310 added six tests for duplicate IDs across pages, empty intermediate cursor pages, feed reorder with an interleaved new post, a listing appearing on a later cursor page, expired/invalid cursor responses, and interrupted cursor requests.
 - The first test attempt exposed three incorrect assertions about the existing initial-page accounting and safe cursor retention. Those assertions were corrected; no production code change was needed.
 - The corrected exact-head run passed **873 tests twice** with Ruff and configured mypy checks.
 - Merge commit: `6f9c8b4f05f3fb8b7f3ddd44a11a59e5a1845b91`.
-- Post-merge main CI run `47094441959` was queued/in progress at this checkpoint; verify its conclusion before release sign-off.
+- Post-merge main CI run `47094441959` completed successfully on the PR #310 merge commit with **873 tests passed twice**.
 
 ### Freshness and API checkpoint at 11:17 UTC
 
