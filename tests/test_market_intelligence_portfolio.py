@@ -79,6 +79,25 @@ class PortfolioLedgerTests(IsolatedDataTestCase):
         with self.assertRaisesRegex(ValueError, "name must be a string"):
             record_purchase(new_portfolio(), 123, 1, "31", occurred_at_utc=STAMP)
 
+    def test_portfolio_rejects_unhashable_ledger_event_type(self):
+        portfolio = new_portfolio(created_at_utc=STAMP)
+        portfolio["ledger"].append({"type": ["purchase"], "occurred_at_utc": STAMP})
+        with self.assertRaisesRegex(ValueError, "ledger entry"):
+            summarize_portfolio(portfolio)
+
+    def test_trade_rejects_non_mapping_weights_and_entries(self):
+        portfolio = record_purchase(new_portfolio(), "Turkey", 1, "31", occurred_at_utc=STAMP)
+        with self.assertRaisesRegex(ValueError, "allocation weights must be a mapping"):
+            record_trade(portfolio, [{"name": "Turkey"}], [{"name": "Raygun"}], [])
+        with self.assertRaisesRegex(ValueError, "give entries must be objects"):
+            record_trade(portfolio, ["Turkey"], [{"name": "Raygun"}], {"Raygun": 1})
+        with self.assertRaisesRegex(ValueError, "receive entries must be objects"):
+            record_trade(portfolio, [{"name": "Turkey"}], ["Raygun"], {"Raygun": 1})
+
+    def test_money_rejects_amounts_outside_decimal_precision(self):
+        with self.assertRaisesRegex(ValueError, "supported monetary precision"):
+            record_purchase(new_portfolio(), "Turkey", 1, "1e100000", occurred_at_utc=STAMP)
+
     def test_purchase_records_cost_basis_and_quantity(self):
         portfolio = record_purchase(new_portfolio(), "Turkey", 1, "31.00",
                                     occurred_at_utc=STAMP)
