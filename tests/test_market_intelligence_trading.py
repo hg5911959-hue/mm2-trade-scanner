@@ -89,6 +89,17 @@ class TradingEvaluatorTests(IsolatedDataTestCase):
         with self.assertRaisesRegex(ValueError, "sales count mismatch"):
             build_price_index(data, now=NOW)
 
+    def test_invalid_price_index_limits_are_rejected(self):
+        with self.assertRaisesRegex(ValueError, "max_age_seconds"):
+            build_price_index(snapshot(), now=NOW, max_age_seconds=0)
+        with self.assertRaisesRegex(ValueError, "min_sales_7d"):
+            build_price_index(snapshot(), now=NOW, min_sales_7d=0)
+
+    def test_non_usd_portfolio_cannot_be_valued_as_usd(self):
+        portfolio = {"schema_version": 1, "currency": "EUR", "positions": {}}
+        with self.assertRaisesRegex(ValueError, "currency must be USD"):
+            value_portfolio(portfolio, snapshot(), now=NOW)
+
     def test_stale_snapshot_fails_closed(self):
         data = snapshot()
         data["fetched_at_utc"] = "2026-12-03T10:00:00Z"
