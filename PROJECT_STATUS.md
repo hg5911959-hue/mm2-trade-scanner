@@ -1,24 +1,24 @@
 # MM2 Market Intelligence — Project Status
 
-Last verified: **2026-12-03 09:40 UTC**
+Last verified: **2026-12-03 09:44 UTC**
 
 Current release state: **production is running; final release is not yet approved.** PRs #305–#308 are merged. The ROBASE freshness defect is fixed in production; the next chained live scan is underway and has restored the dedicated Chroma.gg snapshot.
 
 ## GitHub checkpoint
 
-- Main commit before this status update: `a9025da4d693e17256bbf9f68998db25dfe9e750`.
+- Main commit before this status update: `61873593cfdb05dd9fe9e9a9a89233a652179d2d`.
 - PR #305 — independent ROBASE refresh dispatch: merged.
 - PR #306 — bounded ROBASE freshness and safe partial-catalogue mode: merged as `1b3c473eb49788f7370d3992aaed6abb0dd83b97`.
 - PR #307 — precise dashboard catalogue-count label: merged as `99b5a3d4bc4b564c22053e94e5735b39bf6bd855`.
 - PR #308 — BloxSwaps pagination safety regressions: merged as `c6adefd769097737f904ef56c87af650f7e79182`.
 - PR #308 exact-head CI: **867 tests passed twice**, repository Ruff passed, stricter typed-module Ruff passed, configured mypy checks passed.
-- Post-merge main CI on commit `a9025da4d693e17256bbf9f68998db25dfe9e750`: **867 tests passed twice**, Ruff and configured mypy checks passed.
+- Post-merge main CI on commit `61873593cfdb05dd9fe9e9a9a89233a652179d2d`: **867 tests passed twice**, Ruff and configured mypy checks passed.
 
 ## Latest ROBASE / Chroma.gg snapshot
 
 Dedicated branch: `robase-prices`
 
-- Snapshot fetched: `2026-12-03T09:26:10Z`.
+- Snapshot fetched: `2026-12-03T09:44:21Z`.
 - Catalogue: **222/222 rows**, complete, zero item-page failures.
 - All 222 pages were unchanged in that refresh; no refresh failures.
 - Price basis: **Chroma.gg Price (7d) only**.
@@ -58,7 +58,7 @@ Run `47077009147` started at `2026-12-03T09:32:18Z` and completed successfully.
 - State persistence succeeded; durable `last_successful_scan.json` timestamp: `2026-12-03T09:40:29Z`.
 - The state branch no longer contains a duplicate `data/robase_prices.json`; the dedicated branch is now the sole published price snapshot.
 
-A separate ROBASE refresh run `47077028908` was still refreshing the 222 item pages at the last checkpoint. It must complete its validation and publish step before its snapshot is counted as current.
+ROBASE refresh run `47077028908` completed successfully and published the 09:44:21Z snapshot. The next independent refresh run `47078693174` started at 09:42:31Z and was still refreshing the 222 item pages at the last checkpoint.
 
 ## Telegram delivery quarantine
 
@@ -78,6 +78,15 @@ Resolve only through explicit delivery reconciliation. Preserve Telegram idempot
 - Both are **informational only** and never filter or qualify Cash trades.
 - No direct Supreme scraping. The Cash scanner must not make live RBLXValue API calls.
 - Keep the persisted API breaker, fingerprint-based recovery, and daily request budget fail-closed.
+
+
+## RBLXValue reference snapshot and API budget
+
+- Latest archived RBLXValue snapshot: `2026-12-02T10:34:12Z`; 214 Supreme-based value fields and 212 Stability fields.
+- At 09:44 UTC on Dec 3, this snapshot was about 23.2 hours old and still within the 24-hour display TTL. The scheduled workflow is configured for 11:30 and 23:30 UTC; if the next 11:30 run is delayed, the reference-only block may be omitted after the 24-hour TTL. Cash qualification is unaffected.
+- Persistent rolling API ledger: 12 requests in the active 24-hour window out of 60; 48 remain. Twelve older timestamps remain in the stored ledger but are already outside the rolling window.
+- No active `data/api_key_blocked.json` breaker record was present at this checkpoint.
+- The Cash scanner itself made zero live RBLXValue requests in both post-merge production scans. Never spend the remaining budget on repeated polling; let the scheduled daily workflow refresh the reference archive.
 
 ## Trading and scanner rules — do not regress
 
