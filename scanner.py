@@ -4493,7 +4493,7 @@ def evaluate_cash_listing(listing, values, aliases, cash_catalog, estimate_mode=
     profit_worst, profit_best = cash_profit_bounds(
         (give_min, give_max), (receive_min, receive_max)
     )
-    # Round down to cents so a borderline result never crosses the $1.00 gate by rounding up.
+    # Round down to cents so a borderline result never crosses the $2.00 gate by rounding up.
     profit_worst = math.floor((profit_worst + 1e-9) * 100) / 100
     profit_best = math.floor((profit_best + 1e-9) * 100) / 100
     margin = (profit_worst / give_max * 100.0) if give_max > 0 else 0.0
@@ -4549,7 +4549,7 @@ def qualifies_cash(result):
         profit, margin, give_total = float(raw_profit), float(raw_margin), float(raw_give)
     except (TypeError, ValueError, OverflowError):
         return False
-    threshold = max(1.0, CASH_MIN_PROFIT_USD_SMALL if give_total < 5.0 else CASH_MIN_PROFIT_USD)
+    threshold = max(2.0, CASH_MIN_PROFIT_USD_SMALL if give_total < 5.0 else CASH_MIN_PROFIT_USD)
     return (
         math.isfinite(profit) and math.isfinite(margin) and math.isfinite(give_total)
         and give_total >= 0
