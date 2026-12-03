@@ -84,6 +84,7 @@ def build_price_index(
 
     index: dict[str, dict[str, Any]] = {}
     seen_names: set[str] = set()
+    seen_slugs: set[str] = set()
     for row in snapshot["items"]:
         if not isinstance(row, Mapping):
             raise ValueError("price catalogue contains a non-object item row")
@@ -92,8 +93,16 @@ def build_price_index(
         if key in seen_names:
             raise ValueError(f"duplicate item in price snapshot: {name}")
         seen_names.add(key)
+        slug = row.get("robase_slug")
+        if not isinstance(slug, str) or not slug or slug.casefold() in seen_slugs:
+            raise ValueError(f"missing or duplicate ROBASE source slug: {name}")
+        seen_slugs.add(slug.casefold())
+        if row.get("source") != f"https://robase.gg/item/{slug}":
+            raise ValueError(f"ROBASE source identity mismatch: {name}")
+        if row.get("price_basis") != PRICE_BASIS:
+            raise ValueError(f"item has an invalid Chroma.gg 7d price basis: {name}")
         if row.get("status") != "verified":
-            continue
+            raise ValueError(f"price catalogue contains an unverified item row: {name}")
         if row.get("selected_marketplace") != MARKETPLACE:
             continue
         if row.get("price_window_days") != 7:
