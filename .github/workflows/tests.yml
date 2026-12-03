@@ -8,6 +8,12 @@ on:
 permissions:
   contents: read
 
+# Keep only the newest test run per PR/ref; repeated full-suite runs otherwise
+# compete for runners and delay feedback without adding coverage.
+concurrency:
+  group: mm2-tests-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
 jobs:
   tests:
     env:
