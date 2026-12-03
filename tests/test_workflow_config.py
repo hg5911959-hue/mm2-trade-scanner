@@ -21,6 +21,11 @@ class WorkflowReliabilityTests(IsolatedDataTestCase):
     def test_ci_runs_repository_wide_correctness_lint(self):
         workflow = (ROOT / ".github/workflows/tests.yml").read_text(encoding="utf-8")
         self.assertIn("ruff check --select F .", workflow)
+
+    def test_ci_cancels_superseded_runs_for_the_same_pull_request(self):
+        workflow = (ROOT / ".github/workflows/tests.yml").read_text(encoding="utf-8")
+        self.assertIn("group: mm2-tests-${{ github.event.pull_request.number || github.ref }}", workflow)
+        self.assertIn("cancel-in-progress: true", workflow)
     def test_ci_hashes_every_data_file_around_both_suite_runs(self):
         workflow = (ROOT / ".github/workflows/tests.yml").read_text(encoding="utf-8")
         self.assertIn("find data -type f -print0", workflow)
