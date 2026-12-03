@@ -7,6 +7,7 @@ from typing import Any, Mapping, Sequence
 
 PRICE_BASIS = "chromas_gg_7d_price"
 MARKETPLACE = "chromas.gg"
+EXPECTED_CATALOG_COUNT = 222
 
 
 def _name(value: Any) -> str:
@@ -68,6 +69,9 @@ def build_price_index(
         raise ValueError("snapshot is not based on Chroma.gg 7d prices")
     if snapshot.get("catalog_complete") is not True:
         raise ValueError("price catalogue is incomplete")
+    expected_count = snapshot.get("catalog_expected_count")
+    if type(expected_count) is not int or expected_count != EXPECTED_CATALOG_COUNT:
+        raise ValueError("price catalogue does not declare the exact 222-item universe")
     captured = _utc(snapshot.get("fetched_at_utc"), "snapshot timestamp")
     current = now or datetime.now(timezone.utc)
     if current.tzinfo is None:
@@ -110,6 +114,8 @@ def build_price_index(
             "sold_7d": sales,
             "verified_at_utc": checked.isoformat().replace("+00:00", "Z"),
         }
+    if len(snapshot["items"]) != expected_count:
+        raise ValueError("price catalogue row count does not match the exact 222-item universe")
     return index
 
 
