@@ -47,3 +47,8 @@ Never send API keys, bot tokens, account credentials, private DMs, or unrelated 
 ## Maintenance rule
 
 Keep optional integrations isolated from the scanner's critical path. A future integration must have a separate reviewed workflow, explicit secret mapping, bounded data retention, source-permission checks, and regression tests. Until then, the core scanner must operate correctly with these extensions unused.
+
+
+## Manual trading intelligence foundation
+
+The optional package now includes deterministic helpers for evaluating a manually entered trade and marking a private inventory ledger to verified Chroma.gg 7-day seller proceeds. These functions are operator-invoked only; no scheduled production workflow calls them. They do not alter Cash alert qualification, ROBASE refreshes, RBLXValue budgets, Telegram alerts, or the scanner's critical path. See docs/TRADING_INTELLIGENCE.md for the data semantics and safety boundaries.
