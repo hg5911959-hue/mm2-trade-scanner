@@ -118,15 +118,35 @@ def build_price_index(
             raise ValueError(f"item has an invalid Chroma.gg 7d price basis: {name}")
         if row.get("status") != "verified":
             raise ValueError(f"price catalogue contains an unverified item row: {name}")
-        if row.get("selected_marketplace") != MARKETPLACE:
-            continue
         if row.get("price_window_days") != 7:
+            raise ValueError(f"invalid Chroma.gg 7d sample window: {name}")
+        market_rows = row.get("marketplace_prices")
+        if not isinstance(market_rows, Mapping) or set(market_rows) != {MARKETPLACE}:
+            raise ValueError(f"invalid marketplace breakdown: {name}")
+        market_row = market_rows[MARKETPLACE]
+        if not isinstance(market_row, Mapping) or market_row.get("marketplace") != MARKETPLACE:
+            raise ValueError(f"invalid Chroma.gg marketplace identity: {name}")
+        raw_sales = market_row.get("sold_7d")
+        if type(raw_sales) is not int or raw_sales < 0:
+            raise ValueError(f"invalid Chroma.gg 7d sales count: {name}")
+        raw_market_price = market_row.get("price_usd")
+        selected_market = row.get("selected_marketplace")
+        if selected_market is None:
+            if raw_sales != 0 or raw_market_price is not None or row.get("cash_price_usd") is not None:
+                raise ValueError(f"unselected Chroma.gg price has inconsistent sales or price: {name}")
             continue
+        if selected_market != MARKETPLACE:
+            raise ValueError(f"non-Chroma marketplace selected for cash pricing: {name}")
+        if row.get("selected_marketplace_sold_7d") != raw_sales:
+            raise ValueError(f"selected Chroma.gg sales count mismatch: {name}")
         try:
             sales = _quantity(row.get("selected_marketplace_sold_7d"))
             price = _decimal(row.get("cash_price_usd"), "cash price")
+            market_price = _decimal(raw_market_price, "Chroma.gg market price")
         except ValueError:
-            continue
+            raise ValueError(f"invalid selected Chroma.gg price: {name}") from None
+        if price != market_price:
+            raise ValueError(f"selected price does not match Chroma.gg 7d breakdown: {name}")
         if sales < min_sales_7d or price <= 0:
             continue
         checked_value = row.get("last_checked_at_utc") or snapshot.get("fetched_at_utc")
