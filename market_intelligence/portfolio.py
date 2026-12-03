@@ -183,12 +183,17 @@ def record_trade(
             del result["positions"][key]
 
     allocated = Decimal("0")
+    cumulative_weight = Decimal("0")
     for index, (name, key, qty, weight) in enumerate(incoming):
         if index == len(incoming) - 1:
             basis = total_basis - allocated
         else:
-            basis = (total_basis * weight / total_weight).quantize(Decimal("0.01"))
-            allocated += basis
+            cumulative_weight += weight
+            target_allocated = (
+                total_basis * cumulative_weight / total_weight
+            ).quantize(Decimal("0.01"))
+            basis = target_allocated - allocated
+            allocated = target_allocated
         position = _position(result, name)
         position["quantity"] += qty
         position["cost_basis_usd"] = str(
