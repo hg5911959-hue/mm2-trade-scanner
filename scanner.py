@@ -4688,6 +4688,7 @@ def _validated_watch_entry_timestamps(ad_id, entry, now):
     if (
         not math.isfinite(created) or not math.isfinite(updated)
         or created <= 0 or updated <= 0
+        or updated < created
         or created > now or updated > now
     ):
         raise RuntimeError(
