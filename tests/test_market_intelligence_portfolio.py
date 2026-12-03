@@ -24,6 +24,12 @@ class PortfolioLedgerTests(IsolatedDataTestCase):
         with self.assertRaisesRegex(ValueError, "currency must be USD"):
             summarize_portfolio(portfolio)
 
+    def test_portfolio_rejects_missing_required_timestamps(self):
+        portfolio = new_portfolio(created_at_utc=STAMP)
+        del portfolio["updated_at_utc"]
+        with self.assertRaisesRegex(ValueError, "updated_at_utc is missing"):
+            summarize_portfolio(portfolio)
+
     def test_portfolio_rejects_malformed_ledger_entries(self):
         portfolio = new_portfolio(created_at_utc=STAMP)
         portfolio["ledger"].append({"type": "transfer"})
