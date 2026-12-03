@@ -1,6 +1,6 @@
 # MM2 Market Intelligence — Project Status
 
-Last verified: **2026-12-03 12:31 UTC**
+Last verified: **2026-12-03 12:32 UTC**
 
 Current release state: **production is running; final release is not yet approved.** PRs #299 and #305–#312 are merged. The ROBASE freshness/dispatch queue, unapproved 5% cash-margin filter, and stale RBLXValue reference archive have been addressed; live production and watchdog behavior have been verified.
 
@@ -87,7 +87,7 @@ ROBASE refresh run `47077028908` published the 09:44:21Z snapshot. Run `47078693
 - Scan and durable state-persistence jobs: **success**.
 - **16/16 cycles succeeded**; **16/16 pagination passes** completed with `complete=True` and `seen_boundary=True`.
 - Every cycle loaded 222/222 catalogue rows: 203 verified cash prices, 19 ineligible rows, zero expired prices.
-- No listing qualified for the $2+ Cash-profit and 5% margin gates in this run, so zero trade alerts were expected.
+- At that time, before PR #311 removed the unapproved 5% margin floor, no listing qualified for the then-configured $2+ Cash-profit and 5% margin gates.
 - State restored 5,749 previously alerted IDs and kept all 3 uncertain-delivery IDs quarantined; zero current uncertain deliveries and no duplicate resend.
 
 ### PR #309 live coordination evidence
