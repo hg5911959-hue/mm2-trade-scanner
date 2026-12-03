@@ -152,3 +152,135 @@ jobs:
             -f 'inputs[dry_run]=false' \
             -f 'inputs[auto_chain]=true'
           echo "[recovery] live recovery scan dispatched; successful completion will resume the 10-minute chain."
+  recover-stale-rblxvalue-history:
+    needs: enable-schedules
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    permissions:
+      actions: write
+      contents: read
+    steps:
+      - name: Refresh optional RBLXValue reference data only when stale and budget allows
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+
+          workflow_id="$(gh api "/repos/$GITHUB_REPOSITORY/actions/workflows" \
+            --jq '.workflows[] | select(.path == ".github/workflows/rblxvalue-daily-history.yml") | .id' 2>/dev/null || true)"
+          if [ -z "$workflow_id" ]; then
+            echo "::warning::Could not resolve RBLXValue history workflow; reference refresh recovery skipped."
+            exit 0
+          fi
+
+          workflow_state="$(gh api "/repos/$GITHUB_REPOSITORY/actions/workflows/$workflow_id" --jq '.state' 2>/dev/null || echo unknown)"
+          case "$workflow_state" in
+            active)
+              ;;
+            disabled_inactivity)
+              if ! gh api --method PUT "/repos/$GITHUB_REPOSITORY/actions/workflows/$workflow_id/enable" >/dev/null 2>&1; then
+                echo "::warning::Could not re-enable RBLXValue history after inactivity; recovery skipped."
+                exit 0
+              fi
+              echo "[rblxvalue-watchdog] re-enabled workflow after inactivity disablement"
+              ;;
+            disabled_manually)
+              echo "[rblxvalue-watchdog] respecting manual disable for RBLXValue history"
+              exit 0
+              ;;
+            *)
+              echo "[rblxvalue-watchdog] workflow state '$workflow_state' is unknown; skipping dispatch"
+              exit 0
+              ;;
+          esac
+
+          runs_url="/repos/$GITHUB_REPOSITORY/actions/workflows/$workflow_id/runs"
+          active_count="$(gh api "$runs_url?per_page=100" --jq '[.workflow_runs[] | select(.status != "completed")] | length')"
+          if [ "$active_count" -gt 0 ]; then
+            echo "[rblxvalue-watchdog] $active_count RBLXValue run(s) already queued or active; no duplicate dispatch."
+            exit 0
+          fi
+
+          latest_success="$(gh api "$runs_url?status=completed&per_page=100" \
+            --jq '[.workflow_runs[] | select(.conclusion == "success") | (.completed_at // .updated_at)] | map(select(. != null)) | max // empty')"
+          success_age_minutes="$(python - "$latest_success" <<'PY'
+          import sys
+          from datetime import datetime, timezone
+          value = sys.argv[1].strip()
+          if not value:
+              print(999999)
+          else:
+              completed = datetime.fromisoformat(value.replace("Z", "+00:00"))
+              print(max(0, int((datetime.now(timezone.utc) - completed).total_seconds() / 60)))
+          PY
+          )"
+          echo "[rblxvalue-watchdog] latest successful reference snapshot workflow age: $success_age_minutes minutes"
+          if [ "$success_age_minutes" -lt 900 ]; then
+            echo "[rblxvalue-watchdog] latest success is within the 15-hour refresh window."
+            exit 0
+          fi
+
+          last_dispatch="$(gh api "$runs_url?event=workflow_dispatch&per_page=100" \
+            --jq '[.workflow_runs[] | .created_at] | map(select(. != null)) | max // empty')"
+          dispatch_age_minutes="$(python - "$last_dispatch" <<'PY'
+          import sys
+          from datetime import datetime, timezone
+          value = sys.argv[1].strip()
+          if not value:
+              print(999999)
+          else:
+              created = datetime.fromisoformat(value.replace("Z", "+00:00"))
+              print(max(0, int((datetime.now(timezone.utc) - created).total_seconds() / 60)))
+          PY
+          )"
+          if [ "$dispatch_age_minutes" -lt 720 ]; then
+            echo "[rblxvalue-watchdog] a manual recovery was dispatched $dispatch_age_minutes minutes ago; respecting the 12-hour cooldown."
+            exit 0
+          fi
+
+          budget_encoded="$RUNNER_TEMP/rblxvalue-request-budget.b64"
+          budget_json="$RUNNER_TEMP/rblxvalue-request-budget.json"
+          if ! gh api "/repos/$GITHUB_REPOSITORY/contents/data/rblxvalue_request_budget.json?ref=robase-daily-history" \
+            --jq '.content' > "$budget_encoded"; then
+            echo "::warning::Could not read the shared rolling RBLXValue request budget; refusing recovery dispatch."
+            exit 0
+          fi
+          if ! base64 --decode "$budget_encoded" > "$budget_json" 2>/dev/null; then
+            echo "::warning::Could not decode the shared RBLXValue request budget; refusing recovery dispatch."
+            exit 0
+          fi
+          remaining_budget="$(python - "$budget_json" <<'PY'
+          import json
+          import math
+          import sys
+          import time
+          from pathlib import Path
+
+          try:
+              data = json.loads(Path(sys.argv[1]).read_text(encoding="utf-8"))
+              limit = data.get("limit")
+              stamps = data.get("request_timestamps_epoch")
+              if type(limit) is not int or not 1 <= limit <= 60 or not isinstance(stamps, list) or len(stamps) > 60:
+                  raise ValueError("invalid budget structure")
+              now = time.time()
+              active = []
+              for stamp in stamps:
+                  if isinstance(stamp, bool) or not isinstance(stamp, (int, float)) or not math.isfinite(stamp) or stamp <= 0:
+                      raise ValueError("invalid request timestamp")
+                  if stamp > now - 86400:
+                      active.append(stamp)
+              print(limit - len(active))
+          except (OSError, ValueError, TypeError, json.JSONDecodeError):
+              raise SystemExit(2)
+          PY
+          )" || {
+            echo "::warning::Shared rolling RBLXValue request budget is invalid; refusing recovery dispatch."
+            exit 0
+          }"
+          if ! [[ "$remaining_budget" =~ ^[0-9]+$ ]] || [ "$remaining_budget" -lt 30 ]; then
+            echo "[rblxvalue-watchdog] only $remaining_budget request(s) remain in the rolling budget; 30 are required for a safe full refresh."
+            exit 0
+          fi
+
+          gh api --method POST "$runs_url/../$workflow_id/dispatches" -f ref=main
+          echo "[rblxvalue-watchdog] stale RBLXValue reference refresh dispatched; API request budget preflight passed."
