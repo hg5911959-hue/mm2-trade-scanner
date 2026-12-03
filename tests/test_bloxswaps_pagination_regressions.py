@@ -127,6 +127,105 @@ class BloxSwapsPaginationRegressionTests(IsolatedDataTestCase):
         self.assertNotIn("pending-1", state.pending_remaining)
 
 
+    def test_duplicate_ids_across_cursor_pages_are_counted_once(self):
+        state, initial_page = incremental_state()
+        pages = [
+            {"items": [{"id": "duplicate-1"}], "meta": {"cursor": "cursor-2"}},
+            {
+                "items": [{"id": "duplicate-1"}, {"id": "new-2"}],
+                "meta": {"cursor": None},
+            },
+        ]
+        with patch.object(
+            scanner, "bloxswaps_api_get_json", side_effect=pages
+        ) as fetch:
+            cursor = scanner._scan_incremental_cursor_pages(state, initial_page)
+
+        self.assertIsNone(cursor)
+        self.assertEqual(fetch.call_count, 2)
+        self.assertEqual(state.api_posts_scanned, 3)
+        self.assertEqual(state.discovered_ids, ["duplicate-1", "new-2"])
+        self.assertEqual(state.candidate_count, 2)
+
+    def test_empty_intermediate_page_does_not_terminate_cursor_walk(self):
+        state, initial_page = incremental_state()
+        pages = [
+            {"items": [], "meta": {"cursor": "cursor-2"}},
+            {"items": [{"id": "arrived-after-empty-page"}], "meta": {"cursor": None}},
+        ]
+        with patch.object(
+            scanner, "bloxswaps_api_get_json", side_effect=pages
+        ) as fetch:
+            cursor = scanner._scan_incremental_cursor_pages(state, initial_page)
+
+        self.assertIsNone(cursor)
+        self.assertEqual(fetch.call_count, 2)
+        self.assertEqual(state.pages_scanned, 2)
+        self.assertIn("arrived-after-empty-page", state.discovered_ids)
+
+    def test_feed_reorder_resets_seen_streak_before_accepting_boundary(self):
+        seen_before = {f"before-{index}" for index in range(24)}
+        seen_after = {f"after-{index}" for index in range(25)}
+        state, initial_page = incremental_state(seen=seen_before | seen_after)
+        page = {
+            "items": [
+                *({"id": item_id} for item_id in sorted(seen_before)),
+                {"id": "new-post-interleaved-by-feed-reorder"},
+                *({"id": item_id} for item_id in sorted(seen_after)),
+            ],
+            "meta": {"cursor": "cursor-2"},
+        }
+        with patch.object(
+            scanner, "bloxswaps_api_get_json", return_value=page
+        ) as fetch:
+            cursor = scanner._scan_incremental_cursor_pages(state, initial_page)
+
+        self.assertEqual(fetch.call_count, 1)
+        self.assertTrue(state.boundary_reached)
+        self.assertEqual(state.seen_streak, 25)
+        self.assertIn("new-post-interleaved-by-feed-reorder", state.discovered_ids)
+        self.assertEqual(cursor, "cursor-2")
+
+    def test_new_listing_returned_on_later_cursor_page_is_not_missed(self):
+        state, initial_page = incremental_state()
+        pages = [
+            {"items": [{"id": "first-page-new"}], "meta": {"cursor": "cursor-2"}},
+            {"items": [{"id": "posted-during-pagination"}], "meta": {"cursor": None}},
+        ]
+        with patch.object(
+            scanner, "bloxswaps_api_get_json", side_effect=pages
+        ):
+            cursor = scanner._scan_incremental_cursor_pages(state, initial_page)
+
+        self.assertIsNone(cursor)
+        self.assertEqual(
+            state.discovered_ids, ["first-page-new", "posted-during-pagination"]
+        )
+
+    def test_expired_cursor_response_fails_closed(self):
+        state, initial_page = incremental_state()
+        with patch.object(
+            scanner,
+            "bloxswaps_api_get_json",
+            return_value={"error": "Cursor expired"},
+        ):
+            with self.assertRaisesRegex(RuntimeError, "invalid page structure"):
+                scanner._scan_incremental_cursor_pages(state, initial_page)
+
+    def test_interrupted_cursor_request_propagates_without_claiming_completion(self):
+        state, initial_page = incremental_state()
+        with patch.object(
+            scanner,
+            "bloxswaps_api_get_json",
+            side_effect=TimeoutError("upstream request interrupted"),
+        ):
+            with self.assertRaisesRegex(TimeoutError, "interrupted"):
+                scanner._scan_incremental_cursor_pages(state, initial_page)
+
+        self.assertEqual(state.pages_scanned, 0)
+        self.assertFalse(state.boundary_reached)
+
+
 if __name__ == "__main__":
     import unittest
 
