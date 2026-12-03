@@ -7,7 +7,8 @@ on:
       - ".github/workflows/robase-chromas-7d-refresh.yml"
       - "tools/robase_prices.py"
   schedule:
-    - cron: "*/10 * * * *"
+    # Fallback every 30m; the live scan chain dispatches on demand every 10m.
+    - cron: "7,37 * * * *"
   workflow_dispatch:
 
 permissions:
