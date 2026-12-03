@@ -42,6 +42,43 @@ class PortfolioLedgerTests(IsolatedDataTestCase):
         with self.assertRaisesRegex(ValueError, "ledger entry"):
             summarize_portfolio(portfolio)
 
+    def test_ledger_rejects_malformed_purchase_amount(self):
+        portfolio = new_portfolio(created_at_utc=STAMP)
+        portfolio["ledger"].append({
+            "type": "purchase", "item": "Turkey", "quantity": 1,
+            "occurred_at_utc": STAMP,
+        })
+        with self.assertRaisesRegex(ValueError, "purchase cost"):
+            summarize_portfolio(portfolio)
+
+    def test_ledger_sale_profit_must_reconcile(self):
+        portfolio = record_purchase(new_portfolio(), "Turkey", 1, "31", occurred_at_utc=STAMP)
+        portfolio = record_sale(portfolio, "Turkey", 1, "27", occurred_at_utc=STAMP)
+        portfolio["ledger"][-1]["realized_profit_usd"] = "-3.00"
+        with self.assertRaisesRegex(ValueError, "does not reconcile"):
+            summarize_portfolio(portfolio)
+
+    def test_aggregate_realized_profit_must_match_sale_ledger(self):
+        portfolio = record_purchase(new_portfolio(), "Turkey", 1, "31", occurred_at_utc=STAMP)
+        portfolio = record_sale(portfolio, "Turkey", 1, "27", occurred_at_utc=STAMP)
+        portfolio["realized_profit_usd"] = "100.00"
+        with self.assertRaisesRegex(ValueError, "realized profit does not reconcile"):
+            summarize_portfolio(portfolio)
+
+    def test_trade_ledger_allocations_must_reconcile(self):
+        portfolio = record_purchase(new_portfolio(), "Turkey", 1, "31", occurred_at_utc=STAMP)
+        portfolio = record_trade(
+            portfolio, [{"name": "Turkey"}], [{"name": "Raygun"}, {"name": "Soul"}],
+            {"Raygun": "30", "Soul": "10"}, occurred_at_utc=STAMP,
+        )
+        portfolio["ledger"][-1]["receive"][0]["cost_basis_allocated_usd"] = "20.00"
+        with self.assertRaisesRegex(ValueError, "allocations do not reconcile"):
+            summarize_portfolio(portfolio)
+
+    def test_non_string_portfolio_item_names_are_rejected(self):
+        with self.assertRaisesRegex(ValueError, "name must be a string"):
+            record_purchase(new_portfolio(), 123, 1, "31", occurred_at_utc=STAMP)
+
     def test_purchase_records_cost_basis_and_quantity(self):
         portfolio = record_purchase(new_portfolio(), "Turkey", 1, "31.00",
                                     occurred_at_utc=STAMP)
