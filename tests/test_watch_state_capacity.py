@@ -47,6 +47,38 @@ class WatchStateCapacityTests(IsolatedDataTestCase):
                         scanner.load_watch_state()
                 self.assertEqual(path.read_text(encoding="utf-8"), original_text)
 
+    def test_load_watch_state_rejects_whitespace_listing_ids_without_pruning(self):
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "watch_ads.json"
+            original = {
+                "ad-1": {"created_at": 900.0, "updated_at": 950.0},
+                " ad-1 ": {"created_at": 900.0, "updated_at": 950.0},
+            }
+            path.write_text(json.dumps({"version": 1, "ads": original}), encoding="utf-8")
+            original_text = path.read_text(encoding="utf-8")
+            with (
+                patch.object(scanner, "WATCH_FILE", path),
+                patch.object(scanner.time, "time", return_value=1_000.0),
+            ):
+                with self.assertRaisesRegex(RuntimeError, "invalid listing ID"):
+                    scanner.load_watch_state()
+            self.assertEqual(path.read_text(encoding="utf-8"), original_text)
+
+    def test_save_watch_state_rejects_non_string_listing_ids(self):
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "watch_ads.json"
+            original = {"ad-safe": {"created_at": 900.0, "updated_at": 950.0}}
+            path.write_text(json.dumps({"version": 1, "ads": original}), encoding="utf-8")
+            with (
+                patch.object(scanner, "WATCH_FILE", path),
+                patch.object(scanner.time, "time", return_value=1_000.0),
+            ):
+                with self.assertRaisesRegex(RuntimeError, "invalid listing ID"):
+                    scanner.save_watch_state({
+                        123: {"created_at": 900.0, "updated_at": 950.0}
+                    })
+            self.assertEqual(json.loads(path.read_text(encoding="utf-8"))["ads"], original)
+
     def test_save_watch_state_rejects_corrupt_entry_without_overwriting_file(self):
         with tempfile.TemporaryDirectory() as directory:
             path = Path(directory) / "watch_ads.json"
