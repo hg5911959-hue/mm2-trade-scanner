@@ -40,6 +40,20 @@ class PortfolioLedgerTests(IsolatedDataTestCase):
         self.assertEqual(portfolio["positions"]["soul"]["cost_basis_usd"], "7.75")
         self.assertEqual(summarize_portfolio(portfolio)["open_cost_basis_usd"], "31.00")
 
+    def test_trade_rounding_never_creates_negative_cost_basis(self):
+        portfolio = record_purchase(new_portfolio(), "Tiny Item", 1, "0.03",
+                                    occurred_at_utc=STAMP)
+        incoming = [{"name": f"Item {index}"} for index in range(5)]
+        weights = {entry["name"]: "1" for entry in incoming}
+        portfolio = record_trade(portfolio, [{"name": "Tiny Item"}], incoming,
+                                 weights, occurred_at_utc=STAMP)
+        allocated = [
+            float(row["cost_basis_usd"])
+            for row in portfolio["positions"].values()
+        ]
+        self.assertTrue(all(value >= 0 for value in allocated))
+        self.assertEqual(round(sum(allocated), 2), 0.03)
+
     def test_trade_requires_allocation_weights_and_does_not_mutate_input(self):
         original = record_purchase(new_portfolio(), "Turkey", 1, "31", occurred_at_utc=STAMP)
         before = json.dumps(original, sort_keys=True)
