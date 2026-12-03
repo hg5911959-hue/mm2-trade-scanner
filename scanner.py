@@ -4698,6 +4698,13 @@ def _validated_watch_entry_timestamps(ad_id, entry, now):
     return created, updated
 
 
+def _watch_state_now():
+    now = time.time()
+    if not math.isfinite(now) or now <= 0:
+        raise RuntimeError("[state] System clock is invalid; refusing to prune watch-window entries.")
+    return now
+
+
 def load_watch_state():
     if not WATCH_FILE.exists():
         return {}
@@ -4710,7 +4717,7 @@ def load_watch_state():
     ads = data.get("ads") if isinstance(data, dict) else None
     if not isinstance(ads, dict):
         raise RuntimeError("[state] Watch-window state has an invalid structure.")
-    now = time.time()
+    now = _watch_state_now()
     active = {}
     for ad_id, entry in ads.items():
         if not isinstance(ad_id, str) or not ad_id or ad_id != ad_id.strip():
@@ -4736,7 +4743,7 @@ def load_watch_state():
 def save_watch_state(ads):
     if not isinstance(ads, dict):
         raise RuntimeError("[state] Watch-window state must be a dictionary.")
-    now = time.time()
+    now = _watch_state_now()
     active = {}
     for ad_id, entry in ads.items():
         if not isinstance(ad_id, str) or not ad_id or ad_id != ad_id.strip():
