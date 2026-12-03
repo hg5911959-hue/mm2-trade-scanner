@@ -1,7 +1,7 @@
 import unittest
 from datetime import datetime, timezone
 
-from market_intelligence.trading import build_price_index, evaluate_trade
+from market_intelligence.trading import build_price_index, evaluate_trade, value_portfolio
 
 NOW = datetime(2026, 12, 3, 12, 0, tzinfo=timezone.utc)
 
@@ -113,6 +113,40 @@ class TradingEvaluatorTests(unittest.TestCase):
     def test_empty_side_is_rejected(self):
         with self.assertRaisesRegex(ValueError, "both give and receive"):
             evaluate_trade([], [{"name": "Turkey"}], snapshot(), now=NOW)
+
+    def test_portfolio_value_uses_verified_seller_proceeds(self):
+        portfolio = {
+            "schema_version": 1,
+            "positions": {
+                "turkey": {"name": "Turkey", "quantity": 1, "cost_basis_usd": "31.00"},
+                "raygun": {"name": "Raygun", "quantity": 2, "cost_basis_usd": "40.00"},
+            },
+        }
+        result = value_portfolio(portfolio, snapshot(), now=NOW)
+        self.assertEqual(result["status"], "complete")
+        self.assertEqual(result["cost_basis_usd"], "71.00")
+        self.assertEqual(result["market_value_net_7d_usd"], "92.06")
+        self.assertEqual(result["unrealized_profit_usd"], "21.06")
+
+    def test_portfolio_value_fails_closed_when_any_item_is_unpriced(self):
+        portfolio = {
+            "schema_version": 1,
+            "positions": {
+                "turkey": {"name": "Turkey", "quantity": 1, "cost_basis_usd": "31.00"},
+                "unlisted": {"name": "Unlisted", "quantity": 1, "cost_basis_usd": "2.00"},
+            },
+        }
+        result = value_portfolio(portfolio, snapshot(), now=NOW)
+        self.assertEqual(result["status"], "incomplete")
+        self.assertIsNone(result["market_value_net_7d_usd"])
+        self.assertIsNone(result["unrealized_profit_usd"])
+        self.assertEqual(result["missing_or_ineligible_items"], ["Unlisted"])
+
+    def test_empty_portfolio_has_zero_value(self):
+        result = value_portfolio({"schema_version": 1, "positions": {}},
+                                 snapshot(), now=NOW)
+        self.assertEqual(result["status"], "complete")
+        self.assertEqual(result["market_value_net_7d_usd"], "0.00")
 
 
 if __name__ == "__main__":
