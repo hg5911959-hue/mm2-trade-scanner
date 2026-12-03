@@ -13,6 +13,10 @@ class RBLXValueReferenceWatchdogTests(IsolatedDataTestCase):
         cls.workflow = WORKFLOW.read_text(encoding="utf-8")
         cls.job = cls.workflow.split("  recover-stale-rblxvalue-history:", 1)[1]
 
+    def test_watchdog_runs_are_serialized_to_prevent_duplicate_recovery_dispatch(self):
+        self.assertIn("group: mm2-watchdog-scheduler", self.workflow)
+        self.assertIn("cancel-in-progress: false", self.workflow)
+
     def test_reference_recovery_is_least_privilege_and_has_no_api_secret(self):
         self.assertIn("needs: enable-schedules", self.workflow)
         self.assertIn("recover-stale-rblxvalue-history:", self.workflow)
