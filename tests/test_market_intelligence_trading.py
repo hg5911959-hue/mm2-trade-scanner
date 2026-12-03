@@ -17,23 +17,30 @@ def snapshot():
             {"name": "Turkey", "robase_slug": "turkey", "bloxswaps_slug": "turkey-k", "robase_category": "Godly", "source": "https://robase.gg/item/turkey",
              "price_basis": "chromas_gg_7d_price", "status": "verified", "selected_marketplace": "chromas.gg",
              "price_window_days": 7, "selected_marketplace_sold_7d": 12,
+             "marketplace_prices": {"chromas.gg": {"marketplace": "chromas.gg", "sold_7d": 12, "price_usd": 29.10}},
              "cash_price_usd": 29.10, "last_checked_at_utc": "2026-12-03T11:55:00Z"},
             {"name": "Raygun", "robase_slug": "raygun", "bloxswaps_slug": "raygun-g", "robase_category": "Godly", "source": "https://robase.gg/item/raygun",
              "price_basis": "chromas_gg_7d_price", "status": "verified", "selected_marketplace": "chromas.gg",
              "price_window_days": 7, "selected_marketplace_sold_7d": 8,
+             "marketplace_prices": {"chromas.gg": {"marketplace": "chromas.gg", "sold_7d": 8, "price_usd": 31.48}},
              "cash_price_usd": 31.48, "last_checked_at_utc": "2026-12-03T11:55:00Z"},
             {"name": "Low Sample", "robase_slug": "low-sample", "bloxswaps_slug": "low-sample-k", "robase_category": "Rare", "source": "https://robase.gg/item/low-sample",
              "price_basis": "chromas_gg_7d_price", "status": "verified", "selected_marketplace": "chromas.gg",
              "price_window_days": 7, "selected_marketplace_sold_7d": 2,
+             "marketplace_prices": {"chromas.gg": {"marketplace": "chromas.gg", "sold_7d": 2, "price_usd": 9.00}},
              "cash_price_usd": 9.00, "last_checked_at_utc": "2026-12-03T11:55:00Z"},
             {"name": "Other Market", "robase_slug": "other-market", "bloxswaps_slug": "other-market-g", "robase_category": "Rare", "source": "https://robase.gg/item/other-market",
              "price_basis": "chromas_gg_7d_price", "status": "verified", "selected_marketplace": "starpets.gg",
              "price_window_days": 7, "selected_marketplace_sold_7d": 99,
+             "marketplace_prices": {"chromas.gg": {"marketplace": "chromas.gg", "sold_7d": 0, "price_usd": None}},
              "cash_price_usd": 99.00, "last_checked_at_utc": "2026-12-03T11:55:00Z"},
         ] + [
             {"name": f"Unpriced item {index}", "robase_slug": f"unpriced-{index}", "bloxswaps_slug": f"unpriced-{index}-k", "robase_category": "Common",
              "source": f"https://robase.gg/item/unpriced-{index}",
-             "price_basis": "chromas_gg_7d_price", "status": "verified"}
+             "price_basis": "chromas_gg_7d_price", "status": "verified",
+             "selected_marketplace": None, "selected_marketplace_sold_7d": 0,
+             "price_window_days": 7, "cash_price_usd": None,
+             "marketplace_prices": {"chromas.gg": {"marketplace": "chromas.gg", "sold_7d": 0, "price_usd": None}}}
             for index in range(218)
         ],
     }
@@ -64,9 +71,23 @@ class TradingEvaluatorTests(IsolatedDataTestCase):
         self.assertIsNone(result["cash_delta_usd"])
 
     def test_other_market_is_not_a_fallback(self):
-        result = evaluate_trade([{"name": "Turkey"}], [{"name": "Other Market"}],
-                                snapshot(), now=NOW)
-        self.assertEqual(result["recommendation"], "insufficient_data")
+        data = snapshot()
+        data["items"][3]["selected_marketplace"] = "starpets.gg"
+        with self.assertRaisesRegex(ValueError, "non-Chroma marketplace"):
+            evaluate_trade([{"name": "Turkey"}], [{"name": "Other Market"}],
+                           data, now=NOW)
+
+    def test_selected_price_must_match_chromas_marketplace_breakdown(self):
+        data = snapshot()
+        data["items"][0]["cash_price_usd"] = 99.00
+        with self.assertRaisesRegex(ValueError, "does not match Chroma.gg"):
+            build_price_index(data, now=NOW)
+
+    def test_selected_sales_must_match_chromas_marketplace_breakdown(self):
+        data = snapshot()
+        data["items"][0]["selected_marketplace_sold_7d"] = 99
+        with self.assertRaisesRegex(ValueError, "sales count mismatch"):
+            build_price_index(data, now=NOW)
 
     def test_stale_snapshot_fails_closed(self):
         data = snapshot()
