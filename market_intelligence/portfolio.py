@@ -153,7 +153,7 @@ def record_trade(
         outgoing.append((key, name, qty, removed_basis))
         total_basis += removed_basis
 
-    incoming: list[tuple[str, int, Decimal]] = []
+    incoming: list[tuple[str, str, int, Decimal]] = []
     seen_receive: set[str] = set()
     total_weight = Decimal("0")
     for entry in receive:
