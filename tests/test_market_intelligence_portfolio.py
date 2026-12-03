@@ -3,6 +3,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
+from test_support import IsolatedDataTestCase
 from market_intelligence.portfolio import (
     load_portfolio, new_portfolio, record_purchase, record_sale, record_trade,
     save_portfolio, summarize_portfolio,
@@ -11,7 +12,7 @@ from market_intelligence.portfolio import (
 STAMP = "2026-12-03T12:00:00Z"
 
 
-class PortfolioLedgerTests(unittest.TestCase):
+class PortfolioLedgerTests(IsolatedDataTestCase):
     def test_new_portfolio_is_empty(self):
         result = summarize_portfolio(new_portfolio(created_at_utc=STAMP))
         self.assertEqual(result["position_count"], 0)
