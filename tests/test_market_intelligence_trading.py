@@ -1,6 +1,7 @@
 import unittest
 from datetime import datetime, timezone
 
+from test_support import IsolatedDataTestCase
 from market_intelligence.trading import build_price_index, evaluate_trade, value_portfolio
 
 NOW = datetime(2026, 12, 3, 12, 0, tzinfo=timezone.utc)
@@ -28,7 +29,7 @@ def snapshot():
     }
 
 
-class TradingEvaluatorTests(unittest.TestCase):
+class TradingEvaluatorTests(IsolatedDataTestCase):
     def test_only_verified_chromas_seven_day_rows_are_indexed(self):
         self.assertEqual(set(build_price_index(snapshot(), now=NOW)), {"turkey", "raygun"})
 
