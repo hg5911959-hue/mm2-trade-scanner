@@ -27,6 +27,8 @@ class WatchStateCapacityTests(IsolatedDataTestCase):
             {"created_at": float("nan"), "updated_at": 1_000.0},
             {"created_at": 1_001.0, "updated_at": 1_001.0},
             {"created_at": 999.0, "updated_at": 1_001.0},
+            {"created_at": True, "updated_at": 999.0},
+            {"created_at": 999.0, "updated_at": False},
         )
         for entry in invalid_entries:
             with self.subTest(entry=entry), tempfile.TemporaryDirectory() as directory:
