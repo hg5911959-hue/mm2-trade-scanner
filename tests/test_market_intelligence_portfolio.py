@@ -39,6 +39,12 @@ class PortfolioLedgerTests(IsolatedDataTestCase):
         self.assertEqual(portfolio["positions"]["raygun"]["cost_basis_usd"], "23.25")
         self.assertEqual(portfolio["positions"]["soul"]["cost_basis_usd"], "7.75")
         self.assertEqual(summarize_portfolio(portfolio)["open_cost_basis_usd"], "31.00")
+        trade_event = portfolio["ledger"][-1]
+        self.assertEqual(trade_event["give"][0]["cost_basis_released_usd"], "31.00")
+        self.assertEqual(
+            sum(float(row["cost_basis_allocated_usd"]) for row in trade_event["receive"]),
+            31.00,
+        )
 
     def test_trade_accepts_fractional_relative_allocation_weights(self):
         portfolio = record_purchase(new_portfolio(), "Turkey", 1, "31",
