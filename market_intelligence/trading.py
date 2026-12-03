@@ -10,7 +10,7 @@ PRICE_BASIS = "chromas_gg_7d_price"
 MARKETPLACE = "chromas.gg"
 EXPECTED_CATALOG_COUNT = 222
 _ALLOWED_CATEGORIES = {"Ancient", "Godly", "Chroma", "Legendary", "Rare", "Uncommon", "Common", "Unique", "Classic"}
-_SLUG_RE = re.compile(r"[a-z0-9-]{1,100}\\Z")
+_SLUG_RE = re.compile(r"[a-z0-9-]{1,100}$")
 
 
 def _name(value: Any) -> str:
