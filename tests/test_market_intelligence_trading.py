@@ -98,6 +98,16 @@ class TradingEvaluatorTests(IsolatedDataTestCase):
         with self.assertRaisesRegex(ValueError, "source identity mismatch"):
             build_price_index(data, now=NOW)
 
+    def test_catalogue_rejects_invalid_slug_and_category(self):
+        data = snapshot()
+        data["items"][0]["robase_slug"] = "../turkey"
+        with self.assertRaisesRegex(ValueError, "invalid ROBASE source slug"):
+            build_price_index(data, now=NOW)
+        data = snapshot()
+        data["items"][0]["robase_category"] = "Pet"
+        with self.assertRaisesRegex(ValueError, "invalid ROBASE weapon category"):
+            build_price_index(data, now=NOW)
+
     def test_catalogue_requires_unique_bloxswaps_weapon_identity(self):
         data = snapshot()
         data["items"][1]["bloxswaps_slug"] = data["items"][0]["bloxswaps_slug"]
