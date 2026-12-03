@@ -4713,9 +4713,13 @@ def load_watch_state():
     now = time.time()
     active = {}
     for ad_id, entry in ads.items():
-        if not isinstance(ad_id, str) or not ad_id.strip():
+        if not isinstance(ad_id, str) or not ad_id or ad_id != ad_id.strip():
             raise RuntimeError("[state] Watch-window entry has an invalid listing ID.")
-        key = ad_id.strip()
+        key = ad_id
+        if key in active:
+            raise RuntimeError(
+                f"[state] Watch-window contains duplicate normalized listing ID {key}; refusing to discard entries."
+            )
         created, _updated = _validated_watch_entry_timestamps(key, entry, now)
         if now - created <= WATCH_TTL_SECONDS:
             active[key] = entry
@@ -4735,9 +4739,13 @@ def save_watch_state(ads):
     now = time.time()
     active = {}
     for ad_id, entry in ads.items():
-        if not isinstance(ad_id, str) or not ad_id.strip():
+        if not isinstance(ad_id, str) or not ad_id or ad_id != ad_id.strip():
             raise RuntimeError("[state] Watch-window entry has an invalid listing ID.")
-        key = ad_id.strip()
+        key = ad_id
+        if key in active:
+            raise RuntimeError(
+                f"[state] Watch-window contains duplicate normalized listing ID {key}; refusing to discard entries."
+            )
         created, _updated = _validated_watch_entry_timestamps(key, entry, now)
         if now - created <= WATCH_TTL_SECONDS:
             active[key] = entry
