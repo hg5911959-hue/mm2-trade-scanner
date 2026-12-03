@@ -48,3 +48,17 @@ class RBLXValueReferenceWatchdogTests(IsolatedDataTestCase):
 
     def test_manual_dispatch_uses_the_main_branch_workflow_endpoint(self):
         self.assertIn('gh api --method POST "/repos/$GITHUB_REPOSITORY/actions/workflows/$workflow_id/dispatches" -f ref=main', self.job)
+
+    def test_watchdog_shell_script_has_valid_bash_syntax(self):
+        import subprocess
+        import textwrap
+
+        script = self.job.split("        run: |\\n", 1)[1]
+        result = subprocess.run(
+            ["bash", "-n"],
+            input=textwrap.dedent(script),
+            text=True,
+            capture_output=True,
+            timeout=10,
+        )
+        self.assertEqual(result.returncode, 0, result.stderr)
