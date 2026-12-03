@@ -33,7 +33,10 @@ def _money(value: Any, label: str, *, allow_negative: bool = False) -> Decimal:
         raise ValueError(f"{label} must be a finite amount") from None
     if not result.is_finite() or (result < 0 and not allow_negative):
         raise ValueError(f"{label} must be a finite non-negative amount")
-    return result.quantize(Decimal("0.01"))
+    try:
+        return result.quantize(Decimal("0.01"))
+    except InvalidOperation:
+        raise ValueError(f"{label} is outside the supported monetary precision") from None
 
 
 def _weight(value: Any, label: str) -> Decimal:
@@ -118,7 +121,7 @@ def _validated(portfolio: Mapping[str, Any]) -> dict[str, Any]:
             raise ValueError("invalid portfolio ledger entry")
         entry = dict(raw_entry)
         kind = entry.get("type")
-        if kind not in {"purchase", "trade", "sale"}:
+        if not isinstance(kind, str) or kind not in {"purchase", "trade", "sale"}:
             raise ValueError("invalid portfolio ledger entry")
         occurred_at = entry.get("occurred_at_utc")
         if not isinstance(occurred_at, str) or not occurred_at.strip():
@@ -238,12 +241,20 @@ def record_trade(
 ) -> dict[str, Any]:
     """Transfer cost basis to received items using explicit positive value weights."""
     result = _validated(portfolio)
-    if not give or not receive:
+    if (
+        not isinstance(give, Sequence) or isinstance(give, (str, bytes))
+        or not isinstance(receive, Sequence) or isinstance(receive, (str, bytes))
+        or not give or not receive
+    ):
         raise ValueError("trade must contain give and receive items")
+    if not isinstance(allocation_weights, Mapping):
+        raise ValueError("allocation weights must be a mapping")
     outgoing: list[tuple[str, str, int, Decimal]] = []
     total_basis = Decimal("0")
     seen_give: set[str] = set()
     for entry in give:
+        if not isinstance(entry, Mapping):
+            raise ValueError("trade give entries must be objects")
         name = _name(entry.get("name"))
         key = _key(name)
         qty = _quantity(entry.get("quantity", 1))
@@ -262,6 +273,8 @@ def record_trade(
     seen_receive: set[str] = set()
     total_weight = Decimal("0")
     for entry in receive:
+        if not isinstance(entry, Mapping):
+            raise ValueError("trade receive entries must be objects")
         name = _name(entry.get("name"))
         key = _key(name)
         qty = _quantity(entry.get("quantity", 1))
