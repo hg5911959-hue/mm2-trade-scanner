@@ -143,8 +143,10 @@ def build_price_index(
         raw_market_price = market_row.get("price_usd")
         selected_market = row.get("selected_marketplace")
         if selected_market is None:
+            selected_sales = row.get("selected_marketplace_sold_7d")
             if (
-                row.get("selected_marketplace_sold_7d") != raw_sales
+                type(selected_sales) is not int
+                or selected_sales != raw_sales
                 or raw_sales != 0
                 or raw_market_price is not None
                 or row.get("cash_price_usd") is not None
@@ -224,7 +226,11 @@ def evaluate_trade(
     min_sales_7d: int = 3,
 ) -> dict[str, Any]:
     """Compare sides in Chroma.gg 7d seller proceeds; never treat Supreme as cash."""
-    if not give or not receive:
+    if (
+        not isinstance(give, Sequence) or isinstance(give, (str, bytes))
+        or not isinstance(receive, Sequence) or isinstance(receive, (str, bytes))
+        or not give or not receive
+    ):
         raise ValueError("both give and receive sides must contain at least one item")
     prices = build_price_index(
         snapshot, now=now, max_age_seconds=max_age_seconds,
@@ -298,6 +304,8 @@ def value_portfolio(
     missing: list[str] = []
     lines: list[dict[str, Any]] = []
     for key, position in positions.items():
+        if not isinstance(key, str):
+            raise ValueError("portfolio position key must be a string")
         if not isinstance(position, Mapping):
             raise ValueError("portfolio position must be an object")
         name = _name(position.get("name"))
