@@ -11,6 +11,7 @@ def snapshot():
     return {
         "price_basis": "chromas_gg_7d_price",
         "catalog_complete": True,
+        "catalog_expected_count": 222,
         "fetched_at_utc": "2026-12-03T11:55:00Z",
         "items": [
             {"name": "Turkey", "status": "verified", "selected_marketplace": "chromas.gg",
@@ -25,6 +26,9 @@ def snapshot():
             {"name": "Other Market", "status": "verified", "selected_marketplace": "starpets.gg",
              "price_window_days": 7, "selected_marketplace_sold_7d": 99,
              "cash_price_usd": 99.00, "last_checked_at_utc": "2026-12-03T11:55:00Z"},
+        ] + [
+            {"name": f"Unverified filler {index}", "status": "unverified"}
+            for index in range(218)
         ],
     }
 
@@ -74,6 +78,18 @@ class TradingEvaluatorTests(IsolatedDataTestCase):
         data = snapshot()
         data["catalog_complete"] = False
         with self.assertRaisesRegex(ValueError, "incomplete"):
+            build_price_index(data, now=NOW)
+
+    def test_catalogue_must_declare_exact_222_item_universe(self):
+        data = snapshot()
+        data["catalog_expected_count"] = 221
+        with self.assertRaisesRegex(ValueError, "exact 222-item universe"):
+            build_price_index(data, now=NOW)
+
+    def test_catalogue_row_count_must_match_declared_universe(self):
+        data = snapshot()
+        data["items"].pop()
+        with self.assertRaisesRegex(ValueError, "row count"):
             build_price_index(data, now=NOW)
 
     def test_wrong_price_basis_fails_closed(self):
