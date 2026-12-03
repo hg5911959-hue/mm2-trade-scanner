@@ -100,13 +100,15 @@ def _validated(portfolio: Mapping[str, Any]) -> dict[str, Any]:
             raise ValueError("invalid portfolio position identity")
         position["quantity"] = _quantity(position.get("quantity"))
         position["cost_basis_usd"] = str(_money(position.get("cost_basis_usd"), "cost basis"))
-    for entry in result["ledger"]:
+    for index, entry in enumerate(result["ledger"]):
         if not isinstance(entry, Mapping) or entry.get("type") not in {"purchase", "trade", "sale"}:
             raise ValueError("invalid portfolio ledger entry")
+        entry = dict(entry)
         occurred_at = entry.get("occurred_at_utc")
         if not isinstance(occurred_at, str) or not occurred_at.strip():
             raise ValueError("portfolio ledger timestamp is missing")
         entry["occurred_at_utc"] = _timestamp(occurred_at)
+        result["ledger"][index] = entry
     result["realized_profit_usd"] = str(
         _money(result.get("realized_profit_usd", "0"), "realized profit", allow_negative=True)
     )
