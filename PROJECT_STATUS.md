@@ -24,7 +24,7 @@ Dedicated branch: `robase-prices`
 - Price basis: **Chroma.gg Price (7d) only**.
 - Minimum completed-sale sample: **3 sales in 7 days**.
 - Cash-eligible catalogue rows: **191**. This is a catalogue-row count, not a weapon count.
-- Exact identity map: **214 weapon identities** mapped; 8 catalogue rows are non-weapons and excluded from weapon matching. **188 weapons** currently meet the price + 3-sale eligibility requirement; the remaining weapon rows are low-sample or zero-sale and cannot qualify.
+- Exact identity map: **214 weapon identities** mapped; 8 catalogue rows are non-weapons and excluded from weapon matching. **187 weapons** currently meet the price + 3-sale eligibility requirement. The remaining **27 weapons** are ineligible: 18 have no verified cash price and 9 have fewer than 3 completed sales.
 - Never infer a price for an ineligible item. No stale or unknown price may qualify a Cash alert.
 
 The public dashboard now labels the metric **“Eligible catalogue entries”** and explicitly says it is a catalogue-row count, not a weapon count.
