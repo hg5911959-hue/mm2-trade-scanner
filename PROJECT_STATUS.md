@@ -1,18 +1,18 @@
 # MM2 Market Intelligence — Project Status
 
-Last verified: **2026-12-03 09:33 UTC**
+Last verified: **2026-12-03 09:40 UTC**
 
 Current release state: **production is running; final release is not yet approved.** PRs #305–#308 are merged. The ROBASE freshness defect is fixed in production; the next chained live scan is underway and has restored the dedicated Chroma.gg snapshot.
 
 ## GitHub checkpoint
 
-- Main commit before this status update: `c6adefd769097737f904ef56c87af650f7e79182`.
+- Main commit before this status update: `a9025da4d693e17256bbf9f68998db25dfe9e750`.
 - PR #305 — independent ROBASE refresh dispatch: merged.
 - PR #306 — bounded ROBASE freshness and safe partial-catalogue mode: merged as `1b3c473eb49788f7370d3992aaed6abb0dd83b97`.
 - PR #307 — precise dashboard catalogue-count label: merged as `99b5a3d4bc4b564c22053e94e5735b39bf6bd855`.
 - PR #308 — BloxSwaps pagination safety regressions: merged as `c6adefd769097737f904ef56c87af650f7e79182`.
 - PR #308 exact-head CI: **867 tests passed twice**, repository Ruff passed, stricter typed-module Ruff passed, configured mypy checks passed.
-- The post-merge main test run for PR #308 was still running at the last checkpoint; verify its conclusion before final release.
+- Post-merge main CI on commit `a9025da4d693e17256bbf9f68998db25dfe9e750`: **867 tests passed twice**, Ruff and configured mypy checks passed.
 
 ## Latest ROBASE / Chroma.gg snapshot
 
@@ -48,12 +48,17 @@ The public dashboard now labels the metric **“Eligible catalogue entries”** 
 
 ### Next chained scan
 
-Run `47077009147` started at `2026-12-03T09:32:18Z`.
+Run `47077009147` started at `2026-12-03T09:32:18Z` and completed successfully.
 
-- The scanner successfully restored the dedicated `robase-prices` snapshot.
-- At the last checkpoint, the BloxSwaps scan was still in progress.
-- A separate ROBASE refresh run `47077028908` was also in progress.
-- Do not mark post-merge verification complete until this scan and its state persistence finish successfully.
+- The scanner restored the dedicated `robase-prices` snapshot; it did not need the older state-branch fallback.
+- **16/16 cycles succeeded**, **16/16 pagination passes were complete**, and every cycle loaded 222/222 catalogue rows with 203 verified cash prices, 19 ineligible rows, and zero expired prices.
+- Three real Cash trade alerts were accepted by Telegram: message IDs `11140`, `11141`, and `11142`, with logged profits **$4.11, $8.40, and $6.55**. Message `11139` was a maintenance summary, not a trade alert.
+- Feed-refresh-to-Telegram latency for those three refreshed watched listings: **39.39s, 44.57s, and 48.73s**. Their original first-seen timestamps were from earlier days, so do not interpret those as new-listing detection latency.
+- The three historical uncertain deliveries remained quarantined; no blind resend occurred.
+- State persistence succeeded; durable `last_successful_scan.json` timestamp: `2026-12-03T09:40:29Z`.
+- The state branch no longer contains a duplicate `data/robase_prices.json`; the dedicated branch is now the sole published price snapshot.
+
+A separate ROBASE refresh run `47077028908` was still refreshing the 222 item pages at the last checkpoint. It must complete its validation and publish step before its snapshot is counted as current.
 
 ## Telegram delivery quarantine
 
