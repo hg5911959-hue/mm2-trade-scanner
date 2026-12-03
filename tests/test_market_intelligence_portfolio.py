@@ -1,0 +1,107 @@
+import json
+import tempfile
+import unittest
+from pathlib import Path
+
+from market_intelligence.portfolio import (
+    load_portfolio, new_portfolio, record_purchase, record_sale, record_trade,
+    save_portfolio, summarize_portfolio,
+)
+
+STAMP = "2026-12-03T12:00:00Z"
+
+
+class PortfolioLedgerTests(unittest.TestCase):
+    def test_new_portfolio_is_empty(self):
+        result = summarize_portfolio(new_portfolio(created_at_utc=STAMP))
+        self.assertEqual(result["position_count"], 0)
+        self.assertEqual(result["open_cost_basis_usd"], "0.00")
+
+    def test_purchase_records_cost_basis_and_quantity(self):
+        portfolio = record_purchase(new_portfolio(), "Turkey", 1, "31.00",
+                                    occurred_at_utc=STAMP)
+        self.assertEqual(portfolio["positions"]["turkey"]["quantity"], 1)
+        self.assertEqual(portfolio["positions"]["turkey"]["cost_basis_usd"], "31.00")
+
+    def test_repeated_purchase_accumulates_basis(self):
+        portfolio = record_purchase(new_portfolio(), "Turkey", 1, "31", occurred_at_utc=STAMP)
+        portfolio = record_purchase(portfolio, " turkey ", 1, "29", occurred_at_utc=STAMP)
+        self.assertEqual(portfolio["positions"]["turkey"]["quantity"], 2)
+        self.assertEqual(portfolio["positions"]["turkey"]["cost_basis_usd"], "60.00")
+
+    def test_trade_transfers_basis_using_explicit_weights(self):
+        portfolio = record_purchase(new_portfolio(), "Turkey", 1, "31", occurred_at_utc=STAMP)
+        portfolio = record_trade(portfolio, [{"name": "Turkey"}],
+                                 [{"name": "Raygun"}, {"name": "Soul"}],
+                                 {"Raygun": "30", "Soul": "10"}, occurred_at_utc=STAMP)
+        self.assertNotIn("turkey", portfolio["positions"])
+        self.assertEqual(portfolio["positions"]["raygun"]["cost_basis_usd"], "23.25")
+        self.assertEqual(portfolio["positions"]["soul"]["cost_basis_usd"], "7.75")
+        self.assertEqual(summarize_portfolio(portfolio)["open_cost_basis_usd"], "31.00")
+
+    def test_trade_requires_allocation_weights_and_does_not_mutate_input(self):
+        original = record_purchase(new_portfolio(), "Turkey", 1, "31", occurred_at_utc=STAMP)
+        before = json.dumps(original, sort_keys=True)
+        with self.assertRaises(ValueError):
+            record_trade(original, [{"name": "Turkey"}], [{"name": "Raygun"}], {})
+        self.assertEqual(json.dumps(original, sort_keys=True), before)
+
+    def test_trade_rejects_insufficient_inventory(self):
+        with self.assertRaisesRegex(ValueError, "insufficient inventory"):
+            record_trade(new_portfolio(), [{"name": "Turkey"}],
+                         [{"name": "Raygun"}], {"Raygun": 1})
+
+    def test_partial_sale_releases_proportional_basis(self):
+        portfolio = record_purchase(new_portfolio(), "Soul", 2, "20", occurred_at_utc=STAMP)
+        portfolio = record_sale(portfolio, "Soul", 1, "13", occurred_at_utc=STAMP)
+        self.assertEqual(portfolio["positions"]["soul"]["quantity"], 1)
+        self.assertEqual(portfolio["positions"]["soul"]["cost_basis_usd"], "10.00")
+        self.assertEqual(portfolio["realized_profit_usd"], "3.00")
+
+    def test_loss_is_recorded_as_negative_profit(self):
+        portfolio = record_purchase(new_portfolio(), "Turkey", 1, "31", occurred_at_utc=STAMP)
+        portfolio = record_sale(portfolio, "Turkey", 1, "27", occurred_at_utc=STAMP)
+        self.assertEqual(portfolio["realized_profit_usd"], "-4.00")
+        self.assertEqual(summarize_portfolio(portfolio)["position_count"], 0)
+
+    def test_sale_rejects_quantity_above_inventory(self):
+        portfolio = record_purchase(new_portfolio(), "Turkey", 1, "31", occurred_at_utc=STAMP)
+        with self.assertRaisesRegex(ValueError, "insufficient inventory"):
+            record_sale(portfolio, "Turkey", 2, "50")
+
+    def test_sale_rejects_negative_proceeds(self):
+        portfolio = record_purchase(new_portfolio(), "Turkey", 1, "31", occurred_at_utc=STAMP)
+        with self.assertRaisesRegex(ValueError, "finite amount"):
+            record_sale(portfolio, "Turkey", 1, "-1")
+
+    def test_save_and_load_round_trip(self):
+        portfolio = record_purchase(new_portfolio(), "Turkey", 1, "31", occurred_at_utc=STAMP)
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "private" / "portfolio.json"
+            save_portfolio(portfolio, path)
+            self.assertEqual(load_portfolio(path), portfolio)
+
+    def test_corrupt_portfolio_fails_closed(self):
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "portfolio.json"
+            path.write_text("{broken", encoding="utf-8")
+            with self.assertRaisesRegex(ValueError, "missing or invalid"):
+                load_portfolio(path)
+
+    def test_unsupported_schema_is_rejected(self):
+        with self.assertRaisesRegex(ValueError, "unsupported"):
+            summarize_portfolio({"schema_version": 999, "positions": {}, "ledger": []})
+
+    def test_invalid_purchase_is_rejected(self):
+        with self.assertRaisesRegex(ValueError, "greater than zero"):
+            record_purchase(new_portfolio(), "Turkey", 1, 0)
+
+    def test_purchase_does_not_mutate_original(self):
+        original = new_portfolio()
+        changed = record_purchase(original, "Turkey", 1, 31, occurred_at_utc=STAMP)
+        self.assertEqual(original["positions"], {})
+        self.assertIn("turkey", changed["positions"])
+
+
+if __name__ == "__main__":
+    unittest.main()
