@@ -14,7 +14,9 @@ _SLUG_RE = re.compile(r"[a-z0-9-]{1,100}$")
 
 
 def _name(value: Any) -> str:
-    result = " ".join(str(value or "").split())
+    if not isinstance(value, str):
+        raise ValueError("item name must be a string")
+    result = " ".join(value.split())
     if not result:
         raise ValueError("item name is required")
     return result
@@ -133,6 +135,11 @@ def build_price_index(
         raw_sales = market_row.get("sold_7d")
         if type(raw_sales) is not int or raw_sales < 0:
             raise ValueError(f"invalid Chroma.gg 7d sales count: {name}")
+        checked_value = row.get("last_checked_at_utc") or snapshot.get("fetched_at_utc")
+        checked = _utc(checked_value, f"{name} verification timestamp")
+        item_age = (current.astimezone(timezone.utc) - checked).total_seconds()
+        if item_age < 0 or item_age > max_age_seconds:
+            continue
         raw_market_price = market_row.get("price_usd")
         selected_market = row.get("selected_marketplace")
         if selected_market is None:
@@ -151,12 +158,9 @@ def build_price_index(
             raise ValueError(f"invalid selected Chroma.gg price: {name}") from None
         if price != market_price:
             raise ValueError(f"selected price does not match Chroma.gg 7d breakdown: {name}")
-        if sales < min_sales_7d or price <= 0:
-            continue
-        checked_value = row.get("last_checked_at_utc") or snapshot.get("fetched_at_utc")
-        checked = _utc(checked_value, f"{name} verification timestamp")
-        item_age = (current.astimezone(timezone.utc) - checked).total_seconds()
-        if item_age < 0 or item_age > max_age_seconds:
+        if price <= 0:
+            raise ValueError(f"selected Chroma.gg price must be positive: {name}")
+        if sales < min_sales_7d:
             continue
         index[key] = {
             "name": name,
