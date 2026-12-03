@@ -4668,35 +4668,82 @@ def listing_watch_fingerprints(listing, values, aliases=None, cash_catalog=None)
     values_hash = hashlib.sha256(json.dumps(sorted(valuation, key=lambda row: json.dumps(row, sort_keys=True, default=str)), sort_keys=True, default=str).encode()).hexdigest()
     return content_hash, values_hash
 
+def _validated_watch_entry_timestamps(ad_id, entry, now):
+    """Reject corrupt/future timestamps instead of silently pruning unresolved listings."""
+    if not isinstance(entry, dict):
+        raise RuntimeError("[state] Watch-window entry has an invalid structure.")
+    try:
+        created = float(entry.get("created_at"))
+        updated = float(entry.get("updated_at", created))
+    except (TypeError, ValueError, OverflowError):
+        raise RuntimeError(
+            f"[state] Watch-window entry {ad_id} has an invalid timestamp; refusing to discard it."
+        ) from None
+    if (
+        not math.isfinite(created) or not math.isfinite(updated)
+        or created <= 0 or updated <= 0
+        or created > now or updated > now
+    ):
+        raise RuntimeError(
+            f"[state] Watch-window entry {ad_id} has a non-finite or future timestamp; "
+            "refusing to discard it."
+        )
+    return created, updated
+
+
 def load_watch_state():
-    if not WATCH_FILE.exists(): return {}
-    try: data = json.loads(WATCH_FILE.read_text(encoding='utf-8'))
-    except (OSError, ValueError) as exc: raise RuntimeError('[state] Watch-window state is unreadable; refusing to lose re-evaluation coverage.') from exc
-    ads = data.get('ads') if isinstance(data, dict) else None
-    if not isinstance(ads, dict): raise RuntimeError('[state] Watch-window state has an invalid structure.')
+    if not WATCH_FILE.exists():
+        return {}
+    try:
+        data = json.loads(WATCH_FILE.read_text(encoding="utf-8"))
+    except (OSError, ValueError) as exc:
+        raise RuntimeError(
+            "[state] Watch-window state is unreadable; refusing to lose re-evaluation coverage."
+        ) from exc
+    ads = data.get("ads") if isinstance(data, dict) else None
+    if not isinstance(ads, dict):
+        raise RuntimeError("[state] Watch-window state has an invalid structure.")
     now = time.time()
     active = {}
     for ad_id, entry in ads.items():
-        if not isinstance(entry, dict): raise RuntimeError('[state] Watch-window entry has an invalid structure.')
-        created = float(entry.get('created_at', 0) or 0)
-        if created > 0 and now - created <= WATCH_TTL_SECONDS: active[str(ad_id)] = entry
+        key = str(ad_id).strip()
+        if not key:
+            raise RuntimeError("[state] Watch-window entry has an empty listing ID.")
+        created, _updated = _validated_watch_entry_timestamps(key, entry, now)
+        if now - created <= WATCH_TTL_SECONDS:
+            active[key] = entry
     if len(active) > MAX_WATCHED_ADS:
         raise RuntimeError(
             f"[state] Watch-window contains {len(active)} active listings, exceeding the "
             f"safe limit of {MAX_WATCHED_ADS}; refusing to evict unresolved listings."
         )
-    if len(active) != len(ads): save_watch_state(active)
+    if len(active) != len(ads):
+        save_watch_state(active)
     return active
 
+
 def save_watch_state(ads):
+    if not isinstance(ads, dict):
+        raise RuntimeError("[state] Watch-window state must be a dictionary.")
     now = time.time()
-    active = {str(k): v for k, v in ads.items() if isinstance(v, dict) and now - float(v.get('created_at', now)) <= WATCH_TTL_SECONDS}
+    active = {}
+    for ad_id, entry in ads.items():
+        key = str(ad_id).strip()
+        if not key:
+            raise RuntimeError("[state] Watch-window entry has an empty listing ID.")
+        created, _updated = _validated_watch_entry_timestamps(key, entry, now)
+        if now - created <= WATCH_TTL_SECONDS:
+            active[key] = entry
     if len(active) > MAX_WATCHED_ADS:
         raise RuntimeError(
             f"[state] Watch-window would contain {len(active)} active listings, exceeding the "
             f"safe limit of {MAX_WATCHED_ADS}; refusing to evict unresolved listings."
         )
-    atomic_write_text(WATCH_FILE, json.dumps({'version': 1, 'ads': active}, ensure_ascii=False, indent=2) + "\n")
+    atomic_write_text(
+        WATCH_FILE,
+        json.dumps({"version": 1, "ads": active}, ensure_ascii=False, indent=2) + "\\n",
+    )
+
 
 def select_watch_recheck_ids(watch_state, limit):
     """Select the oldest non-Discord watch entries for fair bounded direct rechecks."""
