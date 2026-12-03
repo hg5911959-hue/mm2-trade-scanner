@@ -1,12 +1,12 @@
 # MM2 Market Intelligence — Project Status
 
-Last verified: **2026-12-03 10:10 UTC**
+Last verified: **2026-12-03 10:15 UTC**
 
 Current release state: **production is running; final release is not yet approved.** PRs #305–#309 are merged. The ROBASE freshness and duplicate-refresh-dispatch defects are fixed in production; the active-check behavior has been verified in live workflow logs.
 
 ## GitHub checkpoint
 
-- Main commit before this status update: `cdf4eaa745f5fd1be50a424e1b8fb611ba2d3bce`.
+- Main commit before this status update: `90d09a2404ee514214fe4a249f4c83b5e8f052ec`.
 - PR #305 — independent ROBASE refresh dispatch: merged.
 - PR #306 — bounded ROBASE freshness and safe partial-catalogue mode: merged as `1b3c473eb49788f7370d3992aaed6abb0dd83b97`.
 - PR #307 — precise dashboard catalogue-count label: merged as `99b5a3d4bc4b564c22053e94e5735b39bf6bd855`.
@@ -14,7 +14,9 @@ Current release state: **production is running; final release is not yet approve
 - PR #309 — coordinated ROBASE refresh dispatches and prevented duplicate queue buildup: merged as `cdf4eaa745f5fd1be50a424e1b8fb611ba2d3bce`.
 - PR #308 and PR #309 exact-head test suites: **867 tests passed twice**; repository Ruff, stricter typed-module Ruff, and configured mypy checks passed.
 - Post-merge main CI on commit `cdf4eaa745f5fd1be50a424e1b8fb611ba2d3bce`: **867 tests passed twice**, Ruff and configured mypy checks passed.
-- Post-merge ROBASE Pricing live validation from PR #309's earlier head passed; the follow-up current-main ROBASE Pricing run `47081918237` was still pending at this checkpoint.
+- Documentation-only follow-up main CI on commit `90d09a2404ee514214fe4a249f4c83b5e8f052ec`: **867 tests passed twice**, Ruff and configured mypy checks passed.
+- PR #309 live ROBASE validation passed on its PR head: **222/222 pages**, 203 verified, 191 cash-eligible, zero failures, using Jina Reader at 20 requests/minute.
+- Current-main ROBASE Pricing run `47081918237` completed successfully; its full live validation step was skipped because the post-merge direct refresh had already published a fresh 222-row snapshot.
 
 ## Latest ROBASE / Chroma.gg snapshot
 
@@ -89,23 +91,15 @@ Exactly three historical deliveries remain uncertain. Do not delete or automatic
 
 Resolve only through explicit delivery reconciliation. Preserve Telegram idempotency and the existing quarantine.
 
-## Informational RBLXValue data
-
-- Latest archived snapshot: `2026-12-02T10:34:12Z`.
-- 214 mapped Supreme-based values are read from RBLXValue's `value_source_b` field.
-- 212 Stability values are read from RBLXValue.
-- Both are **informational only** and never filter or qualify Cash trades.
-- No direct Supreme scraping. The Cash scanner must not make live RBLXValue API calls.
-- Keep the persisted API breaker, fingerprint-based recovery, and daily request budget fail-closed.
-
-
 ## RBLXValue reference snapshot and API budget
 
 - Latest archived RBLXValue snapshot: `2026-12-02T10:34:12Z`; 214 Supreme-based value fields and 212 Stability fields.
+- Values come only from RBLXValue's `value_source_b` field; Stability comes from RBLXValue. No direct Supreme scraping.
 - At 10:10 UTC on Dec 3, this snapshot was about 23.6 hours old and still within the **36-hour display TTL** enforced by `tools/supreme_telegram_info.py`. The scheduled workflow is configured for 11:30 and 23:30 UTC; a delayed daily refresh does not immediately remove the reference-only block. Cash qualification is unaffected.
 - Persistent rolling API ledger: 12 requests in the active 24-hour window out of 60; 48 remain. Twelve older timestamps remain in the stored ledger but are already outside the rolling window.
 - No active `data/api_key_blocked.json` breaker record was present at this checkpoint.
-- The Cash scanner itself made zero live RBLXValue requests in all post-merge production scans. Never spend the remaining budget on repeated polling; let the scheduled daily workflow refresh the reference archive.
+- Both fields are **informational only** and never filter or qualify Cash trades. The Cash scanner made zero live RBLXValue requests in all post-merge production scans.
+- Keep the persisted API breaker, fingerprint-based recovery, and daily request budget fail-closed. Never spend the remaining budget on repeated polling; let the scheduled daily workflow refresh the reference archive.
 
 ## Trading and scanner rules — do not regress
 
@@ -155,9 +149,9 @@ The configured mypy job checks three typed modules, not the entire legacy `scann
 
 ## Next actions — continue without losing this checkpoint
 
-1. Verify the current chained scan after PR #309 and confirm the active-refresh check keeps skipping duplicate dispatches when needed.
-2. Verify the current-main ROBASE Pricing run `47081918237` and any queued validation runs finish successfully.
-3. Continue monitoring the next chained scan and the 30-minute fallback; keep the dedicated snapshot under the 40-minute hard freshness limit.
+1. Verify run `47083605683` completes all 16 cycles, all pagination passes, and durable state persistence.
+2. Verify ROBASE refresh run `47083629087` publishes a complete 222/222 Chroma.gg 7D snapshot with zero failures; keep the dedicated snapshot under the 40-minute hard freshness limit.
+3. Continue monitoring the 10-minute scan chain and confirm active-refresh/active-scan checks prevent duplicate work.
 4. Expand missed-listing tests for duplicate IDs across pages, empty intermediate cursor pages, feed reorder, new posts arriving during pagination, cursor expiry, and interrupted scans.
 5. Measure first-seen-to-Telegram latency across more new listings; current 1.41-second first-seen and 23–49-second feed-refresh observations are samples, not universal guarantees.
 6. Review the 30 broad exception boundaries and reduce `scanner.py` complexity incrementally, with tests after every isolated change.
