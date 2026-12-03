@@ -160,7 +160,7 @@ class BloxSwapsPaginationRegressionTests(IsolatedDataTestCase):
 
         self.assertIsNone(cursor)
         self.assertEqual(fetch.call_count, 2)
-        self.assertEqual(state.pages_scanned, 2)
+        self.assertEqual(state.pages_scanned, 3)  # Includes the initial RSC page.
         self.assertIn("arrived-after-empty-page", state.discovered_ids)
 
     def test_feed_reorder_resets_seen_streak_before_accepting_boundary(self):
@@ -184,7 +184,7 @@ class BloxSwapsPaginationRegressionTests(IsolatedDataTestCase):
         self.assertTrue(state.boundary_reached)
         self.assertEqual(state.seen_streak, 25)
         self.assertIn("new-post-interleaved-by-feed-reorder", state.discovered_ids)
-        self.assertEqual(cursor, "cursor-2")
+        self.assertEqual(cursor, "cursor-1")  # Keep the current cursor when stopping at the seen boundary.
 
     def test_new_listing_returned_on_later_cursor_page_is_not_missed(self):
         state, initial_page = incremental_state()
@@ -222,7 +222,7 @@ class BloxSwapsPaginationRegressionTests(IsolatedDataTestCase):
             with self.assertRaisesRegex(TimeoutError, "interrupted"):
                 scanner._scan_incremental_cursor_pages(state, initial_page)
 
-        self.assertEqual(state.pages_scanned, 0)
+        self.assertEqual(state.pages_scanned, 1)  # The initial RSC page is already counted.
         self.assertFalse(state.boundary_reached)
 
 
