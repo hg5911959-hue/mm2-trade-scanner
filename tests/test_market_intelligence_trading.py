@@ -175,6 +175,25 @@ class TradingEvaluatorTests(IsolatedDataTestCase):
         with self.assertRaisesRegex(ValueError, "Chroma.gg 7d"):
             build_price_index(data, now=NOW)
 
+    def test_unpriced_rows_must_still_have_valid_verification_timestamps(self):
+        data = snapshot()
+        data["items"][3]["last_checked_at_utc"] = "not-a-timestamp"
+        with self.assertRaisesRegex(ValueError, "verification timestamp is invalid"):
+            build_price_index(data, now=NOW)
+
+    def test_negative_selected_market_price_is_rejected(self):
+        data = snapshot()
+        data["items"][0]["cash_price_usd"] = -1
+        data["items"][0]["marketplace_prices"]["chromas.gg"]["price_usd"] = -1
+        with self.assertRaisesRegex(ValueError, "must be positive"):
+            build_price_index(data, now=NOW)
+
+    def test_non_string_item_names_are_rejected(self):
+        data = snapshot()
+        data["items"][0]["name"] = 123
+        with self.assertRaisesRegex(ValueError, "name must be a string"):
+            build_price_index(data, now=NOW)
+
     def test_future_item_timestamp_is_excluded(self):
         data = snapshot()
         data["items"][0]["last_checked_at_utc"] = "2026-12-03T12:01:00Z"
