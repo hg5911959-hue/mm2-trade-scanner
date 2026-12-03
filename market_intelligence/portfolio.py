@@ -231,7 +231,7 @@ def record_sale(
         position["cost_basis_usd"] = str((basis - sold_basis).quantize(Decimal("0.01")))
     else:
         del result["positions"][key]
-    realized = _money(result.get("realized_profit_usd", "0"), "realized profit") + profit
+    realized = _money(result.get("realized_profit_usd", "0"), "realized profit", allow_negative=True) + profit
     result["realized_profit_usd"] = str(realized.quantize(Decimal("0.01")))
     stamp = _timestamp(occurred_at_utc)
     result["ledger"].append({
