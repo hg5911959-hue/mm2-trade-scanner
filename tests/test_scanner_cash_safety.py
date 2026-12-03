@@ -103,16 +103,16 @@ class ScannerCashSafetyTests(IsolatedDataTestCase):
         }
         self.assertTrue(scanner.qualifies_cash(result))
 
-    def test_cash_minimum_margin_threshold_is_enforced(self):
+    def test_cash_profit_does_not_require_an_unapproved_five_percent_margin(self):
         base = {
             "cash_estimate_only": False, "manual_review": False,
             "cash_price_basis": "chromas.gg Price (7d)",
             "listing": {"posted_at": datetime.now(UTC).isoformat()},
-            "cash_profit_worst": 2.0, "margin": 4.99, "give_total_max": 10000.0,
+            "cash_profit_worst": 2.0, "margin": 2.0, "give_total_max": 10000.0,
         }
-        self.assertEqual(scanner.CASH_MIN_MARGIN_PERCENT, 5.0)
-        self.assertFalse(scanner.qualifies_cash(base))
-        self.assertTrue(scanner.qualifies_cash({**base, "margin": 5.0}))
+        self.assertEqual(scanner.CASH_MIN_MARGIN_PERCENT, 0.0)
+        self.assertTrue(scanner.qualifies_cash(base))
+        self.assertFalse(scanner.qualifies_cash({**base, "cash_profit_worst": 1.99, "margin": 1.99}))
 
     def test_robase_items_resolve_through_exact_rblxvalue_slugs(self):
         names = (
