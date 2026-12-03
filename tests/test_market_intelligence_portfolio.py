@@ -18,6 +18,18 @@ class PortfolioLedgerTests(IsolatedDataTestCase):
         self.assertEqual(result["position_count"], 0)
         self.assertEqual(result["open_cost_basis_usd"], "0.00")
 
+    def test_portfolio_rejects_non_usd_currency(self):
+        portfolio = new_portfolio(created_at_utc=STAMP)
+        portfolio["currency"] = "EUR"
+        with self.assertRaisesRegex(ValueError, "currency must be USD"):
+            summarize_portfolio(portfolio)
+
+    def test_portfolio_rejects_malformed_ledger_entries(self):
+        portfolio = new_portfolio(created_at_utc=STAMP)
+        portfolio["ledger"].append({"type": "transfer"})
+        with self.assertRaisesRegex(ValueError, "ledger entry"):
+            summarize_portfolio(portfolio)
+
     def test_purchase_records_cost_basis_and_quantity(self):
         portfolio = record_purchase(new_portfolio(), "Turkey", 1, "31.00",
                                     occurred_at_utc=STAMP)
