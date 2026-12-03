@@ -32,14 +32,23 @@ def send_telegram(
     is_html = isinstance(message, TelegramHTML)
     message = str(message)
     is_robase_cash_message = "CASH PROFIT" in message or "ROBASE PRICE" in message or "MM2 ROBASE" in message
-    required_attributions = (
-        [robase_attribution] if is_robase_cash_message else [rblxvalue_attribution]
-    )
-    existing_lines = set(message.rstrip().splitlines())
+    if is_robase_cash_message:
+        required_attributions = [robase_attribution]
+        if "reference info only" in message.casefold() or "rblxvalue" in message.casefold():
+            required_attributions.append(rblxvalue_attribution)
+    else:
+        required_attributions = [rblxvalue_attribution]
     missing_attributions = [
-        value for value in required_attributions if value not in existing_lines
+        value for value in required_attributions if value not in message
     ]
-    footer = "\n\n" + "\n".join(missing_attributions) if missing_attributions else ""
+
+    def render_attribution(value):
+        if is_html and value == "Data from rblxvalue.com":
+            return '<a href="https://rblxvalue.com">Data from rblxvalue.com</a>'
+        return value
+
+    footer_lines = [render_attribution(value) for value in missing_attributions]
+    footer = "\n\n" + "\n".join(footer_lines) if footer_lines else ""
     if len(message) + len(footer) > max_chars:
         chunk_limit = max_chars - 96
         chunks, current = [], ""
