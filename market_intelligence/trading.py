@@ -89,6 +89,9 @@ def build_price_index(
     if not isinstance(snapshot.get("items"), list):
         raise ValueError("snapshot items must be a list")
 
+    if len(snapshot["items"]) != expected_count:
+        raise ValueError("price catalogue row count does not match the exact 222-item universe")
+
     index: dict[str, dict[str, Any]] = {}
     seen_names: set[str] = set()
     seen_slugs: set[str] = set()
@@ -164,8 +167,6 @@ def build_price_index(
             "sold_7d": sales,
             "verified_at_utc": checked.isoformat().replace("+00:00", "Z"),
         }
-    if len(snapshot["items"]) != expected_count:
-        raise ValueError("price catalogue row count does not match the exact 222-item universe")
     return index
 
 
