@@ -10,7 +10,7 @@ The public Chromas marketplace exposes current asking listings. The documented R
 
 ## Trade evaluator
 
-market_intelligence.trading.evaluate_trade compares give/receive baskets using the validated 7-day seller-proceeds snapshot. It returns incomplete when any item lacks a verified eligible price. Supreme values and Stability are intentionally not converted into cash or used to override the result.
+market_intelligence.trading.evaluate_trade compares give/receive baskets using the validated 7-day seller-proceeds snapshot. It returns incomplete when any item lacks a verified eligible price. value_portfolio marks current inventory to the same seller-proceeds basis and reports open cost basis, estimated market value, and unrealized profit only when every held item is priced. Supreme values and Stability are intentionally not converted into cash or used to override the result.
 
 ## Portfolio ledger
 
