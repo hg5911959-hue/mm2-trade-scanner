@@ -58,7 +58,7 @@ class DailyArchiveWorkflowTests(IsolatedDataTestCase):
         self.assertIn('bat["cash_price_usd"] - 2.67', self.content)
         self.assertIn("Chroma.gg reference does not match the verified screenshot", self.content)
         self.assertIn('csv_fields = ["date", "chromas_sold", "chromas_price_after_fee"]', self.content)
-        self.assertIn('"used_for_active_cash_pricing": True', self.content)
+        self.assertIn('"used_for_active_cash_pricing": False', self.content)
         self.assertNotIn("tooltip_target_scan", self.content)
 
     def test_post_append_verification_requires_full_weapon_coverage(self):
