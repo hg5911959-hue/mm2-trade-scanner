@@ -6,7 +6,9 @@ strict, independently testable selector for the previous Algeria calendar day.
 from __future__ import annotations
 
 import csv
+import json
 import math
+import re
 from datetime import date, datetime, timedelta
 from pathlib import Path
 from zoneinfo import ZoneInfo
@@ -55,6 +57,70 @@ def chromas_points_or_empty(markets: object) -> list[dict]:
     if not isinstance(points, list):
         raise ValueError("ROBASE Chroma.gg series must be a list or null")
     return points
+
+
+def parse_jina_reader_json(document: str) -> dict:
+    """Extract one JSON object from a Jina Reader Markdown response."""
+    if not isinstance(document, str) or not document.strip():
+        raise ValueError("Jina Reader returned an empty document")
+    payload = document.strip()
+    marker = "Markdown Content:"
+    if marker in payload:
+        payload = payload.split(marker, 1)[1].strip()
+    if payload.startswith("```"):
+        payload = re.sub(r"^```(?:json)?\s*", "", payload, count=1, flags=re.IGNORECASE)
+        payload = re.sub(r"\s*```\s*$", "", payload, count=1)
+    # Jina's Markdown renderer escapes underscores in JSON keys/values.
+    payload = re.sub(r"\\([_*\x60])", r"\1", payload)
+    start = payload.find("{")
+    if start < 0:
+        raise ValueError("Jina Reader document contains no JSON object")
+    depth = 0
+    in_string = False
+    escaped = False
+    end = -1
+    for index in range(start, len(payload)):
+        char = payload[index]
+        if in_string:
+            if escaped:
+                escaped = False
+            elif char == "\\\\":
+                escaped = True
+            elif char == '"':
+                in_string = False
+            continue
+        if char == '"':
+            in_string = True
+        elif char == "{":
+            depth += 1
+        elif char == "}":
+            depth -= 1
+            if depth == 0:
+                end = index + 1
+                break
+    if end < 0:
+        raise ValueError("Jina Reader JSON object is incomplete")
+    try:
+        result = json.loads(payload[start:end])
+    except json.JSONDecodeError as exc:
+        raise ValueError("Jina Reader returned malformed JSON") from exc
+    if not isinstance(result, dict):
+        raise ValueError("Jina Reader JSON root must be an object")
+    return result
+
+
+def parse_chromas_fee_from_reader_text(document: str) -> float:
+    """Extract the explicit Chroma.gg fee from ROBASE's public homepage text."""
+    if not isinstance(document, str) or not document.strip():
+        raise ValueError("ROBASE homepage text is empty")
+    matches = re.findall(r"chromas\\.gg\\s+([0-9]+(?:\\.[0-9]+)?)\\s*%", document, flags=re.IGNORECASE)
+    percentages = {float(value) for value in matches}
+    if len(percentages) != 1:
+        raise ValueError("ROBASE homepage does not expose one unambiguous Chroma.gg fee")
+    fee = percentages.pop() / 100.0
+    if not math.isfinite(fee) or not 0 <= fee < 1:
+        raise ValueError("ROBASE Chroma.gg fee is outside the valid range")
+    return fee
 
 
 def previous_completed_day(now: datetime | None = None, timezone_name: str = DEFAULT_TIMEZONE) -> str:
