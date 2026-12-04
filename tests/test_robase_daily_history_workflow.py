@@ -39,6 +39,13 @@ class DailyArchiveWorkflowTests(IsolatedDataTestCase):
         self.assertIn('manifest.get("last_date") != target', verify_block)
         self.assertIn('manifest.get("daily_rows") != manifest.get("dates_covered", 0) * 214', verify_block)
 
+    def test_daily_archive_contains_chromas_only_weapon_series_and_screenshot_gate(self):
+        self.assertIn("weapons_daily_chromas_after_fees.csv", self.content)
+        self.assertIn("chromas_price_after_fee", self.content)
+        self.assertIn('bat["chromas_sold"] != 9', self.content)
+        self.assertIn('bat["cash_price_usd"] - 2.67', self.content)
+        self.assertIn("Chroma.gg reference does not match the verified screenshot", self.content)
+
     def test_post_append_verification_requires_full_weapon_coverage(self):
         verify_start = self.content.index("- name: Verify previous completed-day selector")
         verify_end = self.content.index("- name: Upload diagnostic report", verify_start)
