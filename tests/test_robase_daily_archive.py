@@ -2,7 +2,11 @@
 
 import unittest
 
-from tools.robase_daily_archive import build_chromas_daily_rows, fetch_jina_document
+from tools.robase_daily_archive import (
+    build_chromas_daily_rows,
+    fetch_jina_document,
+    validate_chromas_series_against_snapshot,
+)
 
 
 class ChromaDailyArchiveRowTests(unittest.TestCase):
@@ -50,6 +54,32 @@ class ChromaDailyArchiveRowTests(unittest.TestCase):
         self.assertEqual(captured["timeout"], 30)
         self.assertEqual(captured["engine"], "direct")
         self.assertEqual(delays, [3.2])
+
+    def test_missing_daily_series_is_allowed_only_when_7d_snapshot_has_no_sales(self):
+        empty_snapshot = {"selected_marketplace_sold_7d": 0, "cash_price_usd": None}
+        self.assertEqual(validate_chromas_series_against_snapshot(None, empty_snapshot, "bat"), {})
+        self.assertEqual(
+            validate_chromas_series_against_snapshot({"starpets": []}, empty_snapshot, "bat"),
+            {"starpets": []},
+        )
+        with self.assertRaises(ValueError):
+            validate_chromas_series_against_snapshot(
+                None,
+                {"selected_marketplace_sold_7d": 5, "cash_price_usd": 2.81},
+                "bat",
+            )
+        with self.assertRaises(ValueError):
+            validate_chromas_series_against_snapshot(
+                {"chromas": []},
+                {"selected_marketplace_sold_7d": 0, "cash_price_usd": 2.81},
+                "bat",
+            )
+        with self.assertRaises(ValueError):
+            validate_chromas_series_against_snapshot(
+                [],
+                empty_snapshot,
+                "bat",
+            )
 
     def test_absent_chromas_series_creates_zero_sale_blank_price_rows(self):
         rows = build_chromas_daily_rows("bat", self.base_item({}), 0.05)
