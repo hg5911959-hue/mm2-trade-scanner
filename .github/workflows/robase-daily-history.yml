@@ -444,7 +444,7 @@ jobs:
               "schema": ["robase_slug", "item_id", "item_name", "date", "chromas_sold", "chromas_price_after_fee"],
               "price_definition": "ROBASE Chroma.gg daily average after the Chroma.gg fee; blank when no priced sales; missing dates represented by sold=0 and blank price.",
               "marketplace": "chromas",
-              "used_for_active_cash_pricing": True
+              "used_for_active_cash_pricing": False
           }
           report["sample_10_items"] = sample_results
           report["item_api_url"] = api_url
