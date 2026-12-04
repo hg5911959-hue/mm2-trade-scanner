@@ -6074,6 +6074,7 @@ def scan_once(include_backlog_rechecks=True):
         f"oldest_pending_age_h={state_diagnostics['oldest_pending_age_hours']} "
         f"unmatched_names={state_diagnostics['unmatched_name_count']} "
         f"identity_map={identity_coverage} "
+        f"non_weapon_exclusions={state_diagnostics['identity_map_non_weapon_count']} "
         f"duplicate_raw_feed_records={stats.get('duplicate_raw_feed_records', 0)} "
         f"stage_ms={json.dumps(stage_timings_ms, sort_keys=True)}"
     )
@@ -6417,6 +6418,7 @@ def scan_once(include_backlog_rechecks=True):
         f"oldest_pending_age_h={state_diagnostics['oldest_pending_age_hours']} | "
         f"unmatched_names={state_diagnostics['unmatched_name_count']} | "
         f"identity_map={identity_coverage} | "
+        f"non_weapon_exclusions={state_diagnostics['identity_map_non_weapon_count']} | "
         f"duplicate_raw_feed_records={stats.get('duplicate_raw_feed_records', 0)} | "
         f"stage_ms={json.dumps(stage_timings_ms, sort_keys=True)} | "
         f"outcomes={json.dumps(outcome_counts, sort_keys=True)}"
