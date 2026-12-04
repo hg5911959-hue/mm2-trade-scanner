@@ -515,7 +515,11 @@ def build_daily_archive(
                     "error": type(exc).__name__ + ": " + str(exc)[:180],
                 }
             )
-            if isinstance(exc, HTTPError) and exc.code in (403, 429):
+            if isinstance(exc, HTTPError) and exc.code in (403, 429, 500, 502, 503, 504):
+                break
+            if isinstance(exc, RuntimeError) and str(exc).startswith("Jina Reader could not fetch "):
+                break
+            if isinstance(exc, (URLError, TimeoutError)):
                 break
 
     expected_rows = EXPECTED_WEAPON_COUNT * HISTORY_DAYS
