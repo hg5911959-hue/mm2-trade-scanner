@@ -5649,6 +5649,11 @@ def _log_feed_reconciliation_diagnostics(stats) -> None:
             f"[watch] {len(stats['watch_remaining_ids'])} direct lookups were inconclusive; "
             "they remain in the rotating watch queue for a later retry."
         )
+    if stats.get("boundary_lookahead_pages_scanned"):
+        print(
+            f"[pagination] scanned {stats['boundary_lookahead_pages_scanned']} bounded "
+            "overlap page(s) beyond the seen boundary."
+        )
     if stats.get("boundary_unverified_ids"):
         count = len(stats["boundary_unverified_ids"])
         print(
@@ -5978,7 +5983,8 @@ def _log_scan_feed_candidates(stats, listings):
         f"[pagination] pages={stats.get('pagination_pages', 1)} "
         f"api_posts={stats.get('pagination_api_posts', 0)} "
         f"complete={stats.get('pagination_complete', False)} "
-        f"seen_boundary={stats.get('seen_boundary_reached', False)}"
+        f"seen_boundary={stats.get('seen_boundary_reached', False)} "
+        f"boundary_lookahead={stats.get('boundary_lookahead_pages_scanned', 0)}"
     )
     _report_scan_feed_quality(stats)
     # Runtime visibility for real-feed quantity validation: log only explicit stacks.
