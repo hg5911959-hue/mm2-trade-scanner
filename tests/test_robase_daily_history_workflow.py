@@ -61,26 +61,39 @@ class DailyArchiveWorkflowTests(IsolatedDataTestCase):
         self.assertIn('"used_for_active_cash_pricing": False', self.content)
         self.assertNotIn("tooltip_target_scan", self.content)
 
-    def test_non_weapon_page_errors_do_not_block_the_214_weapon_archive(self):
-        self.assertIn('error.get("slug") in weapon_robase_slugs', self.content)
-        self.assertIn("and not weapon_scan_errors", self.content)
-        gate_start = self.content.index("weapon_archive_complete = (")
-        gate_end = self.content.index("\n          )", gate_start) + len("\n          )")
-        weapon_gate = self.content[gate_start:gate_end]
-        self.assertNotIn("all_catalog_complete", weapon_gate)
+    def test_daily_archive_uses_jina_reader_and_exact_weapon_catalog_branches(self):
+        self.assertIn("python tools/robase_daily_archive.py", self.content)
+        self.assertIn("refs/heads/robase-prices", self.content)
+        self.assertIn("refs/heads/state", self.content)
+        self.assertIn("data/robase_prices.json", self.content)
+        self.assertIn("data/bloxswaps_items.json", self.content)
+        module = (Path(__file__).resolve().parents[1] / "tools" / "robase_daily_archive.py").read_text(encoding="utf-8")
+        self.assertIn("JINA_REQUEST_INTERVAL_SECONDS = 3.2", module)
+        self.assertIn("https://r.jina.ai/http://", module)
+        self.assertIn("for item_slug in weapon_slugs", module)
+        self.assertNotIn("for item_slug in all_slugs", module)
+        self.assertEqual(25, int(re.search(r"timeout-minutes:\s*(\d+)", self.content).group(1)))
 
-    def test_daily_archive_bootstraps_from_homepage_not_blocked_item_route(self):
-        self.assertIn('base = "https://robase.gg/"', self.content)
-        self.assertIn("home_html = html", self.content)
-        self.assertIn("home_parser = parser", self.content)
-        self.assertNotIn('base = f"https://robase.gg/item/{slug}?days=365"', self.content)
-        self.assertNotIn('home_html = get("https://robase.gg/", 5_000_000)', self.content)
+    def test_weapon_archive_gate_is_independent_of_non_weapon_catalogue_rows(self):
+        module = (Path(__file__).resolve().parents[1] / "tools" / "robase_daily_archive.py").read_text(encoding="utf-8")
+        self.assertIn("len(weapon_slugs) != EXPECTED_WEAPON_COUNT", module)
+        self.assertIn("EXPECTED_WEAPON_COUNT = 214", module)
+        self.assertNotIn("all_catalog_complete", module)
+
+    def test_daily_archive_does_not_depend_on_blocked_item_page_routes(self):
+        module = (Path(__file__).resolve().parents[1] / "tools" / "robase_daily_archive.py").read_text(encoding="utf-8")
+        self.assertIn('homepage_document = fetcher(ROOT + "/")', module)
+        self.assertIn("parse_chromas_fee_from_reader_text(homepage_document)", module)
+        self.assertIn('f"{ROOT}/api.php?item={quote(item_slug, safe=\'\')}&days={HISTORY_DAYS}"', module)
+        self.assertNotIn('f"{ROOT}/item/{item_slug}', module)
+        self.assertNotIn('base = f"https://robase.gg/item/', self.content)
 
     def test_absent_chromas_series_is_recorded_as_zero_sales_not_missing_catalogue(self):
-        self.assertIn("chromas_points_or_empty(item_data[\"markets\"])", self.content)
-        self.assertIn('"scan_error_count": len(scan_errors)', self.content)
-        self.assertIn('"scan_errors": scan_errors[:50]', self.content)
-        self.assertIn("ROBASE Chroma.gg series must be a list or null", (Path(__file__).resolve().parents[1] / "tools" / "robase_daily_chart_prices.py").read_text(encoding="utf-8"))
+        module = (Path(__file__).resolve().parents[1] / "tools" / "robase_daily_archive.py").read_text(encoding="utf-8")
+        chart_module = (Path(__file__).resolve().parents[1] / "tools" / "robase_daily_chart_prices.py").read_text(encoding="utf-8")
+        self.assertIn("chromas_points_or_empty(markets)", module)
+        self.assertIn("ROBASE Chroma.gg series must be a list or null", chart_module)
+        self.assertIn('"scan_errors": scan_errors[:50]', module)
 
     def test_post_append_verification_requires_full_weapon_coverage(self):
         verify_start = self.content.index("- name: Verify previous completed-day selector")
