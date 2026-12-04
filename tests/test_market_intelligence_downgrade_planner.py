@@ -162,10 +162,14 @@ class MultiStageDowngradePlannerTests(IsolatedDataTestCase):
         with self.assertRaisesRegex(ValueError, "stale or from the future"):
             plan_downgrade_chain(turkey_portfolio(), [], data, now=NOW)
 
-    def test_stage_limit_is_bounded(self):
+    def test_stage_limit_uses_full_safe_offer_bound_not_arbitrary_50_stage_cap(self):
+        plan = plan_downgrade_chain(
+            turkey_portfolio(), [], chain_snapshot(), now=NOW, max_stages=51
+        )
+        self.assertEqual(plan["stage_count"], 0)
         with self.assertRaisesRegex(ValueError, "max_stages must be between"):
             plan_downgrade_chain(
-                turkey_portfolio(), [], chain_snapshot(), now=NOW, max_stages=51
+                turkey_portfolio(), [], chain_snapshot(), now=NOW, max_stages=2001
             )
 
     def test_max_stage_exit_is_reported(self):
