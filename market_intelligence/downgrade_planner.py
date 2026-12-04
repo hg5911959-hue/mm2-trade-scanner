@@ -19,8 +19,9 @@ from market_intelligence.trading import (
     value_portfolio,
 )
 
-MAX_PLANNER_STAGES = 50
 MAX_PLANNER_OFFERS = 2_000
+# Every stage consumes a distinct offer; the offer cap is the natural stage bound.
+MAX_PLANNER_STAGES = MAX_PLANNER_OFFERS
 
 
 def _decimal(value: Any, label: str, *, allow_zero: bool = True) -> Decimal:
@@ -172,7 +173,7 @@ def plan_downgrade_chain(
 
     Ranking favours cash spread first, then Chroma.gg 7-day sales liquidity,
     then newer listings. Every accepted stage transfers the existing portfolio
-    cost basis to the received items. The planner is bounded to 50 stages.
+    cost basis to the received items. The planner can use every supplied offer, up to the 2,000-offer safety bound.
     """
     current_time = _utc_now(now)
     minimum_delta = _decimal(min_cash_delta_usd, "minimum cash delta", allow_zero=False)
