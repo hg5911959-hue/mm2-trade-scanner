@@ -632,7 +632,7 @@ def build_daily_archive(
         "source": "ROBASE",
         "page": "https://r.jina.ai/http://robase.gg/",
         "fetch_transport": "Jina Reader, unauthenticated, 20 requests/minute",
-        "item_api_url": f"{ROOT}/api.php?item={{slug}}&days={HISTORY_DAYS}",
+        "item_api_url": f"{ROOT}/api.php?item={{slug}}&days={HISTORY_DAYS + 1}",
         "active_price_marketplace": "chromas",
         "fee_percent": round(chromas_fee * 100, 4),
         "archive_start": archive_start,
