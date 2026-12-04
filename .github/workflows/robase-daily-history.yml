@@ -1,4 +1,4 @@
-name: ROBASE daily All marketplaces history
+name: ROBASE Chroma.gg daily history
 
 on:
   schedule:
