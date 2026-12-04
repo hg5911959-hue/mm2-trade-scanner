@@ -37,7 +37,7 @@ class DailyArchiveWorkflowTests(IsolatedDataTestCase):
         self.assertIn("tools/cash_market.py", workflow)
         self.assertIn("daily_archive == 'true'", workflow)
         self.assertIn("Dry-run full 214-weapon Chroma archive through Jina Reader", workflow)
-        self.assertIn("python tools/robase_daily_archive.py", workflow)
+        self.assertIn("python -m tools.robase_daily_archive", workflow)
         self.assertIn('archive["rows"] == 214 * 365', workflow)
 
     def test_all_embedded_python_scripts_compile(self):
@@ -85,7 +85,7 @@ class DailyArchiveWorkflowTests(IsolatedDataTestCase):
         self.assertNotIn("tooltip_target_scan", self.content)
 
     def test_daily_archive_uses_jina_reader_and_exact_weapon_catalog_branches(self):
-        self.assertIn("python tools/robase_daily_archive.py", self.content)
+        self.assertIn("python -m tools.robase_daily_archive", self.content)
         self.assertIn("refs/heads/robase-prices", self.content)
         self.assertIn("refs/heads/state", self.content)
         self.assertIn("data/robase_prices.json", self.content)
