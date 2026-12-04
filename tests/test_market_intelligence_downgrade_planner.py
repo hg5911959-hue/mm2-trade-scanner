@@ -132,6 +132,30 @@ class MultiStageDowngradePlannerTests(IsolatedDataTestCase):
         self.assertEqual(plan["stage_count"], 0)
         self.assertEqual(plan["skipped_offer_counts"]["not_owned"], 1)
 
+    def test_negative_spread_is_classified_as_below_minimum_profit(self):
+        offers = [{
+            "id": "negative-spread",
+            "give": [{"name": "Turkey"}],
+            "receive": [{"name": "Soul"}],
+        }]
+        plan = plan_downgrade_chain(turkey_portfolio(), offers, chain_snapshot(), now=NOW)
+        self.assertEqual(plan["stage_count"], 0)
+        self.assertEqual(plan["skipped_offer_counts"]["below_minimum_profit"], 1)
+        self.assertEqual(plan["skipped_offer_counts"]["invalid_offer"], 0)
+
+    def test_liquidity_floor_can_reject_a_profitable_but_slower_trade(self):
+        offers = [{
+            "id": "low-liquidity",
+            "give": [{"name": "Turkey"}],
+            "receive": [{"name": "Raygun"}],
+        }]
+        plan = plan_downgrade_chain(
+            turkey_portfolio(), offers, chain_snapshot(),
+            now=NOW, min_liquidity_ratio="0.80",
+        )
+        self.assertEqual(plan["stage_count"], 0)
+        self.assertEqual(plan["skipped_offer_counts"]["low_liquidity"], 1)
+
     def test_stale_snapshot_fails_closed(self):
         data = chain_snapshot()
         data["fetched_at_utc"] = "2026-12-03T10:00:00Z"
