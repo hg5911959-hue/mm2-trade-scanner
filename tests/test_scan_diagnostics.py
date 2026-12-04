@@ -17,6 +17,7 @@ class ScanDiagnosticsTests(IsolatedDataTestCase):
                 "expected": 214,
                 "missing": ["missing-one", "missing-two"],
                 "ambiguous": ["ambiguous-one"],
+                "non_weapons": ["pet-one", "pet-two"],
             },
             now_epoch=400.0,
         )
@@ -28,6 +29,7 @@ class ScanDiagnosticsTests(IsolatedDataTestCase):
         self.assertEqual(result["unmatched_name_count"], 538)
         self.assertEqual(result["identity_map_expected"], 214)
         self.assertEqual(result["identity_map_mapped"], 211)
+        self.assertEqual(result["identity_map_non_weapon_count"], 2)
         self.assertEqual(result["identity_map_coverage_percent"], 98.6)
 
     def test_ignores_invalid_timestamps_without_exposing_identifiers(self):
