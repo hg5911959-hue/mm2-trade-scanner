@@ -50,7 +50,7 @@ jobs:
           slug = os.environ.get("ITEM_SLUG", "heat").strip()
           if not re.fullmatch(r"[a-z0-9-]{1,80}", slug):
               raise SystemExit("Invalid item slug")
-          base = f"https://robase.gg/item/{slug}?days=365"
+          base = "https://robase.gg/"
           headers = {"User-Agent": "Mozilla/5.0 (compatible; ROBASEChartDiagnostics/1.0)"}
 
           class Assets(HTMLParser):
@@ -193,9 +193,8 @@ jobs:
                   "chromas_price_after_fee": net_price,
               })
               day += timedelta(days=1)
-          home_html = get("https://robase.gg/", 5_000_000)
-          home_parser = Assets()
-          home_parser.feed(home_html)
+          home_html = html
+          home_parser = parser
           all_slugs = sorted(home_parser.item_slugs)
           candidates = [value for value in all_slugs if value != slug]
           if len(candidates) < 9:
