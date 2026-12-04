@@ -6,6 +6,7 @@ from tools.robase_daily_archive import (
     build_chromas_daily_rows,
     fetch_jina_document,
     validate_chromas_series_against_snapshot,
+    verify_bat_screenshot,
 )
 
 
@@ -139,6 +140,27 @@ class ChromaDailyArchiveRowTests(unittest.TestCase):
             build_chromas_daily_rows("bat", malformed, 0.05)
         with self.assertRaises(ValueError):
             build_chromas_daily_rows("bat", bad_window, 0.05)
+
+    def test_bat_screenshot_verification_checks_after_fee_price_and_sales(self):
+        bat_api = {
+            "item": {"id": 44, "name": "Bat"},
+            "markets": {
+                "chromas": [
+                    {"day": "2026-11-24", "sold": "9", "price": "2.81"}
+                ]
+            },
+        }
+        result = verify_bat_screenshot(bat_api, 0.05)
+        self.assertTrue(result["matches_screenshot"])
+        self.assertEqual(result["sold"], 9)
+        self.assertAlmostEqual(result["after_fee_price"], 2.6695, places=7)
+        self.assertEqual(result["price_display_2dp"], 2.67)
+
+        mismatch = {
+            "item": {"id": 44, "name": "Bat"},
+            "markets": {"chromas": [{"day": "2026-11-24", "sold": 8, "price": 2.81}]},
+        }
+        self.assertFalse(verify_bat_screenshot(mismatch, 0.05)["matches_screenshot"])
 
     def test_invalid_fee_and_item_identity_fail_closed(self):
         payload = self.base_item({"chromas": []})
