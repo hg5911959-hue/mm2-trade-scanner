@@ -51,7 +51,7 @@ permissions:
 jobs:
   robase-pricing:
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 25
     env:
       MM2_TESTING: "true"
     steps:
@@ -104,6 +104,42 @@ jobs:
           else
             echo "required=false" >> "$GITHUB_OUTPUT"
           fi
+          if printf '%s\n' "$changed_files" | grep -Fxq -e "tools/robase_daily_archive.py" -e "tools/robase_daily_chart_prices.py" -e ".github/workflows/robase-daily-history.yml"; then
+            echo "daily_archive=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "daily_archive=false" >> "$GITHUB_OUTPUT"
+          fi
+      - name: Dry-run full 214-weapon Chroma archive through Jina Reader
+        if: github.event_name == 'pull_request' && steps.active_robase_changes.outputs.daily_archive == 'true'
+        run: |
+          set -euo pipefail
+          git fetch --no-tags origin refs/heads/robase-prices:refs/remotes/origin/robase-prices
+          git fetch --no-tags origin refs/heads/state:refs/remotes/origin/state
+          mkdir -p "$RUNNER_TEMP/robase-daily-input" "$RUNNER_TEMP/robase-daily-output"
+          git show refs/remotes/origin/robase-prices:data/robase_prices.json > "$RUNNER_TEMP/robase-daily-input/robase_prices.json"
+          git show refs/remotes/origin/state:data/bloxswaps_items.json > "$RUNNER_TEMP/robase-daily-input/bloxswaps_items.json"
+          python tools/robase_daily_archive.py \
+            --robase-catalog "$RUNNER_TEMP/robase-daily-input/robase_prices.json" \
+            --bloxswaps-catalog "$RUNNER_TEMP/robase-daily-input/bloxswaps_items.json" \
+            --output-dir "$RUNNER_TEMP/robase-daily-output"
+          python - "$RUNNER_TEMP/robase-daily-output/report.json" <<'PY'
+          import json
+          import sys
+
+          with open(sys.argv[1], encoding="utf-8") as handle:
+              report = json.load(handle)
+          archive = report["weapon_daily_chromas_archive"]
+          bat = report["bat_nov24_screenshot_verification"]
+          assert archive["complete"] is True, archive
+          assert archive["items_archived"] == 214, archive
+          assert archive["rows"] == 214 * 365, archive
+          assert bat["matches_screenshot"] is True, bat
+          print(
+              "[daily-archive-dry-run] PASS: "
+              f"{archive['items_archived']} weapons, {archive['rows']} rows, "
+              f"BaT screenshot verified, fee={report['fee_percent']}%"
+          )
+          PY
       - name: Restore last complete ROBASE catalogue for live validation
         if: github.event_name == 'pull_request' && steps.active_robase_changes.outputs.required == 'true'
         run: |
