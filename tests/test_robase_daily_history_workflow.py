@@ -62,6 +62,8 @@ class DailyArchiveWorkflowTests(IsolatedDataTestCase):
         self.assertIn('chromas_fields = [', self.content)
         self.assertIn('daily_fields = ["date", "chromas_sold", "chromas_price_after_fee"]', module)
         self.assertIn('"used_for_active_cash_pricing": False', module)
+        self.assertIn("verify_bat_screenshot", module)
+        self.assertIn('"matches_screenshot"', module)
         self.assertNotIn("tooltip_target_scan", self.content)
 
     def test_daily_archive_uses_jina_reader_and_exact_weapon_catalog_branches(self):
