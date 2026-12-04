@@ -147,19 +147,26 @@ def build_chromas_daily_rows(
             raise ValueError(f"Chroma.gg point is outside the archive window: {point_day}")
         if point_day in by_day:
             raise ValueError(f"Duplicate Chroma.gg market/day point: {point_day}")
-        sold = point.get("sold", 0) or 0
-        if type(sold) is not int or sold < 0:
+        sold_value = point.get("sold", 0) or 0
+        if isinstance(sold_value, bool):
+            raise ValueError(f"Invalid Chroma.gg sold count for {robase_slug}/{point_day}")
+        try:
+            sold = int(sold_value)
+        except (TypeError, ValueError) as exc:
+            raise ValueError(f"Invalid Chroma.gg sold count for {robase_slug}/{point_day}") from exc
+        if sold < 0 or (isinstance(sold_value, float) and not sold_value.is_integer()):
             raise ValueError(f"Invalid Chroma.gg sold count for {robase_slug}/{point_day}")
         raw_price = point.get("price")
         if sold and raw_price is not None:
-            if (
-                isinstance(raw_price, bool)
-                or not isinstance(raw_price, (int, float))
-                or not math.isfinite(raw_price)
-                or raw_price <= 0
-            ):
+            if isinstance(raw_price, bool):
                 raise ValueError(f"Invalid Chroma.gg price for {robase_slug}/{point_day}")
-            after_fee_price: float | str = round(float(raw_price) * (1 - fee), 8)
+            try:
+                numeric_price = float(raw_price)
+            except (TypeError, ValueError) as exc:
+                raise ValueError(f"Invalid Chroma.gg price for {robase_slug}/{point_day}") from exc
+            if not math.isfinite(numeric_price) or numeric_price <= 0:
+                raise ValueError(f"Invalid Chroma.gg price for {robase_slug}/{point_day}")
+            after_fee_price: float | str = round(numeric_price * (1 - fee), 8)
         else:
             after_fee_price = ""
         by_day[point_day] = {"sold": sold, "price": after_fee_price}
