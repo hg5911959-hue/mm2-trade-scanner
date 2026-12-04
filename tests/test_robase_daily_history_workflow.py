@@ -49,16 +49,19 @@ class DailyArchiveWorkflowTests(IsolatedDataTestCase):
         self.assertIn('manifest.get("daily_rows") != manifest.get("dates_covered", 0) * 214', verify_block)
 
     def test_daily_archive_contains_chromas_only_weapon_series_and_screenshot_gate(self):
+        module = (Path(__file__).resolve().parents[1] / "tools" / "robase_daily_archive.py").read_text(encoding="utf-8")
         self.assertIn("weapons_daily_chromas_after_fees.csv", self.content)
         self.assertIn("chromas_price_after_fee", self.content)
-        self.assertIn("weapon_chromas_archive_complete", self.content)
+        self.assertIn('"weapon_daily_chromas_archive"', module)
+        self.assertIn('"weapon_chromas_archive"', module)
         self.assertIn("chromas_manifest_target", self.content)
         self.assertIn("data/chromas_manifest.json", self.content)
         self.assertIn('bat["chromas_sold"] != 9', self.content)
         self.assertIn('bat["cash_price_usd"] - 2.67', self.content)
         self.assertIn("Chroma.gg reference does not match the verified screenshot", self.content)
-        self.assertIn('csv_fields = ["date", "chromas_sold", "chromas_price_after_fee"]', self.content)
-        self.assertIn('"used_for_active_cash_pricing": False', self.content)
+        self.assertIn('chromas_fields = [', self.content)
+        self.assertIn('daily_fields = ["date", "chromas_sold", "chromas_price_after_fee"]', module)
+        self.assertIn('"used_for_active_cash_pricing": False', module)
         self.assertNotIn("tooltip_target_scan", self.content)
 
     def test_daily_archive_uses_jina_reader_and_exact_weapon_catalog_branches(self):
