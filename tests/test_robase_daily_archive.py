@@ -142,10 +142,15 @@ class ChromaDailyArchiveRowTests(IsolatedDataTestCase):
         malformed = self.base_item({"chromas": "not-a-list"})
         bad_window = self.base_item({"chromas": []})
         bad_window["to"] = "2026-12-03"
+        missing_sold = self.base_item(
+            {"chromas": [{"day": "2026-11-24", "price": 2.81}]}
+        )
         with self.assertRaises(ValueError):
             build_chromas_daily_rows("bat", malformed, 0.05)
         with self.assertRaises(ValueError):
             build_chromas_daily_rows("bat", bad_window, 0.05)
+        with self.assertRaises(ValueError):
+            build_chromas_daily_rows("bat", missing_sold, 0.05)
 
     def test_bat_screenshot_verification_checks_after_fee_price_and_sales(self):
         bat_api = {
