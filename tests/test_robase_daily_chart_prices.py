@@ -51,7 +51,7 @@ class DailyChartPriceLookupTests(IsolatedDataTestCase):
         with self.assertRaises(ValueError):
             previous_completed_day(datetime(2026, 11, 25, 12, 0))
 
-    def test_previous_day_returns_exact_all_marketplaces_price(self):
+    def test_previous_day_returns_exact_chromas_gg_price(self):
         path = self._write([
             {"robase_slug": "bat", "item_id": "628", "item_name": "Bat", "date": "2026-11-24", "chromas_sold": "9", "chromas_price_after_fee": "2.67"},
             {"robase_slug": "heat", "item_id": "1", "item_name": "Heat", "date": "2026-11-24", "chromas_sold": "0", "chromas_price_after_fee": ""},
@@ -61,6 +61,7 @@ class DailyChartPriceLookupTests(IsolatedDataTestCase):
         self.assertEqual(target, "2026-11-24")
         self.assertEqual(rows["bat"]["cash_price_usd"], 2.67)
         self.assertEqual(rows["bat"]["chromas_sold"], 9)
+        self.assertEqual(rows["bat"]["source"], "ROBASE Chroma.gg daily price after fee")
         self.assertIsNone(rows["heat"]["cash_price_usd"])
         self.assertEqual(rows["heat"]["status"], "unavailable_no_priced_sales")
 
