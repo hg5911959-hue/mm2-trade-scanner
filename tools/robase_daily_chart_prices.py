@@ -40,6 +40,23 @@ def get_marketplace_fee(fees: dict, marketplace_code: str) -> float:
     return float(fee)
 
 
+def chromas_points_or_empty(markets: object) -> list[dict]:
+    """Return Chroma.gg daily points, treating an absent/null series as zero sales.
+
+    ROBASE omits a marketplace series for items with no sales on that market.
+    That is a valid zero-observation result, not a missing catalogue item. Any
+    other unexpected series shape remains a hard schema error.
+    """
+    if not isinstance(markets, dict):
+        raise ValueError("ROBASE markets payload must be an object")
+    points = markets.get("chromas")
+    if points is None:
+        return []
+    if not isinstance(points, list):
+        raise ValueError("ROBASE Chroma.gg series must be a list or null")
+    return points
+
+
 def previous_completed_day(now: datetime | None = None, timezone_name: str = DEFAULT_TIMEZONE) -> str:
     """Return yesterday in the requested local timezone; reject naive timestamps."""
     zone = ZoneInfo(timezone_name)
