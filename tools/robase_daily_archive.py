@@ -479,11 +479,27 @@ def build_daily_archive(
         bat_point = next(
             (point for point in bat_points if point.get("day") == BAT_SCREENSHOT_DAY), None
         )
-        bat_sold = (bat_point or {}).get("sold", 0) or 0
+        bat_sold_value = (bat_point or {}).get("sold", 0) or 0
+        try:
+            bat_sold = int(bat_sold_value) if not isinstance(bat_sold_value, bool) else -1
+        except (TypeError, ValueError):
+            bat_sold = -1
+        if isinstance(bat_sold_value, float) and not bat_sold_value.is_integer():
+            bat_sold = -1
         bat_raw_price = (bat_point or {}).get("price")
+        try:
+            bat_numeric_price = (
+                float(bat_raw_price)
+                if bat_raw_price is not None and not isinstance(bat_raw_price, bool)
+                else None
+            )
+        except (TypeError, ValueError):
+            bat_numeric_price = None
         bat_after_fee = (
-            round(float(bat_raw_price) * (1 - chromas_fee), 8)
-            if isinstance(bat_raw_price, (int, float)) and not isinstance(bat_raw_price, bool)
+            round(bat_numeric_price * (1 - chromas_fee), 8)
+            if bat_numeric_price is not None
+            and math.isfinite(bat_numeric_price)
+            and bat_numeric_price > 0
             else None
         )
         matches = bool(
