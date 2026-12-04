@@ -63,6 +63,7 @@ class MultiStageDowngradePlannerTests(IsolatedDataTestCase):
             {
                 "id": "trade-a",
                 "owner": "seller-a",
+                "url": "https://bloxswaps.com/trade/offer-a",
                 "age_seconds": 20,
                 "give": [{"name": "Turkey", "quantity": 1}],
                 "receive": [{"name": "Raygun"}, {"name": "Soul"}],
@@ -86,6 +87,7 @@ class MultiStageDowngradePlannerTests(IsolatedDataTestCase):
         self.assertEqual(plan["stop_reason"], "no_improving_offer")
         self.assertEqual([row["offer_id"] for row in plan["stages"]], ["trade-a", "trade-b"])
         self.assertEqual([row["owner"] for row in plan["stages"]], ["seller-a", "seller-b"])
+        self.assertEqual(plan["stages"][0]["offer_url"], "https://bloxswaps.com/trade/offer-a")
         self.assertEqual([row["cash_delta_usd"] for row in plan["stages"]], ["17.38", "8.52"])
         self.assertEqual(plan["total_cash_spread_usd"], "25.90")
         self.assertEqual(plan["starting_market_value_net_7d_usd"], "29.10")
