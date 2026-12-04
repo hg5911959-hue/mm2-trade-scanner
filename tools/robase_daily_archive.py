@@ -122,12 +122,15 @@ def trim_chart_to_completed_day(item_data: dict, completed_day: str) -> dict:
         if points is not None:
             if not isinstance(points, list):
                 raise ValueError("ROBASE Chroma.gg series must be a list or null")
-            markets["chromas"] = [
-                point for point in points
-                if isinstance(point, dict)
-                and isinstance(point.get("day"), str)
-                and date.fromisoformat(point["day"]) <= completed
-            ]
+            completed_points = []
+            for point in points:
+                if not isinstance(point, dict) or not isinstance(point.get("day"), str):
+                    completed_points.append(point)
+                    continue
+                point_day = date.fromisoformat(point["day"])
+                if point_day <= completed:
+                    completed_points.append(point)
+            markets["chromas"] = completed_points
         item_data["to"] = completed_day
     return item_data
 
