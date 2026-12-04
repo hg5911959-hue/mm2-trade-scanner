@@ -63,6 +63,7 @@ class ChromaDailyArchiveRowTests(IsolatedDataTestCase):
             "from": "2025-12-04",
             "to": "2026-12-04",
             "markets": {"chromas": [
+                {"day": "2025-12-04", "sold": 77, "price": 77.0},
                 {"day": "2026-12-03", "sold": 2, "price": 3.0},
                 {"day": "2026-12-04", "sold": 99, "price": 99.0},
             ]},
@@ -78,6 +79,12 @@ class ChromaDailyArchiveRowTests(IsolatedDataTestCase):
     def test_current_partial_day_trim_rejects_unexpected_date_window(self):
         payload = self.base_item({"chromas": []})
         payload["to"] = "2026-12-05"
+        with self.assertRaises(ValueError):
+            trim_chart_to_completed_day(payload, "2026-12-03")
+
+    def test_history_window_rejects_api_start_after_required_60_day_start(self):
+        payload = self.base_item({"chromas": []})
+        payload["from"] = "2026-10-06"
         with self.assertRaises(ValueError):
             trim_chart_to_completed_day(payload, "2026-12-03")
 
