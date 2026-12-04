@@ -94,8 +94,26 @@ class PreflightTests(IsolatedDataTestCase):
 
         with patch("tools.preflight.TELEGRAM_OPENER.open", return_value=Response()) as opener:
             checks = check_telegram_connection(env=self.env)
-        self.assertEqual(checks, ["Telegram Bot API rejected the bot token"])
+        self.assertEqual(checks, ["Telegram bot token is invalid or revoked (Unauthorized)"])
         self.assertEqual(opener.call_count, 1)
+
+    def test_telegram_connection_check_classifies_http_401_without_leaking_token(self):
+        import urllib.error
+
+        error = urllib.error.HTTPError(
+            "https://api.telegram.org/botsecret-token/getMe",
+            401,
+            "Unauthorized",
+            {},
+            None,
+        )
+        with patch("tools.preflight.TELEGRAM_OPENER.open", side_effect=error):
+            checks = check_telegram_connection(env=self.env)
+        self.assertEqual(
+            checks,
+            ["Telegram bot token is invalid or revoked (HTTP 401 Unauthorized)"],
+        )
+        self.assertNotIn("secret-token", " ".join(checks))
 
     def test_daily_notice_failure_is_not_recorded_and_can_retry(self):
         with patch("tools.preflight.TELEGRAM_OPENER.open", side_effect=OSError("network down")):
