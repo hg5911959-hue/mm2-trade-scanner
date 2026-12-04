@@ -49,7 +49,7 @@ class DailyArchiveWorkflowTests(IsolatedDataTestCase):
         self.assertIn("daily_archive == 'true'", workflow)
         self.assertIn("Dry-run full 214-weapon Chroma archive through Jina Reader", workflow)
         self.assertIn("python -m tools.robase_daily_archive", workflow)
-        self.assertIn('archive["rows"] == 214 * 365', workflow)
+        self.assertIn('archive["rows"] == 214 * 60', workflow)
 
     def test_all_embedded_python_scripts_compile(self):
         scripts = re.findall(r"python - <<'PY'\n(.*?)\n\s*PY(?:\n|$)", self.content, re.DOTALL)
@@ -103,6 +103,8 @@ class DailyArchiveWorkflowTests(IsolatedDataTestCase):
         self.assertIn("data/bloxswaps_items.json", self.content)
         module = (Path(__file__).resolve().parents[1] / "tools" / "robase_daily_archive.py").read_text(encoding="utf-8")
         self.assertIn("JINA_REQUEST_INTERVAL_SECONDS = 3.2", module)
+        self.assertIn("HISTORY_DAYS = 60", module)
+        self.assertIn("API_LOOKBACK_DAYS = 365", module)
         self.assertIn("https://r.jina.ai/http://", module)
         self.assertIn("for item_slug in weapon_slugs", module)
         self.assertNotIn("for item_slug in all_slugs", module)
@@ -124,7 +126,7 @@ class DailyArchiveWorkflowTests(IsolatedDataTestCase):
         module = (Path(__file__).resolve().parents[1] / "tools" / "robase_daily_archive.py").read_text(encoding="utf-8")
         self.assertIn('homepage_document = fetcher(ROOT + "/")', module)
         self.assertIn("parse_chromas_fee_from_reader_text(homepage_document)", module)
-        self.assertIn('f"{ROOT}/api.php?item={quote(item_slug, safe=\'\')}&days={HISTORY_DAYS + 3}"', module)
+        self.assertIn('f"{ROOT}/api.php?item={quote(item_slug, safe=\'\')}&days={API_LOOKBACK_DAYS}"', module)
         self.assertNotIn('f"{ROOT}/item/{item_slug}', module)
         self.assertNotIn('base = f"https://robase.gg/item/', self.content)
 
