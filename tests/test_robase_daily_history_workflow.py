@@ -69,6 +69,13 @@ class DailyArchiveWorkflowTests(IsolatedDataTestCase):
         weapon_gate = self.content[gate_start:gate_end]
         self.assertNotIn("all_catalog_complete", weapon_gate)
 
+    def test_daily_archive_bootstraps_from_homepage_not_blocked_item_route(self):
+        self.assertIn('base = "https://robase.gg/"', self.content)
+        self.assertIn("home_html = html", self.content)
+        self.assertIn("home_parser = parser", self.content)
+        self.assertNotIn('base = f"https://robase.gg/item/{slug}?days=365"', self.content)
+        self.assertNotIn('home_html = get("https://robase.gg/", 5_000_000)', self.content)
+
     def test_absent_chromas_series_is_recorded_as_zero_sales_not_missing_catalogue(self):
         self.assertIn("chromas_points_or_empty(item_data[\"markets\"])", self.content)
         self.assertIn('"scan_error_count": len(scan_errors)', self.content)
