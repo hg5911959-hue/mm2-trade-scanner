@@ -490,7 +490,7 @@ def build_daily_archive(
     heat_rows: list[dict] = []
 
     for item_slug in weapon_slugs:
-        item_url = f"{ROOT}/api.php?item={quote(item_slug, safe='')}&days={HISTORY_DAYS + 2}"
+        item_url = f"{ROOT}/api.php?item={quote(item_slug, safe='')}&days={HISTORY_DAYS + 3}"
         try:
             item_data = parse_jina_reader_json(fetcher(item_url))
             item_data["markets"] = validate_chromas_series_against_snapshot(
@@ -633,7 +633,7 @@ def build_daily_archive(
         "source": "ROBASE",
         "page": "https://r.jina.ai/http://robase.gg/",
         "fetch_transport": "Jina Reader, unauthenticated, 20 requests/minute",
-        "item_api_url": f"{ROOT}/api.php?item={{slug}}&days={HISTORY_DAYS + 2}",
+        "item_api_url": f"{ROOT}/api.php?item={{slug}}&days={HISTORY_DAYS + 3}",
         "active_price_marketplace": "chromas",
         "fee_percent": round(chromas_fee * 100, 4),
         "archive_start": archive_start,
