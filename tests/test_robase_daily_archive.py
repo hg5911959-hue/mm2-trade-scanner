@@ -1,6 +1,7 @@
 """Unit tests for the Chroma.gg daily archive row builder."""
 
 from test_support import IsolatedDataTestCase
+from urllib.error import HTTPError
 
 from tools.robase_daily_archive import (
     build_chromas_daily_rows,
@@ -56,6 +57,38 @@ class ChromaDailyArchiveRowTests(IsolatedDataTestCase):
         self.assertEqual(captured["timeout"], 30)
         self.assertEqual(captured["engine"], "direct")
         self.assertEqual(delays, [3.2])
+
+    def test_direct_engine_401_falls_back_to_unauthenticated_reader(self):
+        calls = []
+        delays = []
+
+        class FakeResponse:
+            status = 200
+
+            def __enter__(self):
+                return self
+
+            def __exit__(self, exc_type, exc, traceback):
+                return False
+
+            def read(self, limit):
+                return b"Title: robase.gg\\nMarkdown Content:\\n{}"
+
+        def fake_opener(request, timeout):
+            calls.append(request.get_header("X-engine"))
+            if len(calls) == 1:
+                raise HTTPError(request.full_url, 401, "Unauthorized", {}, None)
+            return FakeResponse()
+
+        document = fetch_jina_document(
+            "https://robase.gg/api.php?item=alienbeam&days=365",
+            request_opener=fake_opener,
+            sleeper=delays.append,
+            interval_seconds=3.2,
+        )
+        self.assertIn("Markdown Content:", document)
+        self.assertEqual(calls, ["direct", None])
+        self.assertEqual(delays, [3.2, 3.2])
 
     def test_current_partial_day_is_trimmed_to_60_completed_chromas_days(self):
         payload = {
