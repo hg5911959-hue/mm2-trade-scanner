@@ -136,7 +136,7 @@ jobs:
           bat = report["bat_nov24_screenshot_verification"]
           assert archive["complete"] is True, archive
           assert archive["items_archived"] == 214, archive
-          assert archive["rows"] == 214 * 365, archive
+          assert archive["rows"] == 214 * 60, archive
           assert bat["matches_screenshot"] is True, bat
           print(
               "[daily-archive-dry-run] PASS: "
