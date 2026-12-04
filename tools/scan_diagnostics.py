@@ -43,10 +43,14 @@ def summarize_scan_state(
     expected = None
     mapped = None
     coverage = None
+    non_weapon_count = None
     if isinstance(mapping_audit, Mapping):
         raw_expected = mapping_audit.get("expected")
         missing = mapping_audit.get("missing")
         ambiguous = mapping_audit.get("ambiguous")
+        non_weapons = mapping_audit.get("non_weapons")
+        if isinstance(non_weapons, list):
+            non_weapon_count = len(non_weapons)
         if (
             type(raw_expected) is int
             and raw_expected > 0
@@ -74,5 +78,6 @@ def summarize_scan_state(
         "unmatched_name_count": valid_unmatched_count,
         "identity_map_expected": expected,
         "identity_map_mapped": mapped,
+        "identity_map_non_weapon_count": non_weapon_count,
         "identity_map_coverage_percent": coverage,
     }
