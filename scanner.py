@@ -188,6 +188,7 @@ UNMATCHED_NAME_RETENTION_DAYS = 14
 MAINTENANCE_FILE = Path("data/maintenance_alerts.json")
 BLOXSWAPS_PAGE_SIZE = 20
 MAX_FEED_PAGES = CONFIG.max_feed_pages
+MAX_SEEN_BOUNDARY_LOOKAHEAD_PAGES = 1
 VALUES_REVALIDATION_INTERVAL_SECONDS = 24 * 60 * 60
 _CASH_FILTER_REQUESTED = CONFIG.cash_filter
 _DEFAULT_VALUES_TTL_SECONDS = CONFIG.default_values_ttl_seconds
@@ -1162,6 +1163,7 @@ class IncrementalFeedState:
     raw_feed_ids_seen: set = dataclass_field(default_factory=set)
     duplicate_raw_feed_records: int = 0
     boundary_unverified_ids: set = dataclass_field(default_factory=set)
+    boundary_lookahead_pages_scanned: int = 0
 
 
 def _new_incremental_feed_state(
@@ -1372,12 +1374,14 @@ def _scan_incremental_cursor_pages(
     if cursor:
         while cursor and state.pages_scanned < MAX_FEED_PAGES:
             if state.boundary_reached:
-                # Direct ID lookups resolve watched posts; cursor lookahead is
-                # only a fallback for unresolved pending IDs.
-                if not state.pending_remaining:
-                    break
-                if state.backlog_pages_scanned >= MAX_BACKLOG_RECHECK_PAGES:
-                    state.backlog_page_limit_reached = True
+                if state.pending_remaining:
+                    if state.backlog_pages_scanned >= MAX_BACKLOG_RECHECK_PAGES:
+                        state.backlog_page_limit_reached = True
+                        break
+                elif (
+                    state.boundary_lookahead_pages_scanned
+                    >= MAX_SEEN_BOUNDARY_LOOKAHEAD_PAGES
+                ):
                     break
             payload = bloxswaps_api_get_json(
                 "/trade-posts", {"cursor": cursor, "pageSize": BLOXSWAPS_PAGE_SIZE}
@@ -1387,13 +1391,22 @@ def _scan_incremental_cursor_pages(
             page_items = payload["items"]
             state.api_posts_scanned += len(page_items)
             boundary_before_page = state.boundary_reached
+            pending_before_page = bool(state.pending_remaining)
             state.pages_scanned += 1
             if boundary_before_page:
-                state.backlog_pages_scanned += 1
+                if pending_before_page:
+                    state.backlog_pages_scanned += 1
+                else:
+                    state.boundary_lookahead_pages_scanned += 1
             _consume_incremental_posts(
                 state, page_items, compare_html=False, track_raw_duplicates=True
             )
-            if state.boundary_reached and not state.pending_remaining:
+            if (
+                state.boundary_reached
+                and not state.pending_remaining
+                and state.boundary_lookahead_pages_scanned
+                >= MAX_SEEN_BOUNDARY_LOOKAHEAD_PAGES
+            ):
                 break
             next_cursor = (payload.get("meta") or {}).get("cursor")
             if not next_cursor:
@@ -1443,6 +1456,7 @@ def _finalize_incremental_feed(state: IncrementalFeedState, stats: dict, api_onl
         "pagination_api_posts": state.api_posts_scanned,
         "duplicate_raw_feed_records": state.duplicate_raw_feed_records,
         "boundary_unverified_ids": sorted(state.boundary_unverified_ids),
+        "boundary_lookahead_pages_scanned": state.boundary_lookahead_pages_scanned,
         "pagination_complete": pagination_complete,
         "pagination_source": "BloxSwaps API only" if api_only else "RSC + cursor API",
         "seen_boundary_reached": state.boundary_reached,
