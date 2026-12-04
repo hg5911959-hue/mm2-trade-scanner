@@ -2,7 +2,7 @@
 
 import unittest
 
-from tools.robase_daily_archive import build_chromas_daily_rows
+from tools.robase_daily_archive import build_chromas_daily_rows, fetch_jina_document
 
 
 class ChromaDailyArchiveRowTests(unittest.TestCase):
@@ -13,6 +13,43 @@ class ChromaDailyArchiveRowTests(unittest.TestCase):
             "to": "2026-12-04",
             "markets": markets,
         }
+
+    def test_jina_fetch_uses_free_reader_proxy_and_rate_interval(self):
+        captured = {}
+        delays = []
+
+        class FakeResponse:
+            status = 200
+
+            def __enter__(self):
+                return self
+
+            def __exit__(self, exc_type, exc, traceback):
+                return False
+
+            def read(self, limit):
+                return b"Title: robase.gg\\nMarkdown Content:\\n{}"
+
+        def fake_opener(request, timeout):
+            captured["url"] = request.full_url
+            captured["timeout"] = timeout
+            captured["engine"] = request.get_header("X-engine")
+            return FakeResponse()
+
+        document = fetch_jina_document(
+            "https://robase.gg/api.php?item=heat&days=365",
+            request_opener=fake_opener,
+            sleeper=delays.append,
+            interval_seconds=3.2,
+        )
+        self.assertIn("Markdown Content:", document)
+        self.assertEqual(
+            captured["url"],
+            "https://r.jina.ai/http://robase.gg/api.php?item=heat&days=365",
+        )
+        self.assertEqual(captured["timeout"], 30)
+        self.assertEqual(captured["engine"], "direct")
+        self.assertEqual(delays, [3.2])
 
     def test_absent_chromas_series_creates_zero_sale_blank_price_rows(self):
         rows = build_chromas_daily_rows("bat", self.base_item({}), 0.05)
