@@ -23,9 +23,10 @@ class WorkflowReliabilityTests(IsolatedDataTestCase):
         self.assertIn("ruff check --select F .", workflow)
 
     def test_production_scanner_does_not_send_routine_scan_summaries_to_telegram(self):
-        workflow = (ROOT / ".github/workflows/scan-core.yml").read_text(encoding="utf-8")
-        self.assertNotIn('MM2_TELEGRAM_SCAN_SUMMARY: "true"', workflow)
-        self.assertNotIn("MM2_TELEGRAM_SCAN_SUMMARY: 'true'", workflow)
+        for name in ("scan.yml", "scan-core.yml"):
+            workflow = (ROOT / ".github/workflows" / name).read_text(encoding="utf-8")
+            self.assertNotIn('MM2_TELEGRAM_SCAN_SUMMARY: "true"', workflow)
+            self.assertNotIn("MM2_TELEGRAM_SCAN_SUMMARY: 'true'", workflow)
 
     def test_ci_cancels_superseded_runs_for_the_same_pull_request(self):
         workflow = (ROOT / ".github/workflows/tests.yml").read_text(encoding="utf-8")
