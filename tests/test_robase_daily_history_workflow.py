@@ -15,6 +15,16 @@ class DailyArchiveWorkflowTests(IsolatedDataTestCase):
     def setUpClass(cls):
         cls.content = WORKFLOW.read_text(encoding="utf-8")
 
+    def test_robase_and_rblxvalue_writers_share_archive_branch_concurrency(self):
+        robase_workflow = self.content
+        rblxvalue_workflow = (
+            WORKFLOW.parent / "rblxvalue-daily-history.yml"
+        ).read_text(encoding="utf-8")
+        self.assertIn("group: robase-daily-history", robase_workflow)
+        self.assertIn("group: robase-daily-history", rblxvalue_workflow)
+        self.assertIn("cancel-in-progress: false", robase_workflow)
+        self.assertIn("cancel-in-progress: false", rblxvalue_workflow)
+
     def test_persistent_history_branch_is_checked_out_before_append(self):
         checkout = self.content.index("- name: Checkout persistent daily-history branch")
         append = self.content.index("- name: Append validated daily weapon observations")
