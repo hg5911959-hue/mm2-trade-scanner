@@ -23,3 +23,5 @@ The BaT screenshot for 24 November 2026 is used as a fixed regression check for 
 ## Legacy data
 
 The historical all-marketplace archive is retained only as a legacy audit artifact. It is not used by production cash pricing or the active daily-chart shadow selector.
+
+The daily series remains an isolated dry-run shadow input; it does not replace the production 7-day cash-price source or emit trade alerts.
