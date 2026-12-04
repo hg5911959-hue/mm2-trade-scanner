@@ -471,7 +471,9 @@ jobs:
               "days_with_price": sum(item["days_with_price"] for item in archive_items),
               "schema": ["robase_slug", "item_id", "item_name", "date", "all_marketplaces_sold", "all_marketplaces_price_after_fee"],
               "price_definition": "ROBASE All marketplaces: sales-weighted daily average after each marketplace fee; blank when no priced sales; missing dates represented by sold=0 and blank price.",
-              "note": "Includes all ROBASE catalog items; weapon-only filtering is a separate downstream step."
+              "legacy_only": True,
+              "used_for_active_cash_pricing": False,
+              "note": "Legacy aggregate archive retained for audit only; the active cash and daily-shadow price source is Chroma.gg."
           }
           report["sample_10_items"] = sample_results
           report["item_api_url"] = api_url
@@ -499,10 +501,18 @@ jobs:
               json.dump(report, f, ensure_ascii=False, indent=2)
           with open("robase-chart-diagnostics/bat_nov24_verification.json", "w", encoding="utf-8") as f:
               json.dump(bat_verification, f, ensure_ascii=False, indent=2)
+          bat_chromas_api = {
+              **bat_api,
+              "markets": {"chromas": bat_api["markets"]["chromas"]},
+          }
+          selected_chromas_api = {
+              **api_data,
+              "markets": {"chromas": api_data["markets"]["chromas"]},
+          }
           with open("robase-chart-diagnostics/bat_item_api.json", "w", encoding="utf-8") as f:
-              json.dump(bat_api, f, ensure_ascii=False, indent=2)
+              json.dump(bat_chromas_api, f, ensure_ascii=False, indent=2)
           with open("robase-chart-diagnostics/item_api.json", "w", encoding="utf-8") as f:
-              json.dump(api_data, f, ensure_ascii=False, indent=2)
+              json.dump(selected_chromas_api, f, ensure_ascii=False, indent=2)
           csv_fields = ["date", "chromas_sold", "chromas_price_after_fee"]
           with open("robase-chart-diagnostics/daily_series.csv", "w", encoding="utf-8", newline="") as f:
               writer = csv.DictWriter(f, fieldnames=csv_fields)
