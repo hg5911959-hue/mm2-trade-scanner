@@ -327,7 +327,7 @@ def plan_downgrade_chain(
         stages.append({
             "stage": stage_number,
             "offer_id": candidate["offer_id"],
-            "owner": raw_offer.get("owner") if isinstance(raw_offer, Mapping) else None,
+            "owner": candidate["offer"].get("owner"),
             "offer_age_seconds": (
                 candidate["age_seconds"] if candidate["age_seconds"] < 2**31 - 1 else None
             ),
