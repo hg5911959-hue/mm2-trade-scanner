@@ -909,22 +909,22 @@ jobs:
 
           now = datetime.now(ZoneInfo("Africa/Algiers"))
           target, prices = load_exact_previous_day_prices(
-              history_path="robase-daily-history/data/weapons_daily_all_marketplaces_after_fees.csv",
+              history_path="robase-daily-history/data/weapons_daily_chromas_after_fees.csv",
               identity_map_path="robase-daily-history/data/weapon_identity_map.json",
               now=now,
           )
           expected = (now.date() - timedelta(days=1)).isoformat()
           if target != expected or len(prices) != 214:
               raise SystemExit("Previous-day lookup returned the wrong date or incomplete weapon coverage")
-          manifest = json.loads(Path("robase-daily-history/data/manifest.json").read_text(encoding="utf-8"))
+          manifest = json.loads(Path("robase-daily-history/data/chromas_manifest.json").read_text(encoding="utf-8"))
           if manifest.get("last_date") != target or manifest.get("weapon_count") != 214:
               raise SystemExit("Persistent archive manifest does not match the selected previous completed day")
           if manifest.get("daily_rows") != manifest.get("dates_covered", 0) * 214:
               raise SystemExit("Persistent archive manifest row count is inconsistent with its date coverage")
           bat = prices.get("bat")
           if target == "2026-11-24":
-              if not bat or bat["all_marketplaces_sold"] != 142 or bat["cash_price_usd"] is None or abs(bat["cash_price_usd"] - 3.7252331) > 1e-9:
-                  raise SystemExit("Bat 2026-11-24 reference does not match the verified ROBASE tooltip")
+              if not bat or bat["chromas_sold"] != 9 or bat["cash_price_usd"] is None or abs(bat["cash_price_usd"] - 2.67) > 1e-9:
+                  raise SystemExit("Bat 2026-11-24 Chroma.gg reference does not match the verified screenshot")
           priced = sum(1 for row in prices.values() if row["cash_price_usd"] is not None)
           eligible = sum(1 for row in prices.values() if row["eligible_for_cash_alerts"])
           low_sample = sum(1 for row in prices.values() if row["status"] == "low_sample_daily_close")
