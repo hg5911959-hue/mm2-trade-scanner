@@ -34,9 +34,9 @@ class DailyArchiveWorkflowTests(IsolatedDataTestCase):
         self.assertNotIn("today_utc = datetime.now(timezone.utc).date()", self.content)
 
     def test_append_requires_previous_completed_day_in_incoming_matrix(self):
-        self.assertIn("max(incoming_days) != yesterday_key", self.content)
-        self.assertIn("yesterday_key not in incoming_days", self.content)
-        self.assertIn("Expected exactly 214 exact weapon identities", self.content)
+        self.assertIn("max(incoming_chromas_days) != yesterday_key", self.content)
+        self.assertIn("yesterday_key not in incoming_chromas_days", self.content)
+        self.assertIn("Expected exactly 214 exact Chroma.gg weapon identities", self.content)
 
     def test_append_rejects_non_canonical_dates(self):
         self.assertIn("parsed_day.isoformat() != day", self.content)
@@ -58,7 +58,7 @@ class DailyArchiveWorkflowTests(IsolatedDataTestCase):
         self.assertIn('bat["cash_price_usd"] - 2.67', self.content)
         self.assertIn("Chroma.gg reference does not match the verified screenshot", self.content)
         self.assertIn('csv_fields = ["date", "chromas_sold", "chromas_price_after_fee"]', self.content)
-        self.assertIn('"used_for_active_cash_pricing": False', self.content)
+        self.assertIn('"used_for_active_cash_pricing": True', self.content)
         self.assertNotIn("tooltip_target_scan", self.content)
 
     def test_post_append_verification_requires_full_weapon_coverage(self):
