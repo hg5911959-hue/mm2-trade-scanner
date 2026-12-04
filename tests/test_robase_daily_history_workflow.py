@@ -61,6 +61,12 @@ class DailyArchiveWorkflowTests(IsolatedDataTestCase):
         self.assertIn('"used_for_active_cash_pricing": False', self.content)
         self.assertNotIn("tooltip_target_scan", self.content)
 
+    def test_absent_chromas_series_is_recorded_as_zero_sales_not_missing_catalogue(self):
+        self.assertIn("chromas_points_or_empty(item_data[\"markets\"])", self.content)
+        self.assertIn('"scan_error_count": len(scan_errors)', self.content)
+        self.assertIn('"scan_errors": scan_errors[:50]', self.content)
+        self.assertIn("ROBASE Chroma.gg series must be a list or null", (Path(__file__).resolve().parents[1] / "tools" / "robase_daily_chart_prices.py").read_text(encoding="utf-8"))
+
     def test_post_append_verification_requires_full_weapon_coverage(self):
         verify_start = self.content.index("- name: Verify previous completed-day selector")
         verify_end = self.content.index("- name: Upload diagnostic report", verify_start)
