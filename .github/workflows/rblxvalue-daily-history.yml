@@ -15,7 +15,7 @@ on:
       - "tools/rblxvalue_daily.py"
 
 concurrency:
-  group: rblxvalue-daily-history
+  group: robase-daily-history
   cancel-in-progress: false
 
 permissions:
