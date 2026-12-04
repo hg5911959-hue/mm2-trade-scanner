@@ -55,18 +55,50 @@ def check_telegram_connection(*, env=None):
         request = urllib.request.Request(url, headers={"Accept": "application/json"})
         try:
             with TELEGRAM_OPENER.open(request, timeout=10) as response:
-                if response.status != 200:
-                    return [failure]
-                payload = json.loads(response.read(8192).decode("utf-8"))
+                status = response.status
+                raw_payload = response.read(8192)
+            payload = json.loads(raw_payload.decode("utf-8"))
+            if status != 200:
+                description = (
+                    payload.get("description", "")
+                    if isinstance(payload, dict)
+                    else ""
+                )
+                if method == "getMe" and status == 401:
+                    return ["Telegram bot token is invalid or revoked (HTTP 401 Unauthorized)"]
+                if method == "getChat" and status in {400, 403}:
+                    return ["Telegram bot cannot access the configured target chat (HTTP " + str(status) + ")"]
+                if status == 429:
+                    return ["Telegram Bot API rate limit reached during preflight (HTTP 429)"]
+                return [failure + " (HTTP " + str(status) + ")" + (
+                    ": " + description[:120] if description else ""
+                )]
             if not isinstance(payload, dict) or payload.get("ok") is not True:
-                return [failure]
+                description = (
+                    payload.get("description", "")
+                    if isinstance(payload, dict)
+                    else ""
+                )
+                if method == "getMe" and str(description).casefold() == "unauthorized":
+                    return ["Telegram bot token is invalid or revoked (Unauthorized)"]
+                return [failure + (": " + str(description)[:120] if description else "")]
             if method == "getChat":
                 result = payload.get("result")
                 candidate = result.get("type") if isinstance(result, dict) else None
                 if candidate in {"private", "group", "supergroup", "channel"}:
                     chat_type = candidate
+        except urllib.error.HTTPError as exc:
+            # HTTPError is also a URLError; classify it first without ever logging
+            # its URL, which contains the bot token.
+            if method == "getMe" and exc.code == 401:
+                return ["Telegram bot token is invalid or revoked (HTTP 401 Unauthorized)"]
+            if method == "getChat" and exc.code in {400, 403}:
+                return ["Telegram bot cannot access the configured target chat (HTTP " + str(exc.code) + ")"]
+            if exc.code == 429:
+                return ["Telegram Bot API rate limit reached during preflight (HTTP 429)"]
+            return [failure + " (HTTP " + str(exc.code) + ")"]
         except (OSError, TimeoutError, ValueError, urllib.error.URLError):
-            return [f"{failure} (connection or response error)"]
+            return [f"{failure} (network, timeout, or invalid JSON response)"]
 
     # Export only a fixed, non-identifying chat type. Never write chat IDs,
     # usernames, titles, or other Telegram account metadata to workflow outputs.
