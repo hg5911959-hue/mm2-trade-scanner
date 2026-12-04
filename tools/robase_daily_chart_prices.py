@@ -1,4 +1,4 @@
-"""Read-only lookup for the completed ROBASE All marketplaces daily close.
+"""Read-only lookup for the completed ROBASE Chroma.gg daily close.
 
 This module deliberately does not change production valuation. It provides a
 strict, independently testable selector for the previous Algeria calendar day.
@@ -16,11 +16,11 @@ FIELDS = (
     "item_id",
     "item_name",
     "date",
-    "all_marketplaces_sold",
-    "all_marketplaces_price_after_fee",
+    "chromas_sold",
+    "chromas_price_after_fee",
 )
 DEFAULT_TIMEZONE = "Africa/Algiers"
-DEFAULT_HISTORY = Path("robase-daily-history/data/weapons_daily_all_marketplaces_after_fees.csv")
+DEFAULT_HISTORY = Path("robase-daily-history/data/weapons_daily_chromas_after_fees.csv")
 DEFAULT_IDENTITY_MAP = Path("robase-daily-history/data/weapon_identity_map.json")
 MIN_DAILY_SALES_FOR_ALERTS = 3
 
@@ -79,7 +79,7 @@ def load_daily_prices(
     target_date: str,
     weapon_slugs: set[str],
 ) -> dict[str, dict]:
-    """Load exactly one complete weapon/date matrix; blank prices remain unavailable."""
+    """Load exactly one complete Chroma.gg weapon/date matrix; blank prices remain unavailable."""
     try:
         parsed_target = date.fromisoformat(target_date)
         if parsed_target.isoformat() != target_date:
@@ -110,12 +110,12 @@ def load_daily_prices(
             if slug in result:
                 raise ValueError(f"duplicate weapon/date observation: {slug}/{target_date}")
             try:
-                sold = int(row["all_marketplaces_sold"])
+                sold = int(row["chromas_sold"])
             except (TypeError, ValueError) as exc:
                 raise ValueError(f"invalid daily sales count for {slug}") from exc
             if sold < 0:
                 raise ValueError(f"negative daily sales count for {slug}")
-            raw_price = row["all_marketplaces_price_after_fee"]
+            raw_price = row["chromas_price_after_fee"]
             if raw_price == "":
                 price = None
             else:
@@ -128,7 +128,7 @@ def load_daily_prices(
             result[slug] = {
                 "robase_slug": slug,
                 "date": target_date,
-                "all_marketplaces_sold": sold,
+                "chromas_sold": sold,
                 "cash_price_usd": price,
                 "price_display": f"${price:.2f}" if price is not None else "",
                 "status": (
@@ -137,7 +137,7 @@ def load_daily_prices(
                     else "verified_daily_close"
                 ),
                 "eligible_for_cash_alerts": price is not None and sold >= MIN_DAILY_SALES_FOR_ALERTS,
-                "source": "ROBASE All marketplaces price after fee",
+                "source": "ROBASE Chroma.gg daily price after fee",
             }
 
     if set(result) != weapon_slugs:
@@ -166,7 +166,7 @@ def load_exact_previous_day_prices(
     timezone_name: str = DEFAULT_TIMEZONE,
     expected_count: int = 214,
 ) -> tuple[str, dict[str, dict]]:
-    """Resolve yesterday using only the persisted exact weapon identity map."""
+    """Resolve yesterday's Chroma.gg point using the persisted exact weapon identity map."""
     slugs = expected_weapon_slugs(identity_map_path, expected_count=expected_count)
     return load_previous_day_prices(
         history_path,

@@ -8,6 +8,7 @@ from pathlib import Path
 from test_support import IsolatedDataTestCase
 
 from tools.robase_daily_chart_prices import (
+    DEFAULT_HISTORY,
     FIELDS,
     expected_weapon_slugs,
     get_marketplace_fee,
@@ -28,6 +29,9 @@ class DailyChartPriceLookupTests(IsolatedDataTestCase):
             writer.writeheader()
             writer.writerows(rows)
         return path
+
+    def test_default_history_is_chromas_only(self):
+        self.assertEqual(DEFAULT_HISTORY.name, "weapons_daily_chromas_after_fees.csv")
 
     def test_marketplace_fee_requires_explicit_finite_rate(self):
         self.assertAlmostEqual(get_marketplace_fee({"star": 0.32}, "star"), 0.32)
@@ -51,36 +55,37 @@ class DailyChartPriceLookupTests(IsolatedDataTestCase):
         with self.assertRaises(ValueError):
             previous_completed_day(datetime(2026, 11, 25, 12, 0))
 
-    def test_previous_day_returns_exact_all_marketplaces_price(self):
+    def test_previous_day_returns_exact_chromas_gg_price(self):
         path = self._write([
-            {"robase_slug": "bat", "item_id": "628", "item_name": "Bat", "date": "2026-11-24", "all_marketplaces_sold": "142", "all_marketplaces_price_after_fee": "3.7252331"},
-            {"robase_slug": "heat", "item_id": "1", "item_name": "Heat", "date": "2026-11-24", "all_marketplaces_sold": "0", "all_marketplaces_price_after_fee": ""},
+            {"robase_slug": "bat", "item_id": "628", "item_name": "Bat", "date": "2026-11-24", "chromas_sold": "9", "chromas_price_after_fee": "2.67"},
+            {"robase_slug": "heat", "item_id": "1", "item_name": "Heat", "date": "2026-11-24", "chromas_sold": "0", "chromas_price_after_fee": ""},
         ])
         now = datetime(2026, 11, 25, 12, 0, tzinfo=timezone.utc)
         target, rows = load_previous_day_prices(path, {"bat", "heat"}, now=now)
         self.assertEqual(target, "2026-11-24")
-        self.assertEqual(rows["bat"]["cash_price_usd"], 3.7252331)
-        self.assertEqual(rows["bat"]["all_marketplaces_sold"], 142)
+        self.assertEqual(rows["bat"]["cash_price_usd"], 2.67)
+        self.assertEqual(rows["bat"]["chromas_sold"], 9)
+        self.assertEqual(rows["bat"]["source"], "ROBASE Chroma.gg daily price after fee")
         self.assertIsNone(rows["heat"]["cash_price_usd"])
         self.assertEqual(rows["heat"]["status"], "unavailable_no_priced_sales")
 
     def test_missing_weapon_fails_closed(self):
         path = self._write([
-            {"robase_slug": "bat", "item_id": "628", "item_name": "Bat", "date": "2026-11-24", "all_marketplaces_sold": "142", "all_marketplaces_price_after_fee": "3.7252331"},
+            {"robase_slug": "bat", "item_id": "628", "item_name": "Bat", "date": "2026-11-24", "chromas_sold": "9", "chromas_price_after_fee": "2.67"},
         ])
         with self.assertRaisesRegex(ValueError, "incomplete daily weapon coverage"):
             load_daily_prices(path, "2026-11-24", {"bat", "heat"})
 
     def test_one_or_two_daily_sales_are_not_alert_eligible(self):
         path = self._write([
-            {"robase_slug": "bat", "item_id": "628", "item_name": "Bat", "date": "2026-11-24", "all_marketplaces_sold": "1", "all_marketplaces_price_after_fee": "3.72"},
+            {"robase_slug": "bat", "item_id": "628", "item_name": "Bat", "date": "2026-11-24", "chromas_sold": "1", "chromas_price_after_fee": "3.72"},
         ])
         row = load_daily_prices(path, "2026-11-24", {"bat"})["bat"]
         self.assertEqual(row["status"], "low_sample_daily_close")
         self.assertFalse(row["eligible_for_cash_alerts"])
 
     def test_duplicate_weapon_day_fails_closed(self):
-        row = {"robase_slug": "bat", "item_id": "628", "item_name": "Bat", "date": "2026-11-24", "all_marketplaces_sold": "142", "all_marketplaces_price_after_fee": "3.7252331"}
+        row = {"robase_slug": "bat", "item_id": "628", "item_name": "Bat", "date": "2026-11-24", "chromas_sold": "9", "chromas_price_after_fee": "2.67"}
         path = self._write([row, row])
         with self.assertRaisesRegex(ValueError, "duplicate weapon/date"):
             load_daily_prices(path, "2026-11-24", {"bat"})
@@ -90,8 +95,8 @@ class DailyChartPriceLookupTests(IsolatedDataTestCase):
             with self.subTest(price=bad_price):
                 path = self._write([
                     {"robase_slug": "bat", "item_id": "628", "item_name": "Bat",
-                     "date": "2026-11-24", "all_marketplaces_sold": "3",
-                     "all_marketplaces_price_after_fee": bad_price},
+                     "date": "2026-11-24", "chromas_sold": "3",
+                     "chromas_price_after_fee": bad_price},
                 ])
                 with self.assertRaisesRegex(ValueError, "invalid priced-sales observation"):
                     load_daily_prices(path, "2026-11-24", {"bat"})
@@ -126,8 +131,8 @@ class DailyChartPriceLookupTests(IsolatedDataTestCase):
         path.write_text(json.dumps({"a": {"robase_slug": "bat"}, "b": {"robase_slug": "heat"}}), encoding="utf-8")
         self.assertEqual(expected_weapon_slugs(path, expected_count=2), {"bat", "heat"})
         history = self._write([
-            {"robase_slug": "bat", "item_id": "628", "item_name": "Bat", "date": "2026-11-24", "all_marketplaces_sold": "142", "all_marketplaces_price_after_fee": "3.7252331"},
-            {"robase_slug": "heat", "item_id": "1", "item_name": "Heat", "date": "2026-11-24", "all_marketplaces_sold": "0", "all_marketplaces_price_after_fee": ""},
+            {"robase_slug": "bat", "item_id": "628", "item_name": "Bat", "date": "2026-11-24", "chromas_sold": "9", "chromas_price_after_fee": "2.67"},
+            {"robase_slug": "heat", "item_id": "1", "item_name": "Heat", "date": "2026-11-24", "chromas_sold": "0", "chromas_price_after_fee": ""},
         ])
         target, prices = load_exact_previous_day_prices(
             history,
@@ -136,7 +141,7 @@ class DailyChartPriceLookupTests(IsolatedDataTestCase):
             expected_count=2,
         )
         self.assertEqual(target, "2026-11-24")
-        self.assertEqual(prices["bat"]["cash_price_usd"], 3.7252331)
+        self.assertEqual(prices["bat"]["cash_price_usd"], 2.67)
 
 
 if __name__ == "__main__":

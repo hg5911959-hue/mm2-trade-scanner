@@ -73,7 +73,7 @@ def build_daily_chart_shadow_catalog(
         if not isinstance(observation, dict) or observation.get("robase_slug") != slug:
             raise ValueError(f"daily chart slug identity mismatch: {slug}")
         entry = shadow_rows[slug]
-        sold = observation.get("all_marketplaces_sold")
+        sold = observation.get("chromas_sold")
         price = observation.get("cash_price_usd")
         if type(sold) is not int or sold < 0:
             raise ValueError(f"invalid daily sales count for {slug}")
@@ -93,7 +93,7 @@ def build_daily_chart_shadow_catalog(
             "verified_at_utc": stamp,
             "price_sample_count": sold,
             "price_window_days": 1,
-            "notes": f"ROBASE All marketplaces price after fee; daily close {next(iter(dates))}; {sold} sales",
+            "notes": f"ROBASE Chroma.gg daily price after fee; daily close {next(iter(dates))}; {sold} sales",
         })
         eligible += 1
     return shadow, {

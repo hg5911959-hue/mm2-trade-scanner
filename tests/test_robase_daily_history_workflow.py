@@ -1,6 +1,8 @@
 """Regression guards for the daily ROBASE archive workflow ordering and timezone."""
 
 from pathlib import Path
+import re
+import textwrap
 
 from test_support import IsolatedDataTestCase
 
@@ -20,14 +22,21 @@ class DailyArchiveWorkflowTests(IsolatedDataTestCase):
         self.assertLess(append, verify)
         self.assertLess(verify, upload)
 
+    def test_all_embedded_python_scripts_compile(self):
+        scripts = re.findall(r"python - <<'PY'\n(.*?)\n\s*PY(?:\n|$)", self.content, re.DOTALL)
+        self.assertTrue(scripts, "expected embedded Python scripts in the workflow")
+        for index, script in enumerate(scripts, start=1):
+            with self.subTest(script=index):
+                compile(textwrap.dedent(script), f"robase-daily-history-{index}", "exec")
+
     def test_archive_uses_algeria_local_calendar_day(self):
         self.assertIn('datetime.now(ZoneInfo("Africa/Algiers"))', self.content)
         self.assertNotIn("today_utc = datetime.now(timezone.utc).date()", self.content)
 
     def test_append_requires_previous_completed_day_in_incoming_matrix(self):
-        self.assertIn("max(incoming_days) != yesterday_key", self.content)
-        self.assertIn("yesterday_key not in incoming_days", self.content)
-        self.assertIn("Expected exactly 214 exact weapon identities", self.content)
+        self.assertIn("max(incoming_chromas_days) != yesterday_key", self.content)
+        self.assertIn("yesterday_key not in incoming_chromas_days", self.content)
+        self.assertIn("Expected exactly 214 exact Chroma.gg weapon identities", self.content)
 
     def test_append_rejects_non_canonical_dates(self):
         self.assertIn("parsed_day.isoformat() != day", self.content)
@@ -38,6 +47,19 @@ class DailyArchiveWorkflowTests(IsolatedDataTestCase):
         verify_block = self.content[verify_start:verify_end]
         self.assertIn('manifest.get("last_date") != target', verify_block)
         self.assertIn('manifest.get("daily_rows") != manifest.get("dates_covered", 0) * 214', verify_block)
+
+    def test_daily_archive_contains_chromas_only_weapon_series_and_screenshot_gate(self):
+        self.assertIn("weapons_daily_chromas_after_fees.csv", self.content)
+        self.assertIn("chromas_price_after_fee", self.content)
+        self.assertIn("weapon_chromas_archive_complete", self.content)
+        self.assertIn("chromas_manifest_target", self.content)
+        self.assertIn("data/chromas_manifest.json", self.content)
+        self.assertIn('bat["chromas_sold"] != 9', self.content)
+        self.assertIn('bat["cash_price_usd"] - 2.67', self.content)
+        self.assertIn("Chroma.gg reference does not match the verified screenshot", self.content)
+        self.assertIn('csv_fields = ["date", "chromas_sold", "chromas_price_after_fee"]', self.content)
+        self.assertIn('"used_for_active_cash_pricing": False', self.content)
+        self.assertNotIn("tooltip_target_scan", self.content)
 
     def test_post_append_verification_requires_full_weapon_coverage(self):
         verify_start = self.content.index("- name: Verify previous completed-day selector")
