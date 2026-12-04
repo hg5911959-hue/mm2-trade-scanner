@@ -118,7 +118,7 @@ jobs:
           mkdir -p "$RUNNER_TEMP/robase-daily-input" "$RUNNER_TEMP/robase-daily-output"
           git show refs/remotes/origin/robase-prices:data/robase_prices.json > "$RUNNER_TEMP/robase-daily-input/robase_prices.json"
           git show refs/remotes/origin/state:data/bloxswaps_items.json > "$RUNNER_TEMP/robase-daily-input/bloxswaps_items.json"
-          python tools/robase_daily_archive.py \
+          python -m tools.robase_daily_archive \
             --robase-catalog "$RUNNER_TEMP/robase-daily-input/robase_prices.json" \
             --bloxswaps-catalog "$RUNNER_TEMP/robase-daily-input/bloxswaps_items.json" \
             --output-dir "$RUNNER_TEMP/robase-daily-output"
