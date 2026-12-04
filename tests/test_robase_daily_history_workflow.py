@@ -22,6 +22,20 @@ class DailyArchiveWorkflowTests(IsolatedDataTestCase):
         self.assertLess(append, verify)
         self.assertLess(verify, upload)
 
+    def test_pricing_ci_scopes_live_222_validation_to_active_price_code(self):
+        workflow = (
+            Path(__file__).resolve().parents[1]
+            / ".github"
+            / "workflows"
+            / "robase-pricing-tests.yml"
+        ).read_text(encoding="utf-8")
+        self.assertIn("Detect active ROBASE pricing changes", workflow)
+        self.assertIn("steps.active_robase_changes.outputs.required == 'true'", workflow)
+        self.assertIn("Could not determine PR diff; keeping live validation enabled.", workflow)
+        self.assertIn("tools/robase_prices.py", workflow)
+        self.assertIn("tools/robase_identity.py", workflow)
+        self.assertIn("tools/cash_market.py", workflow)
+
     def test_all_embedded_python_scripts_compile(self):
         scripts = re.findall(r"python - <<'PY'\n(.*?)\n\s*PY(?:\n|$)", self.content, re.DOTALL)
         self.assertTrue(scripts, "expected embedded Python scripts in the workflow")
