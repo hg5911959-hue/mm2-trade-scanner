@@ -42,6 +42,9 @@ class DailyArchiveWorkflowTests(IsolatedDataTestCase):
     def test_daily_archive_contains_chromas_only_weapon_series_and_screenshot_gate(self):
         self.assertIn("weapons_daily_chromas_after_fees.csv", self.content)
         self.assertIn("chromas_price_after_fee", self.content)
+        self.assertIn("weapon_chromas_archive_complete", self.content)
+        self.assertIn("chromas_manifest_target", self.content)
+        self.assertIn("data/chromas_manifest.json", self.content)
         self.assertIn('bat["chromas_sold"] != 9', self.content)
         self.assertIn('bat["cash_price_usd"] - 2.67', self.content)
         self.assertIn("Chroma.gg reference does not match the verified screenshot", self.content)
