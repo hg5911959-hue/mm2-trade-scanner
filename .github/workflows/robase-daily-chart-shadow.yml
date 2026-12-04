@@ -3,7 +3,7 @@ name: ROBASE Daily Chart Shadow Validation
 on:
   # Run automatically only after the daily archive has completed successfully.
   workflow_run:
-    workflows: ["ROBASE daily All marketplaces history"]
+    workflows: ["ROBASE Chroma.gg daily history"]
     types: [completed]
   workflow_dispatch:
 
