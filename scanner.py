@@ -1378,6 +1378,10 @@ def _scan_incremental_cursor_pages(
                     if state.backlog_pages_scanned >= MAX_BACKLOG_RECHECK_PAGES:
                         state.backlog_page_limit_reached = True
                         break
+                elif state.watch_remaining:
+                    # Unresolved watched IDs are rotated for direct lookup next cycle;
+                    # do not spend a historical cursor request while they remain unresolved.
+                    break
                 elif (
                     state.boundary_lookahead_pages_scanned
                     >= MAX_SEEN_BOUNDARY_LOOKAHEAD_PAGES
@@ -1404,6 +1408,7 @@ def _scan_incremental_cursor_pages(
             if (
                 state.boundary_reached
                 and not state.pending_remaining
+                and not state.watch_remaining
                 and state.boundary_lookahead_pages_scanned
                 >= MAX_SEEN_BOUNDARY_LOOKAHEAD_PAGES
             ):
