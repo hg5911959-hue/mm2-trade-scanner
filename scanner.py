@@ -6048,6 +6048,35 @@ def scan_once(include_backlog_rechecks=True):
         addition_ids, single_sided_ids, pending_not_found_ids,
     ) = _reconcile_feed_pending_state(stats, seen_ads, pending_ids, pending_schedule)
     _log_feed_reconciliation_diagnostics(stats)
+    try:
+        unmatched_state = json.loads(UNMATCHED_FILE.read_text(encoding="utf-8"))
+        unmatched_count = len(unmatched_state) if isinstance(unmatched_state, dict) else None
+    except (OSError, ValueError):
+        unmatched_count = None
+    state_diagnostics = summarize_scan_state(
+        watch_state=watch_state,
+        pending_ids=pending_ids,
+        unmatched_name_count=unmatched_count,
+        mapping_audit=mapping_audit,
+        now_epoch=time.time(),
+    )
+    identity_coverage = (
+        f"{state_diagnostics['identity_map_mapped']}/{state_diagnostics['identity_map_expected']} "
+        f"({state_diagnostics['identity_map_coverage_percent']:.1f}%)"
+        if state_diagnostics["identity_map_coverage_percent"] is not None
+        else "unknown"
+    )
+    print(
+        "[state-diagnostics] "
+        f"watch_index={state_diagnostics['watch_index_size']} "
+        f"oldest_watch_age_h={state_diagnostics['oldest_watch_age_hours']} "
+        f"pending_backlog={state_diagnostics['pending_backlog_size']} "
+        f"oldest_pending_age_h={state_diagnostics['oldest_pending_age_hours']} "
+        f"unmatched_names={state_diagnostics['unmatched_name_count']} "
+        f"identity_map={identity_coverage} "
+        f"duplicate_raw_feed_records={stats.get('duplicate_raw_feed_records', 0)} "
+        f"stage_ms={json.dumps(stage_timings_ms, sort_keys=True)}"
+    )
     if _handle_empty_scan_feed(stats, listings, cash_catalog, CASH_FILTER):
         return
     listings, outcome_ledger = _deduplicate_and_record_scan_listings(
@@ -6377,24 +6406,6 @@ def scan_once(include_backlog_rechecks=True):
     )
     stage_timings_ms["total"] = round((time.perf_counter() - scan_started) * 1000, 1)
     outcome_counts = outcome_ledger.finalize()
-    try:
-        unmatched_state = json.loads(UNMATCHED_FILE.read_text(encoding="utf-8"))
-        unmatched_count = len(unmatched_state) if isinstance(unmatched_state, dict) else None
-    except (OSError, ValueError):
-        unmatched_count = None
-    state_diagnostics = summarize_scan_state(
-        watch_state=watch_state,
-        pending_ids=pending_ids,
-        unmatched_name_count=unmatched_count,
-        mapping_audit=mapping_audit,
-        now_epoch=time.time(),
-    )
-    identity_coverage = (
-        f"{state_diagnostics['identity_map_mapped']}/{state_diagnostics['identity_map_expected']} "
-        f"({state_diagnostics['identity_map_coverage_percent']:.1f}%)"
-        if state_diagnostics["identity_map_coverage_percent"] is not None
-        else "unknown"
-    )
     summary = (
         f"mode={'cash' if CASH_FILTER else 'value'} | Parsed={len(listings)} | evaluated={evaluated} | unmatched={skipped_unknown} | "
         f"already_alerted={already_alerted_skipped} | watch_unchanged={watch_unchanged_skipped} | "
