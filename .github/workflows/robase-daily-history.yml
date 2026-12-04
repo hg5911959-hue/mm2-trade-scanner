@@ -37,7 +37,7 @@ jobs:
           ITEM_SLUG: ${{ inputs.item_slug || 'heat' }}
         run: |
           python - <<'PY'
-          import csv, html as html_lib, json, os, re, sys, time
+          import csv, html as html_lib, json, math, os, re, sys, time
           sys.path.insert(0, os.path.join(os.getcwd(), "tools"))
           from robase_identity import build_robase_bloxswaps_map
           from robase_daily_chart_prices import get_marketplace_fee
@@ -261,6 +261,9 @@ jobs:
                           if point_day in by_market[market_code]:
                               raise ValueError("Duplicate market/day point: " + market_code + "/" + point_day)
                           by_market[market_code][point_day] = market_point
+                  if "chromas" not in by_market:
+                      raise ValueError("ROBASE chart is missing the Chroma.gg market series")
+                  chromas_fee = get_marketplace_fee(fees, "chromas")
                   item_archive_rows = []
                   current_day = archive_start
                   while current_day <= archive_end:
@@ -285,6 +288,22 @@ jobs:
                                   raise ValueError("Invalid marketplace price for " + market_code + "/" + day_key)
                               weighted_amount += price * (1 - fee) * sold
                               priced_sold += sold
+                      chromas_point = by_market["chromas"].get(day_key)
+                      chromas_sold = (chromas_point or {}).get("sold", 0) or 0
+                      if type(chromas_sold) is not int or chromas_sold < 0:
+                          raise ValueError("Invalid Chroma.gg sold count for " + item_slug + "/" + day_key)
+                      chromas_raw_price = (chromas_point or {}).get("price")
+                      if chromas_raw_price is not None and chromas_sold:
+                          if (
+                              isinstance(chromas_raw_price, bool)
+                              or not isinstance(chromas_raw_price, (int, float))
+                              or not math.isfinite(chromas_raw_price)
+                              or chromas_raw_price <= 0
+                          ):
+                              raise ValueError("Invalid Chroma.gg price for " + item_slug + "/" + day_key)
+                          chromas_after_fee = round(chromas_raw_price * (1 - chromas_fee), 8)
+                      else:
+                          chromas_after_fee = ""
                       item_archive_rows.append({
                           "robase_slug": item_slug,
                           "item_id": item_data["item"].get("id"),
@@ -292,6 +311,8 @@ jobs:
                           "date": day_key,
                           "all_marketplaces_sold": all_sold,
                           "all_marketplaces_price_after_fee": round(weighted_amount / priced_sold, 8) if priced_sold else "",
+                          "chromas_sold": chromas_sold,
+                          "chromas_price_after_fee": chromas_after_fee,
                       })
                       current_day += timedelta(days=1)
                   archive_rows.extend(item_archive_rows)
@@ -302,6 +323,8 @@ jobs:
                       "days": len(item_archive_rows),
                       "days_with_sales": sum(1 for row in item_archive_rows if row["all_marketplaces_sold"] > 0),
                       "days_with_price": sum(1 for row in item_archive_rows if row["all_marketplaces_price_after_fee"] != ""),
+                      "days_with_chromas_sales": sum(1 for row in item_archive_rows if row["chromas_sold"] > 0),
+                      "days_with_chromas_price": sum(1 for row in item_archive_rows if row["chromas_price_after_fee"] != ""),
                   })
                   total_sold = 0
                   net_amount = 0.0
@@ -362,6 +385,17 @@ jobs:
           weapon_mapping = identity["bloxswaps_exact_map"]
           weapon_robase_slugs = {entry["robase_slug"] for entry in weapon_mapping.values()}
           weapon_archive_rows = [row for row in archive_rows if row["robase_slug"] in weapon_robase_slugs]
+          weapon_chromas_archive_rows = [
+              {
+                  "robase_slug": row["robase_slug"],
+                  "item_id": row["item_id"],
+                  "item_name": row["item_name"],
+                  "date": row["date"],
+                  "chromas_sold": row["chromas_sold"],
+                  "chromas_price_after_fee": row["chromas_price_after_fee"],
+              }
+              for row in weapon_archive_rows
+          ]
           archived_slugs = {item["robase_slug"] for item in archive_items}
           catalog_slugs = {
               row["robase_slug"] for row in robase_catalog["items"]
@@ -388,6 +422,10 @@ jobs:
               and not missing_weapon_slugs
               and len(weapon_robase_slugs) == identity["exact"]
               and len(weapon_archive_rows) == expected_weapon_rows
+          )
+          weapon_chromas_archive_complete = (
+              weapon_archive_complete
+              and len(weapon_chromas_archive_rows) == expected_weapon_rows
           )
           # Focused screenshot verification for Bat on 2026-11-24.
           # Preserve raw market rows only in this diagnostic artifact; public archive stays aggregate-only.
@@ -419,6 +457,15 @@ jobs:
                   "after_fee_price": round(after_fee_price, 8) if after_fee_price is not None else None,
               })
           bat_market_tooltip.sort(key=lambda x: x["market"])
+          bat_chromas = next((row for row in bat_market_tooltip if row["market"] == "chromas"), None)
+          bat_chromas_matches_screenshot = bool(
+              bat_chromas
+              and bat_chromas["sold"] == 9
+              and bat_chromas["after_fee_price"] is not None
+              and round(bat_chromas["after_fee_price"] + 1e-12, 2) == 2.67
+          )
+          if not bat_chromas_matches_screenshot:
+              raise SystemExit("Bat 2026-11-24 Chroma.gg point does not match the verified screenshot")
           bat_verification = {
               "slug": "bat",
               "item_id": bat_api["item"].get("id"),
@@ -428,13 +475,13 @@ jobs:
               "all_marketplaces_sold": bat_total_sold,
               "all_marketplaces_price_after_fee": round(bat_weighted_amount / bat_priced_sold, 8) if bat_priced_sold else None,
               "all_marketplaces_price_display_2dp": round(bat_weighted_amount / bat_priced_sold + 1e-12, 2) if bat_priced_sold else None,
-              "all_marketplaces_matches_screenshot": bat_total_sold == 142 and round(bat_weighted_amount / bat_priced_sold + 1e-12, 2) == 3.73 if bat_priced_sold else False,
-              "expected_screenshot": {
-                  "starpets": {"after_fee_price": 3.86, "sold": 126},
-                  "chromas": {"after_fee_price": 2.67, "sold": 9},
-                  "bhopp": {"after_fee_price": 2.74, "sold": 7},
-                  "all_marketplaces": {"after_fee_price": 3.73, "sold": 142},
+              "chromas_gg": {
+                  "sold": bat_chromas["sold"],
+                  "after_fee_price": bat_chromas["after_fee_price"],
+                  "price_display_2dp": round(bat_chromas["after_fee_price"] + 1e-12, 2),
               },
+              "chromas_matches_screenshot": bat_chromas_matches_screenshot,
+              "expected_screenshot": {"chromas": {"after_fee_price": 2.67, "sold": 9}},
           }
           report["bat_nov24_screenshot_verification"] = bat_verification
           report["homepage_item_links"] = len(all_slugs)
@@ -453,7 +500,15 @@ jobs:
               "rows": len(weapon_archive_rows),
               "expected_rows": expected_weapon_rows,
               "complete": weapon_archive_complete,
-              "price_definition": "ROBASE All marketplaces sales-weighted daily average after each marketplace fee.",
+              "price_definition": "Legacy diagnostic: ROBASE All marketplaces sales-weighted daily average after each marketplace fee.",
+          }
+          report["weapon_daily_chromas_archive"] = {
+              "items_archived": len(weapon_robase_slugs & archived_slugs),
+              "rows": len(weapon_chromas_archive_rows),
+              "expected_rows": expected_weapon_rows,
+              "complete": weapon_chromas_archive_complete,
+              "marketplace": "chromas",
+              "price_definition": "ROBASE Chroma.gg daily average after the Chroma.gg fee; blank when no priced sales.",
           }
           report["daily_archive"] = {
               "items_archived": len(archive_items),
@@ -530,6 +585,7 @@ jobs:
                   "summary": report["daily_archive"],
                   "weapon_mapping": report["weapon_mapping"],
                   "weapon_archive": report["weapon_daily_archive"],
+                  "weapon_chromas_archive": report["weapon_daily_chromas_archive"],
                   "exact_weapon_map": weapon_mapping,
               }, f, ensure_ascii=False, indent=2)
           with open("robase-chart-diagnostics/weapons_daily_archive.csv", "w", encoding="utf-8", newline="") as f:
@@ -537,8 +593,13 @@ jobs:
               writer = csv.DictWriter(f, fieldnames=weapon_fields)
               writer.writeheader()
               writer.writerows(weapon_archive_rows)
+          with open("robase-chart-diagnostics/weapons_daily_chromas_archive.csv", "w", encoding="utf-8", newline="") as f:
+              chromas_fields = ["robase_slug", "item_id", "item_name", "date", "chromas_sold", "chromas_price_after_fee"]
+              writer = csv.DictWriter(f, fieldnames=chromas_fields)
+              writer.writeheader()
+              writer.writerows(weapon_chromas_archive_rows)
           print(json.dumps(report, ensure_ascii=False, indent=2))
-          if not weapon_archive_complete:
+          if not weapon_archive_complete or not weapon_chromas_archive_complete:
               raise SystemExit("Daily weapon archive failed its completeness gate; inspect report and manifest.")
           PY
       - name: Checkout persistent daily-history branch
