@@ -11,7 +11,7 @@
 - A configurable liquidity floor compares incoming 7-day sales with outgoing 7-day sales (default ratio: 0.50).
 - Ranking prioritizes estimated spread, then liquidity, then younger listings.
 - The planner transfers the original portfolio cost basis to received items and detects repeated inventory states.
-- It stops when no qualifying offer remains, or at a hard safety limit of 50 stages / 2,000 input offers.
+- It continues through as many distinct qualifying offers as are supplied, stopping when no qualifying offer remains. The safety bound is 2,000 input offers; the planner no longer imposes an arbitrary 50-stage cap.
 
 ## Input
 
