@@ -519,6 +519,8 @@ def build_daily_archive(
                 break
             if isinstance(exc, RuntimeError) and str(exc).startswith("Jina Reader could not fetch "):
                 break
+            if isinstance(exc, ValueError) and str(exc).startswith("Jina Reader"):
+                break
             if isinstance(exc, (URLError, TimeoutError)):
                 break
 
