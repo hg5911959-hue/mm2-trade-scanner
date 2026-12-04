@@ -100,6 +100,9 @@ def _offer_id(offer: Mapping[str, Any], give: Sequence[Mapping[str, Any]], recei
         {
             "give": sorted((row["name"].casefold(), row["quantity"]) for row in give),
             "receive": sorted((row["name"].casefold(), row["quantity"]) for row in receive),
+            "owner": str(offer.get("owner") or ""),
+            "url": str(offer.get("url") or offer.get("discussion_url") or ""),
+            "created_at_utc": str(offer.get("created_at_utc") or ""),
         },
         sort_keys=True,
         separators=(",", ":"),
