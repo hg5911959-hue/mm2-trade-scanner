@@ -190,6 +190,36 @@ def build_chromas_daily_rows(
     return rows
 
 
+def validate_chromas_series_against_snapshot(
+    markets: object,
+    snapshot_row: dict,
+    robase_slug: str,
+) -> dict:
+    """Allow no-series rows only when the verified 7D snapshot also has no Chroma sales."""
+    if not isinstance(snapshot_row, dict):
+        raise ValueError(f"Missing verified 7D catalogue row for {robase_slug}")
+    sold_value = snapshot_row.get("selected_marketplace_sold_7d", 0) or 0
+    if isinstance(sold_value, bool):
+        raise ValueError(f"Invalid verified 7D sales count for {robase_slug}")
+    try:
+        sold_7d = int(sold_value)
+    except (TypeError, ValueError) as exc:
+        raise ValueError(f"Invalid verified 7D sales count for {robase_slug}") from exc
+    if sold_7d < 0:
+        raise ValueError(f"Invalid verified 7D sales count for {robase_slug}")
+    has_7d_price = snapshot_row.get("cash_price_usd") not in (None, "")
+    if markets is None:
+        markets = {}
+    if not isinstance(markets, dict):
+        raise ValueError(f"Malformed ROBASE markets object for {robase_slug}")
+    chromas_points = chromas_points_or_empty(markets)
+    if not chromas_points and (sold_7d > 0 or has_7d_price):
+        raise ValueError(
+            f"ROBASE omitted Chroma.gg daily series despite verified 7D Chroma sales for {robase_slug}"
+        )
+    return markets
+
+
 def _load_weapon_identity(
     robase_catalog_path: Path,
     bloxswaps_catalog_path: Path,
@@ -350,6 +380,13 @@ def build_daily_archive(
     archive_items: list[dict] = []
     scan_errors: list[dict] = []
     sample_results: list[dict] = []
+    catalog_by_slug = {
+        row["robase_slug"]: row
+        for row in robase_catalog["items"]
+        if isinstance(row, dict) and row.get("robase_slug")
+    }
+    if any(slug not in catalog_by_slug for slug in weapon_slugs):
+        raise ValueError("Exact weapon identity map references a slug missing from the verified ROBASE catalogue")
     archive_start: str | None = None
     archive_end: str | None = None
     bat_api: dict | None = None
@@ -360,6 +397,11 @@ def build_daily_archive(
         item_url = f"{ROOT}/api.php?item={quote(item_slug, safe='')}&days={HISTORY_DAYS}"
         try:
             item_data = parse_jina_reader_json(fetcher(item_url))
+            item_data["markets"] = validate_chromas_series_against_snapshot(
+                item_data.get("markets"),
+                catalog_by_slug[item_slug],
+                item_slug,
+            )
             rows = build_chromas_daily_rows(item_slug, item_data, chromas_fee)
             item_start = item_data["from"]
             item_end = item_data["to"]
