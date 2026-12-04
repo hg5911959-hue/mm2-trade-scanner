@@ -9,7 +9,7 @@ The active cash-price source is **ROBASE's Chroma.gg marketplace data only**.
 - The daily selector never falls back to all-marketplace, Starpets, Bhopp, a rolling 7-day value, or an imputed price.
 - An absent or null Chroma.gg series is treated as zero sales with a blank price only when the same fresh 7-day ROBASE snapshot also reports zero Chroma.gg sales and no price for that weapon. If the 7-day snapshot reports sales or a price, an absent daily series is a data-integrity failure. Missing dates within a valid series are recorded as zero sales and blank price; the archive never records a fabricated $0 price.
 - A daily observation with fewer than 3 Chroma.gg sales is low-sample and is not cash-alert eligible.
-- Missing, malformed, stale, or incomplete daily history fails closed.
+- Missing, malformed, stale, or incomplete daily history fails closed. Dates outside the source's exposed Chroma history window are not backfilled as zero sales.
 
 ## Exact weapon universe
 
@@ -22,7 +22,7 @@ The optional trade evaluator still accepts the full 222-row catalogue. Its scope
 - The daily archive uses the free, unauthenticated Jina Reader transport for the ROBASE homepage fee text and item daily-chart JSON endpoint; it does not depend on direct GitHub-runner access to ROBASE item pages.
 - Requests are rate-limited to one every 3.2 seconds, with bounded retries and response-size limits. No paid API, token, or marketplace fallback is used.
 - The worklist is built from a fresh, complete 222-row ROBASE catalogue and a fresh BloxSwaps catalogue. Both must be no older than 36 hours.
-- Only the exact 214 weapon identities are fetched and archived. The daily CSV must contain 214 × 365 = **78,110 rows**, with the previous completed Algeria-local day as its end date.
+- Only the exact 214 weapon identities are fetched and archived. The live ROBASE API exposes only about 60 days of per-market Chroma observations even though its generic item envelope spans 365 days; the 365-day envelope must not be mistaken for 365 days of Chroma history. The initial CSV therefore contains 214 × 60 = **12,840 rows**, ending on the previous completed Algeria-local day. The persistent archive then grows by one verified day per successful daily run toward a 365-day history.
 - A missing Chroma.gg series is accepted only for an item whose verified 7-day Chroma snapshot also has no sales and no price. Missing data for an item with verified 7-day Chroma sales fails closed.
 
 ## Screenshot verification
