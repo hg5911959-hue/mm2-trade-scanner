@@ -165,6 +165,29 @@ class BloxSwapsPaginationRegressionTests(IsolatedDataTestCase):
         self.assertIn("new-after-boundary", state.discovered_ids)
         self.assertEqual(state.boundary_unverified_ids, set())
 
+    def test_recent_created_at_overrides_stale_last_refreshed_at_after_boundary(self):
+        seen = {f"seen-{index}" for index in range(25)}
+        state, initial_page = incremental_state(seen=seen, last_success=1_000.0)
+        page = {
+            "items": [
+                *({"id": item_id} for item_id in sorted(seen)),
+                {
+                    "id": "created-recently-refreshed-stale",
+                    "lastRefreshedAt": "1970-01-01T00:15:00Z",
+                    "createdAt": "1970-01-01T00:16:40Z",
+                },
+            ],
+            "meta": {"cursor": "cursor-2"},
+        }
+        with (
+            patch.object(scanner, "bloxswaps_api_get_json", return_value=page),
+            patch.object(scanner, "_api_post_is_single_sided", return_value=True),
+        ):
+            scanner._scan_incremental_cursor_pages(state, initial_page)
+
+        self.assertIn("created-recently-refreshed-stale", state.discovered_ids)
+        self.assertEqual(state.boundary_unverified_ids, set())
+
     def test_new_post_without_timestamp_after_seen_boundary_is_deferred(self):
         seen = {f"seen-{index}" for index in range(25)}
         state, initial_page = incremental_state(seen=seen, last_success=1_000.0)
