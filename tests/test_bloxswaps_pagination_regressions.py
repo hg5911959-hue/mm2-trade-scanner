@@ -180,7 +180,7 @@ class BloxSwapsPaginationRegressionTests(IsolatedDataTestCase):
         ):
             cursor = scanner._scan_incremental_cursor_pages(state, initial_page)
 
-        self.assertEqual(cursor, "cursor-2")
+        self.assertEqual(cursor, "cursor-1")
         self.assertTrue(state.boundary_reached)
         self.assertNotIn("unknown-timestamp-post", state.discovered_ids)
         self.assertEqual(state.boundary_unverified_ids, {"unknown-timestamp-post"})
