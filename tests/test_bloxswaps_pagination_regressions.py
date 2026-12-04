@@ -187,6 +187,18 @@ class BloxSwapsPaginationRegressionTests(IsolatedDataTestCase):
         _, stats, _ = scanner._finalize_incremental_feed(state, {}, True, cursor)
         self.assertEqual(stats["boundary_unverified_ids"], ["unknown-timestamp-post"])
 
+    def test_pending_direct_lookup_rechecks_timestamp_missing_boundary_post(self):
+        state, _ = incremental_state(pending={"unknown-timestamp-post"})
+        with patch.object(scanner, "_api_post_is_single_sided", return_value=True):
+            scanner._consume_incremental_post(
+                state, {"id": "unknown-timestamp-post"}, compare_html=False
+            )
+
+        self.assertIn("unknown-timestamp-post", state.discovered_ids)
+        self.assertIn("unknown-timestamp-post", state.pending_found_ids)
+        self.assertNotIn("unknown-timestamp-post", state.pending_remaining)
+        self.assertEqual(state.boundary_unverified_ids, set())
+
     def test_stale_timestamp_after_seen_boundary_is_not_requeued(self):
         seen = {f"seen-{index}" for index in range(25)}
         state, initial_page = incremental_state(seen=seen, last_success=1_000.0)
