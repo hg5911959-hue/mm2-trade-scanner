@@ -112,7 +112,7 @@ class DailyArchiveWorkflowTests(IsolatedDataTestCase):
         self.assertIn('robase_catalog.get("price_basis") != "chromas_gg_7d_price"', module)
         self.assertIn("ROBASE catalogue snapshot is outside the 36-hour freshness window", module)
         self.assertIn("ROBASE catalogue contains duplicate or missing item slugs", module)
-        self.assertEqual(25, int(re.search(r"timeout-minutes:\s*(\d+)", self.content).group(1)))
+        self.assertEqual(35, int(re.search(r"timeout-minutes:\s*(\d+)", self.content).group(1)))
 
     def test_weapon_archive_gate_is_independent_of_non_weapon_catalogue_rows(self):
         module = (Path(__file__).resolve().parents[1] / "tools" / "robase_daily_archive.py").read_text(encoding="utf-8")
