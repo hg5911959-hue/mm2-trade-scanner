@@ -6,7 +6,8 @@ The active cash-price source is **ROBASE's Chroma.gg marketplace data only**.
 
 - Production cash evaluation uses the ROBASE Chroma.gg **7-day** price after the Chroma.gg fee.
 - The isolated daily-chart shadow uses the previous completed Algeria-local calendar day's Chroma.gg price after the Chroma.gg fee.
-- The daily selector never falls back to all-marketplace, Starpets, Bhopp, a rolling 7-day value, or an imputed zero.
+- The daily selector never falls back to all-marketplace, Starpets, Bhopp, a rolling 7-day value, or an imputed price.
+- If ROBASE omits the Chroma.gg series for a valid item page, the archive records zero sales and a blank price for each day; it never records a $0 price. Such days remain unavailable/ineligible.
 - A daily observation with fewer than 3 Chroma.gg sales is low-sample and is not cash-alert eligible.
 - Missing, malformed, stale, or incomplete daily history fails closed.
 

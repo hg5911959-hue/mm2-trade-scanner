@@ -10,6 +10,7 @@ from test_support import IsolatedDataTestCase
 from tools.robase_daily_chart_prices import (
     DEFAULT_HISTORY,
     FIELDS,
+    chromas_points_or_empty,
     expected_weapon_slugs,
     get_marketplace_fee,
     load_daily_prices,
@@ -46,6 +47,19 @@ class DailyChartPriceLookupTests(IsolatedDataTestCase):
             with self.subTest(fees=fees, code=code):
                 with self.assertRaises(ValueError):
                     get_marketplace_fee(fees, code)
+
+    def test_absent_or_null_chromas_series_means_zero_sales_not_catalogue_failure(self):
+        self.assertEqual(chromas_points_or_empty({}), [])
+        self.assertEqual(chromas_points_or_empty({"starpets": []}), [])
+        self.assertEqual(chromas_points_or_empty({"chromas": None}), [])
+        points = [{"day": "2026-11-24", "sold": 9, "price": 3.2}]
+        self.assertEqual(chromas_points_or_empty({"chromas": points}), points)
+
+    def test_malformed_chromas_series_still_fails_closed(self):
+        for markets in (None, [], {"chromas": "not-a-list"}, {"chromas": {}}):
+            with self.subTest(markets=markets):
+                with self.assertRaises(ValueError):
+                    chromas_points_or_empty(markets)
 
     def test_previous_day_uses_algeria_calendar_date_not_utc_date(self):
         now = datetime(2026, 11, 25, 23, 30, tzinfo=timezone.utc)

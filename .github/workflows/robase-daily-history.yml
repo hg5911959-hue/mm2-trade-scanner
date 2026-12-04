@@ -40,7 +40,7 @@ jobs:
           import csv, html as html_lib, json, math, os, re, sys, time
           sys.path.insert(0, os.path.join(os.getcwd(), "tools"))
           from robase_identity import build_robase_bloxswaps_map
-          from robase_daily_chart_prices import get_marketplace_fee
+          from robase_daily_chart_prices import chromas_points_or_empty, get_marketplace_fee
           from urllib.error import HTTPError
           from html.parser import HTMLParser
           from datetime import date, timedelta
@@ -247,9 +247,7 @@ jobs:
                   archive_days = (archive_end - archive_start).days + 1
                   if archive_days < 1 or archive_days > 366:
                       raise ValueError("Invalid daily chart date range")
-                  chromas_points = item_data["markets"].get("chromas")
-                  if not isinstance(chromas_points, list):
-                      raise ValueError("ROBASE chart is missing the Chroma.gg market series")
+                  chromas_points = chromas_points_or_empty(item_data["markets"])
                   chromas_fee = get_marketplace_fee(fees, "chromas")
                   chromas_by_day = {}
                   for market_point in chromas_points:
@@ -361,12 +359,21 @@ jobs:
               and not scan_errors
               and all(item["days"] == 365 for item in archive_items)
           )
+          weapon_scan_errors = [
+              error for error in scan_errors
+              if error.get("slug") in weapon_robase_slugs
+          ]
           weapon_archive_complete = (
-              all_catalog_complete
-              and weapon_mapping_complete
+              weapon_mapping_complete
               and not missing_weapon_slugs
+              and not weapon_scan_errors
               and len(weapon_robase_slugs) == identity["exact"]
               and len(weapon_archive_rows) == expected_weapon_rows
+              and all(
+                  item["days"] == 365
+                  for item in archive_items
+                  if item["robase_slug"] in weapon_robase_slugs
+              )
           )
           weapon_chromas_archive_complete = (
               weapon_archive_complete
@@ -439,6 +446,8 @@ jobs:
               "expected_rows": len(all_slugs) * 365,
               "complete": all_catalog_complete,
               "missing_archive_slugs": missing_archive_slugs,
+              "scan_error_count": len(scan_errors),
+              "scan_errors": scan_errors[:50],
               "days_with_sales": sum(item["days_with_sales"] for item in archive_items),
               "days_with_price": sum(item["days_with_price"] for item in archive_items),
               "schema": ["robase_slug", "item_id", "item_name", "date", "chromas_sold", "chromas_price_after_fee"],
