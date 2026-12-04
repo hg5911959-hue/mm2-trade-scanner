@@ -77,7 +77,7 @@ def fetch_jina_document(
                 return raw.decode("utf-8", errors="strict")
             except HTTPError as exc:
                 last_error = exc
-                if exc.code in (403, 429) and use_direct_engine:
+                if exc.code in (401, 403, 429) and use_direct_engine:
                     break
                 if exc.code in (429, 500, 502, 503, 504) and attempt < 2:
                     retry_after = exc.headers.get("Retry-After") if exc.headers else None
