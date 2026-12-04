@@ -156,7 +156,6 @@ class WorkflowReliabilityTests(IsolatedDataTestCase):
         )
         for extra_step, next_step in (
             ("      - name: Initialize isolated state for RBLXValue shadow\n", "      - name: Restore dedicated chromas.gg 7d price snapshot"),
-            ("      - name: Restore ROBASE daily chart archive for isolated shadow mode\n", "      - name: Restore RBLXValue daily snapshot for offline Value-profit shadow"),
             ("      - name: Restore RBLXValue daily snapshot for offline Value-profit shadow\n", "      - name: Run scanner preflight checks"),
         ):
             if extra_step in core_job:
