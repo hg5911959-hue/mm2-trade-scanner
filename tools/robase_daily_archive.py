@@ -221,6 +221,15 @@ def _load_weapon_identity(
     item_map = bloxswaps_catalog.get("items")
     if not isinstance(item_map, dict):
         raise ValueError("State-branch BloxSwaps item map is missing")
+    try:
+        bloxswaps_fetched_at = float(bloxswaps_catalog["fetched_at"])
+    except (KeyError, TypeError, ValueError) as exc:
+        raise ValueError("BloxSwaps catalogue timestamp is invalid") from exc
+    if not math.isfinite(bloxswaps_fetched_at):
+        raise ValueError("BloxSwaps catalogue timestamp is invalid")
+    bloxswaps_age = datetime.now(timezone.utc).timestamp() - bloxswaps_fetched_at
+    if bloxswaps_age < -300 or bloxswaps_age > 36 * 60 * 60:
+        raise ValueError("BloxSwaps catalogue is outside the 36-hour freshness window")
     cash_catalog = {
         "items_by_slug": {
             row["robase_slug"]: row
