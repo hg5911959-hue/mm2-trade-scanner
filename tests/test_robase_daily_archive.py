@@ -6,6 +6,7 @@ from tools.robase_daily_archive import (
     build_chromas_daily_rows,
     fetch_jina_document,
     validate_chromas_series_against_snapshot,
+    trim_chart_to_completed_day,
     verify_bat_screenshot,
 )
 
@@ -55,6 +56,29 @@ class ChromaDailyArchiveRowTests(IsolatedDataTestCase):
         self.assertEqual(captured["timeout"], 30)
         self.assertEqual(captured["engine"], "direct")
         self.assertEqual(delays, [3.2])
+
+    def test_current_partial_day_is_trimmed_without_losing_365_completed_days(self):
+        payload = {
+            "item": {"id": 123, "name": "Bat"},
+            "from": "2025-12-04",
+            "to": "2026-12-04",
+            "markets": {"chromas": [
+                {"day": "2026-12-03", "sold": 2, "price": 3.0},
+                {"day": "2026-12-04", "sold": 99, "price": 99.0},
+            ]},
+        }
+        trimmed = trim_chart_to_completed_day(payload, "2026-12-03")
+        self.assertEqual(trimmed["to"], "2026-12-03")
+        self.assertEqual([p["day"] for p in trimmed["markets"]["chromas"]], ["2026-12-03"])
+        rows = build_chromas_daily_rows("bat", trimmed, 0.05)
+        self.assertEqual(len(rows), 365)
+        self.assertEqual(rows[-1]["date"], "2026-12-03")
+
+    def test_current_partial_day_trim_rejects_unexpected_date_window(self):
+        payload = self.base_item({"chromas": []})
+        payload["to"] = "2026-12-05"
+        with self.assertRaises(ValueError):
+            trim_chart_to_completed_day(payload, "2026-12-03")
 
     def test_missing_daily_series_is_allowed_only_when_7d_snapshot_has_no_sales(self):
         empty_snapshot = {"selected_marketplace_sold_7d": 0, "cash_price_usd": None}
