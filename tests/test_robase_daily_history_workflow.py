@@ -35,6 +35,8 @@ class DailyArchiveWorkflowTests(IsolatedDataTestCase):
         self.assertIn("tools/robase_prices.py", workflow)
         self.assertIn("tools/robase_identity.py", workflow)
         self.assertIn("tools/cash_market.py", workflow)
+        self.assertIn('"tools/robase_daily_archive.py"', workflow)
+        self.assertIn('"tests/test_robase_daily_archive.py"', workflow)
         self.assertIn("daily_archive == 'true'", workflow)
         self.assertIn("Dry-run full 214-weapon Chroma archive through Jina Reader", workflow)
         self.assertIn("python -m tools.robase_daily_archive", workflow)
