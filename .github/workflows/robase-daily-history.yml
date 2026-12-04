@@ -26,6 +26,12 @@ jobs:
     steps:
       - name: Checkout repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+      - name: Checkout persistent daily-history branch
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: robase-daily-history
+          path: robase-daily-history
+          persist-credentials: true
       - name: Build exact 214-weapon Chroma.gg daily archive through Jina Reader
         run: |
           set -euo pipefail
