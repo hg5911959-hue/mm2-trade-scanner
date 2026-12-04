@@ -1,6 +1,6 @@
 """Unit tests for the Chroma.gg daily archive row builder."""
 
-import unittest
+from test_support import IsolatedDataTestCase
 
 from tools.robase_daily_archive import (
     build_chromas_daily_rows,
@@ -10,7 +10,7 @@ from tools.robase_daily_archive import (
 )
 
 
-class ChromaDailyArchiveRowTests(unittest.TestCase):
+class ChromaDailyArchiveRowTests(IsolatedDataTestCase):
     def base_item(self, markets):
         return {
             "item": {"id": 123, "name": "Bat"},
@@ -172,6 +172,3 @@ class ChromaDailyArchiveRowTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             build_chromas_daily_rows("bat", payload, 0.05)
 
-
-if __name__ == "__main__":
-    unittest.main()
