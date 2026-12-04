@@ -26,3 +26,7 @@ The planner does not fetch listings, submit trades, or save the portfolio. It re
 ## Interpretation
 
 The spread is based on historical Chroma.gg seller proceeds. It is **not realized cash profit**, a live bid, or a guaranteed liquidation value. Confirm each listing is still active and re-evaluate prices before executing a stage.
+
+## Catalogue scope
+
+The current Chroma.gg price snapshot validates 222 rows, while the exact BloxSwaps weapon crosswalk contains 214 weapons and 8 non-weapon pet rows. The current evaluator accepts the full 222-row snapshot. Until the trading universe is explicitly changed, pass only weapon offers to this planner to match the production scanner's weapon-only scope.
