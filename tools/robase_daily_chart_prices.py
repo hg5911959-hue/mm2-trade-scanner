@@ -84,7 +84,7 @@ def parse_jina_reader_json(document: str) -> dict:
         if in_string:
             if escaped:
                 escaped = False
-            elif char == "\\\\":
+            elif char == "\\":
                 escaped = True
             elif char == '"':
                 in_string = False
@@ -113,7 +113,7 @@ def parse_chromas_fee_from_reader_text(document: str) -> float:
     """Extract the explicit Chroma.gg fee from ROBASE's public homepage text."""
     if not isinstance(document, str) or not document.strip():
         raise ValueError("ROBASE homepage text is empty")
-    matches = re.findall(r"chromas\\.gg\\s+([0-9]+(?:\\.[0-9]+)?)\\s*%", document, flags=re.IGNORECASE)
+    matches = re.findall(r"chromas\.gg\s+([0-9]+(?:\.[0-9]+)?)\s*%", document, flags=re.IGNORECASE)
     percentages = {float(value) for value in matches}
     if len(percentages) != 1:
         raise ValueError("ROBASE homepage does not expose one unambiguous Chroma.gg fee")
