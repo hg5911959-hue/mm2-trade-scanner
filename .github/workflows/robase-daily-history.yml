@@ -34,7 +34,7 @@ jobs:
           mkdir -p data
           git show refs/remotes/origin/robase-prices:data/robase_prices.json > data/robase_prices.json
           git show refs/remotes/origin/state:data/bloxswaps_items.json > data/bloxswaps_items.json
-          python tools/robase_daily_archive.py \
+          python -m tools.robase_daily_archive \
             --robase-catalog data/robase_prices.json \
             --bloxswaps-catalog data/bloxswaps_items.json \
             --output-dir robase-chart-diagnostics
