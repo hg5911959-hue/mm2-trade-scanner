@@ -81,6 +81,12 @@ class ChromaDailyArchiveRowTests(IsolatedDataTestCase):
                 empty_snapshot,
                 "bat",
             )
+        with self.assertRaises(ValueError):
+            validate_chromas_series_against_snapshot(
+                None,
+                {"selected_marketplace_sold_7d": 0},
+                "bat",
+            )
 
     def test_absent_chromas_series_creates_zero_sale_blank_price_rows(self):
         rows = build_chromas_daily_rows("bat", self.base_item({}), 0.05)
