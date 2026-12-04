@@ -100,6 +100,37 @@ def fetch_jina_document(
     raise RuntimeError(f"Jina Reader could not fetch {target_url}")
 
 
+def trim_chart_to_completed_day(item_data: dict, completed_day: str) -> dict:
+    """Drop the API's current partial day while retaining 365 completed days."""
+    if not isinstance(item_data, dict):
+        raise ValueError("ROBASE daily chart must be an object")
+    try:
+        completed = date.fromisoformat(completed_day)
+        chart_end = date.fromisoformat(item_data["to"])
+    except (KeyError, TypeError, ValueError) as exc:
+        raise ValueError("ROBASE daily chart has an invalid end date") from exc
+    if chart_end not in (completed, completed + timedelta(days=1)):
+        raise ValueError(
+            f"ROBASE daily chart ends on {chart_end.isoformat()}; expected "
+            f"{completed_day} or the current partial day {completed + timedelta(days=1)}"
+        )
+    if chart_end > completed:
+        markets = item_data.get("markets")
+        if not isinstance(markets, dict):
+            raise ValueError("ROBASE markets payload must be an object")
+        points = markets.get("chromas")
+        if points is not None:
+            if not isinstance(points, list):
+                raise ValueError("ROBASE Chroma.gg series must be a list or null")
+            markets["chromas"] = [
+                point for point in points
+                if isinstance(point, dict)
+                and isinstance(point.get("day"), str)
+                and date.fromisoformat(point["day"]) <= completed
+            ]
+        item_data["to"] = completed_day
+    return item_data
+
 def build_chromas_daily_rows(
     robase_slug: str,
     item_data: dict,
@@ -455,7 +486,7 @@ def build_daily_archive(
     heat_rows: list[dict] = []
 
     for item_slug in weapon_slugs:
-        item_url = f"{ROOT}/api.php?item={quote(item_slug, safe='')}&days={HISTORY_DAYS}"
+        item_url = f"{ROOT}/api.php?item={quote(item_slug, safe='')}&days={HISTORY_DAYS + 1}"
         try:
             item_data = parse_jina_reader_json(fetcher(item_url))
             item_data["markets"] = validate_chromas_series_against_snapshot(
@@ -463,6 +494,7 @@ def build_daily_archive(
                 catalog_by_slug[item_slug],
                 item_slug,
             )
+            item_data = trim_chart_to_completed_day(item_data, previous_day)
             rows = build_chromas_daily_rows(item_slug, item_data, chromas_fee)
             item_start = item_data["from"]
             item_end = item_data["to"]
