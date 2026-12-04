@@ -318,6 +318,8 @@ def _load_weapon_identity(
             if isinstance(row, dict) and row.get("robase_slug")
         }
     }
+    if len(cash_catalog["items_by_slug"]) != EXPECTED_ROBASE_CATALOG_COUNT:
+        raise ValueError("ROBASE catalogue contains duplicate or missing item slugs")
     identity = build_robase_bloxswaps_map(cash_catalog, item_map)
     weapon_mapping = identity["bloxswaps_exact_map"]
     weapon_slugs = sorted(
