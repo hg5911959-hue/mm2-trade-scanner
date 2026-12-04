@@ -328,6 +328,11 @@ def plan_downgrade_chain(
             "stage": stage_number,
             "offer_id": candidate["offer_id"],
             "owner": candidate["offer"].get("owner"),
+            "offer_url": (
+                candidate["offer"].get("url")
+                or candidate["offer"].get("discussion_url")
+                or candidate["offer"].get("listing_url")
+            ),
             "offer_age_seconds": (
                 candidate["age_seconds"] if candidate["age_seconds"] < 2**31 - 1 else None
             ),
