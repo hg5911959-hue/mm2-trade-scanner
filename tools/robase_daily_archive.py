@@ -59,7 +59,6 @@ def fetch_jina_document(
         for attempt in range(3):
             headers = {
                 "Accept": "text/plain",
-                "X-Respond-With": "markdown",
                 "X-No-Cache": "true",
                 "User-Agent": USER_AGENT,
             }
