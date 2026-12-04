@@ -7,7 +7,7 @@ The active cash-price source is **ROBASE's Chroma.gg marketplace data only**.
 - Production cash evaluation uses the ROBASE Chroma.gg **7-day** price after the Chroma.gg fee.
 - The isolated daily-chart shadow uses the previous completed Algeria-local calendar day's Chroma.gg price after the Chroma.gg fee.
 - The daily selector never falls back to all-marketplace, Starpets, Bhopp, a rolling 7-day value, or an imputed price.
-- If ROBASE omits the Chroma.gg series for a valid item page, the archive records zero sales and a blank price for each day; it never records a $0 price. Such days remain unavailable/ineligible.
+- An absent or null Chroma.gg series is treated as zero sales with a blank price only when the same fresh 7-day ROBASE snapshot also reports zero Chroma.gg sales and no price for that weapon. If the 7-day snapshot reports sales or a price, an absent daily series is a data-integrity failure. Missing dates within a valid series are recorded as zero sales and blank price; the archive never records a fabricated $0 price.
 - A daily observation with fewer than 3 Chroma.gg sales is low-sample and is not cash-alert eligible.
 - Missing, malformed, stale, or incomplete daily history fails closed.
 
@@ -16,6 +16,14 @@ The active cash-price source is **ROBASE's Chroma.gg marketplace data only**.
 The current ROBASE snapshot contains 222 rows, but the exact BloxSwaps weapon identity map contains **214 weapons**. The other 8 rows are non-weapons (seven Chroma Fire pets and the `<3` pet). Weapon-only cash and daily-shadow coverage is measured against 214; the full 222-row snapshot must not be described as 222 weapons.
 
 The optional trade evaluator still accepts the full 222-row catalogue. Its scope must be reconciled deliberately before it is unified with the weapon-only production scanner.
+
+## Daily archive transport and completeness
+
+- The daily archive uses the free, unauthenticated Jina Reader transport for the ROBASE homepage fee text and item daily-chart JSON endpoint; it does not depend on direct GitHub-runner access to ROBASE item pages.
+- Requests are rate-limited to one every 3.2 seconds, with bounded retries and response-size limits. No paid API, token, or marketplace fallback is used.
+- The worklist is built from a fresh, complete 222-row ROBASE catalogue and a fresh BloxSwaps catalogue. Both must be no older than 36 hours.
+- Only the exact 214 weapon identities are fetched and archived. The daily CSV must contain 214 × 365 = **78,110 rows**, with the previous completed Algeria-local day as its end date.
+- A missing Chroma.gg series is accepted only for an item whose verified 7-day Chroma snapshot also has no sales and no price. Missing data for an item with verified 7-day Chroma sales fails closed.
 
 ## Screenshot verification
 
