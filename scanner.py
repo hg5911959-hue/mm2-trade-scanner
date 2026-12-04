@@ -1251,8 +1251,14 @@ def _consume_incremental_post(
             state.duplicate_raw_feed_records += 1
         else:
             state.raw_feed_ids_seen.add(post_id)
-    refreshed_ts = _parse_feed_timestamp(
-        raw.get("lastRefreshedAt") or raw.get("createdAt") or raw.get("created_at")
+    refreshed_timestamps = (
+        _parse_feed_timestamp(raw.get("lastRefreshedAt")),
+        _parse_feed_timestamp(raw.get("createdAt")),
+        _parse_feed_timestamp(raw.get("created_at")),
+    )
+    refreshed_ts = max(
+        (timestamp for timestamp in refreshed_timestamps if timestamp is not None),
+        default=None,
     )
     recently_refreshed = (
         refreshed_ts is not None and state.last_success_ts is not None
