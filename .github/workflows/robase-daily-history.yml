@@ -248,46 +248,23 @@ jobs:
                   archive_days = (archive_end - archive_start).days + 1
                   if archive_days < 1 or archive_days > 366:
                       raise ValueError("Invalid daily chart date range")
-                  by_market = {}
-                  for market_code, market_points in item_data["markets"].items():
-                      if not isinstance(market_points, list):
-                          raise ValueError("Invalid market series for " + market_code)
-                      by_market[market_code] = {}
-                      for market_point in market_points:
-                          if not isinstance(market_point, dict) or not market_point.get("day"):
-                              raise ValueError("Invalid daily point for " + market_code)
-                          point_day = market_point["day"]
-                          if point_day in by_market[market_code]:
-                              raise ValueError("Duplicate market/day point: " + market_code + "/" + point_day)
-                          by_market[market_code][point_day] = market_point
-                  if "chromas" not in by_market:
+                  chromas_points = item_data["markets"].get("chromas")
+                  if not isinstance(chromas_points, list):
                       raise ValueError("ROBASE chart is missing the Chroma.gg market series")
                   chromas_fee = get_marketplace_fee(fees, "chromas")
+                  chromas_by_day = {}
+                  for market_point in chromas_points:
+                      if not isinstance(market_point, dict) or not market_point.get("day"):
+                          raise ValueError("Invalid Chroma.gg daily point")
+                      point_day = market_point["day"]
+                      if point_day in chromas_by_day:
+                          raise ValueError("Duplicate Chroma.gg market/day point: " + point_day)
+                      chromas_by_day[point_day] = market_point
                   item_archive_rows = []
                   current_day = archive_start
                   while current_day <= archive_end:
                       day_key = current_day.isoformat()
-                      all_sold = 0
-                      weighted_amount = 0.0
-                      priced_sold = 0
-                      for market_code, points_by_day in by_market.items():
-                          point = points_by_day.get(day_key)
-                          if point is None:
-                              continue
-                          sold = point.get("sold", 0) or 0
-                          if not isinstance(sold, int) or sold < 0:
-                              raise ValueError("Invalid sold count for " + market_code + "/" + day_key)
-                          all_sold += sold
-                          price = point.get("price")
-                          fee = get_marketplace_fee(fees, market_code)
-                          if not isinstance(fee, (int, float)) or not 0 <= fee < 1:
-                              raise ValueError("Invalid marketplace fee for " + market_code)
-                          if price is not None and sold:
-                              if not isinstance(price, (int, float)) or price < 0:
-                                  raise ValueError("Invalid marketplace price for " + market_code + "/" + day_key)
-                              weighted_amount += price * (1 - fee) * sold
-                              priced_sold += sold
-                      chromas_point = by_market["chromas"].get(day_key)
+                      chromas_point = chromas_by_day.get(day_key)
                       chromas_sold = (chromas_point or {}).get("sold", 0) or 0
                       if type(chromas_sold) is not int or chromas_sold < 0:
                           raise ValueError("Invalid Chroma.gg sold count for " + item_slug + "/" + day_key)
@@ -308,22 +285,17 @@ jobs:
                           "item_id": item_data["item"].get("id"),
                           "item_name": item_data["item"].get("name"),
                           "date": day_key,
-                          "all_marketplaces_sold": all_sold,
-                          "all_marketplaces_price_after_fee": round(weighted_amount / priced_sold, 8) if priced_sold else "",
                           "chromas_sold": chromas_sold,
                           "chromas_price_after_fee": chromas_after_fee,
                       })
-                      current_day += timedelta(days=1)
                   archive_rows.extend(item_archive_rows)
                   archive_items.append({
                       "robase_slug": item_slug,
                       "item_id": item_data["item"].get("id"),
                       "item_name": item_data["item"].get("name"),
                       "days": len(item_archive_rows),
-                      "days_with_sales": sum(1 for row in item_archive_rows if row["all_marketplaces_sold"] > 0),
-                      "days_with_price": sum(1 for row in item_archive_rows if row["all_marketplaces_price_after_fee"] != ""),
-                      "days_with_chromas_sales": sum(1 for row in item_archive_rows if row["chromas_sold"] > 0),
-                      "days_with_chromas_price": sum(1 for row in item_archive_rows if row["chromas_price_after_fee"] != ""),
+                      "days_with_sales": sum(1 for row in item_archive_rows if row["chromas_sold"] > 0),
+                      "days_with_price": sum(1 for row in item_archive_rows if row["chromas_price_after_fee"] != ""),
                   })
               except HTTPError as exc:
                   if exc.code in (403, 429):
@@ -451,7 +423,7 @@ jobs:
               "rows": len(weapon_archive_rows),
               "expected_rows": expected_weapon_rows,
               "complete": weapon_archive_complete,
-              "price_definition": "Legacy diagnostic: ROBASE All marketplaces sales-weighted daily average after each marketplace fee.",
+              "price_definition": "ROBASE Chroma.gg daily average after the Chroma.gg fee.",
           }
           report["weapon_daily_chromas_archive"] = {
               "items_archived": len(weapon_robase_slugs & archived_slugs),
@@ -469,11 +441,10 @@ jobs:
               "missing_archive_slugs": missing_archive_slugs,
               "days_with_sales": sum(item["days_with_sales"] for item in archive_items),
               "days_with_price": sum(item["days_with_price"] for item in archive_items),
-              "schema": ["robase_slug", "item_id", "item_name", "date", "all_marketplaces_sold", "all_marketplaces_price_after_fee"],
-              "price_definition": "ROBASE All marketplaces: sales-weighted daily average after each marketplace fee; blank when no priced sales; missing dates represented by sold=0 and blank price.",
-              "legacy_only": True,
-              "used_for_active_cash_pricing": False,
-              "note": "Legacy aggregate archive retained for audit only; the active cash and daily-shadow price source is Chroma.gg."
+              "schema": ["robase_slug", "item_id", "item_name", "date", "chromas_sold", "chromas_price_after_fee"],
+              "price_definition": "ROBASE Chroma.gg daily average after the Chroma.gg fee; blank when no priced sales; missing dates represented by sold=0 and blank price.",
+              "marketplace": "chromas",
+              "used_for_active_cash_pricing": True
           }
           report["sample_10_items"] = sample_results
           report["item_api_url"] = api_url
@@ -523,11 +494,6 @@ jobs:
               writer.writeheader()
               for sample in sample_results:
                   writer.writerow({**sample, "market_codes": ",".join(sample["market_codes"])})
-          with open("robase-chart-diagnostics/all_items_daily_archive.csv", "w", encoding="utf-8", newline="") as f:
-              archive_fields = ["robase_slug", "item_id", "item_name", "date", "all_marketplaces_sold", "all_marketplaces_price_after_fee"]
-              writer = csv.DictWriter(f, fieldnames=archive_fields)
-              writer.writeheader()
-              writer.writerows(archive_rows)
           with open("robase-chart-diagnostics/archive_manifest.json", "w", encoding="utf-8") as f:
               json.dump({
                   "items": archive_items,
@@ -537,11 +503,6 @@ jobs:
                   "weapon_chromas_archive": report["weapon_daily_chromas_archive"],
                   "exact_weapon_map": weapon_mapping,
               }, f, ensure_ascii=False, indent=2)
-          with open("robase-chart-diagnostics/weapons_daily_archive.csv", "w", encoding="utf-8", newline="") as f:
-              weapon_fields = ["robase_slug", "item_id", "item_name", "date", "all_marketplaces_sold", "all_marketplaces_price_after_fee"]
-              writer = csv.DictWriter(f, fieldnames=weapon_fields)
-              writer.writeheader()
-              writer.writerows(weapon_archive_rows)
           with open("robase-chart-diagnostics/weapons_daily_chromas_archive.csv", "w", encoding="utf-8", newline="") as f:
               chromas_fields = ["robase_slug", "item_id", "item_name", "date", "chromas_sold", "chromas_price_after_fee"]
               writer = csv.DictWriter(f, fieldnames=chromas_fields)
@@ -566,133 +527,6 @@ jobs:
           from datetime import date, datetime, timedelta
           from pathlib import Path
           from zoneinfo import ZoneInfo
-
-          source = Path("robase-chart-diagnostics/weapons_daily_archive.csv")
-          manifest_path = Path("robase-chart-diagnostics/archive_manifest.json")
-          target_dir = Path("robase-daily-history/data")
-          target_dir.mkdir(parents=True, exist_ok=True)
-          target = target_dir / "weapons_daily_all_marketplaces_after_fees.csv"
-          manifest_target = target_dir / "manifest.json"
-          identity_target = target_dir / "weapon_identity_map.json"
-          fields = ["robase_slug", "item_id", "item_name", "date", "all_marketplaces_sold", "all_marketplaces_price_after_fee"]
-          manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
-          summary = manifest.get("weapon_archive", {})
-          identity = manifest.get("weapon_mapping", {})
-          if summary.get("complete") is not True or identity.get("mapping_complete") is not True:
-              raise SystemExit("Incoming weapon archive did not pass completeness and identity gates")
-          weapon_slugs = {
-              entry.get("robase_slug")
-              for entry in manifest.get("exact_weapon_map", {}).values()
-              if isinstance(entry, dict) and entry.get("robase_slug")
-          }
-          if len(weapon_slugs) != 214 or identity.get("exact_weapon_matches") != 214:
-              raise SystemExit("Expected exactly 214 exact weapon identities")
-
-          def load_rows(path):
-              if not path.exists():
-                  return []
-              with path.open(encoding="utf-8", newline="") as handle:
-                  reader = csv.DictReader(handle)
-                  if reader.fieldnames != fields:
-                      raise SystemExit("Persistent archive CSV schema mismatch")
-                  return list(reader)
-
-          # ROBASE day boundaries must follow the user's Algeria-local calendar, not UTC.
-          today_local = datetime.now(ZoneInfo("Africa/Algiers")).date()
-          today_key = today_local.isoformat()
-          yesterday_key = (today_local - timedelta(days=1)).isoformat()
-          # A same-day chart point is still forming. Never persist it as a completed daily close.
-          existing = [row for row in load_rows(target) if row["date"] < today_key]
-          incoming = [row for row in load_rows(source) if row["date"] < today_key]
-          def validate(rows, label):
-              keys = set()
-              per_day = defaultdict(set)
-              for row in rows:
-                  slug, day = row["robase_slug"], row["date"]
-                  if slug not in weapon_slugs:
-                      raise SystemExit(f"{label}: unexpected weapon slug {slug}")
-                  try:
-                      parsed_day = date.fromisoformat(day)
-                      if parsed_day.isoformat() != day:
-                          raise ValueError("non-canonical date")
-                      sold = int(row["all_marketplaces_sold"])
-                  except Exception as exc:
-                      raise SystemExit(f"{label}: invalid date or sales count") from exc
-                  if sold < 0:
-                      raise SystemExit(f"{label}: negative sales count")
-                  price = row["all_marketplaces_price_after_fee"]
-                  if price != "":
-                      value = float(price)
-                      if not math.isfinite(value) or value <= 0 or sold == 0:
-                          raise SystemExit(f"{label}: price must be finite, positive, and backed by sales")
-                  key = (slug, day)
-                  if key in keys:
-                      raise SystemExit(f"{label}: duplicate item/day key {key}")
-                  keys.add(key)
-                  per_day[day].add(slug)
-              for day, slugs in per_day.items():
-                  if slugs != weapon_slugs:
-                      raise SystemExit(f"{label}: incomplete day {day}: {len(slugs)}/214")
-              return per_day
-
-          incoming_days = validate(incoming, "incoming")
-          existing_days = validate(existing, "existing")
-          if not incoming_days or max(incoming_days) != yesterday_key or yesterday_key not in incoming_days:
-              raise SystemExit(f"ROBASE chart does not yet contain the completed previous day {yesterday_key}")
-          if len(incoming) != len(incoming_days) * 214:
-              raise SystemExit("Incoming archive does not contain a complete 214-weapon matrix")
-          if (date.fromisoformat(max(incoming_days)) - date.fromisoformat(min(incoming_days))).days + 1 != len(incoming_days):
-              raise SystemExit("Incoming archive has missing calendar dates")
-          if existing_days and (date.fromisoformat(max(existing_days)) - date.fromisoformat(min(existing_days))).days + 1 != len(existing_days):
-              raise SystemExit("Persistent archive has a gap in calendar dates")
-          old_keys = {(r["robase_slug"], r["date"]) for r in existing}
-          new_rows = [r for r in incoming if (r["robase_slug"], r["date"]) not in old_keys]
-          merged = existing + new_rows
-          merged_days = validate(merged, "merged")
-          merged.sort(key=lambda r: (r["date"], r["robase_slug"]))
-          if len(merged) != len(merged_days) * 214:
-              raise SystemExit("Merged archive is not a complete 214-weapon matrix")
-          with target.open("w", encoding="utf-8", newline="") as handle:
-              writer = csv.DictWriter(handle, fieldnames=fields)
-              writer.writeheader()
-              writer.writerows(merged)
-          latest = max(merged_days)
-          latest_rows = [row for row in merged if row["date"] == latest]
-          latest_priced = sum(1 for row in latest_rows if row["all_marketplaces_price_after_fee"] != "")
-          latest_unpriced = len(latest_rows) - latest_priced
-          latest_low_sample = sum(
-              1 for row in latest_rows
-              if row["all_marketplaces_price_after_fee"] != "" and int(row["all_marketplaces_sold"]) < 3
-          )
-          manifest_out = {
-              "schema_version": 1,
-              "source": "ROBASE daily chart API",
-              "price_basis": "all_marketplaces_price_after_fee",
-              "formula": "sales-weighted average of each marketplace daily price after its ROBASE fee; weighted by sold copies with priced observations",
-              "buyer_price_used": False,
-              "weapon_count": 214,
-              "daily_rows": len(merged),
-              "dates_covered": len(merged_days),
-              "first_date": min(merged_days),
-              "last_date": latest,
-              "latest_completed_day_priced_weapons": latest_priced,
-              "latest_completed_day_unpriced_weapons": latest_unpriced,
-              "latest_completed_day_low_sample_weapons": latest_low_sample,
-              "latest_completed_day_alert_eligible_weapons": latest_priced - latest_low_sample,
-              "minimum_daily_sales_for_alerts": 3,
-              "latest_completed_day_sales_total": sum(int(row["all_marketplaces_sold"]) for row in latest_rows),
-              "rows_appended_this_run": len(new_rows),
-              "latest_api_range": {
-                  "first_date": min(incoming_days),
-                  "last_date": max(incoming_days),
-                  "days": len(incoming_days)
-              },
-              "identity_mapping": "exact mapping from tools/robase_identity.py",
-              "missing_day_price_policy": "blank price when no priced sales; never impute zero",
-              "updated_by": "GitHub Actions"
-          }
-          manifest_target.write_text(json.dumps(manifest_out, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
-          identity_target.write_text(json.dumps(manifest["exact_weapon_map"], ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
 
           # Persist a separate Chroma.gg-only daily series for the active shadow selector.
           chromas_source = Path("robase-chart-diagnostics/weapons_daily_chromas_archive.csv")
@@ -836,11 +670,10 @@ jobs:
               encoding="utf-8",
           )
           print(json.dumps(chromas_manifest_out, ensure_ascii=False, indent=2))
-          print(json.dumps(manifest_out, ensure_ascii=False, indent=2))
           PY
           git -C robase-daily-history config user.name "github-actions[bot]"
           git -C robase-daily-history config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git -C robase-daily-history add -f data/weapons_daily_all_marketplaces_after_fees.csv data/manifest.json data/weapon_identity_map.json data/weapons_daily_chromas_after_fees.csv data/chromas_manifest.json
+          git -C robase-daily-history add -f data/weapons_daily_chromas_after_fees.csv data/chromas_manifest.json data/weapon_identity_map.json
           if ! git -C robase-daily-history diff --cached --quiet; then
             git -C robase-daily-history commit -m "Update ROBASE Chroma.gg daily after-fee history"
             git -C robase-daily-history push origin HEAD:robase-daily-history
