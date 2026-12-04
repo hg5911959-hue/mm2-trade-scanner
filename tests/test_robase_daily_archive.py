@@ -15,8 +15,8 @@ class ChromaDailyArchiveRowTests(IsolatedDataTestCase):
     def base_item(self, markets):
         return {
             "item": {"id": 123, "name": "Bat"},
-            "from": "2025-12-05",
-            "to": "2026-12-04",
+            "from": "2026-10-05",
+            "to": "2026-12-03",
             "markets": markets,
         }
 
@@ -57,7 +57,7 @@ class ChromaDailyArchiveRowTests(IsolatedDataTestCase):
         self.assertEqual(captured["engine"], "direct")
         self.assertEqual(delays, [3.2])
 
-    def test_current_partial_day_is_trimmed_without_losing_365_completed_days(self):
+    def test_current_partial_day_is_trimmed_to_60_completed_chromas_days(self):
         payload = {
             "item": {"id": 123, "name": "Bat"},
             "from": "2025-12-04",
@@ -68,10 +68,11 @@ class ChromaDailyArchiveRowTests(IsolatedDataTestCase):
             ]},
         }
         trimmed = trim_chart_to_completed_day(payload, "2026-12-03")
+        self.assertEqual(trimmed["from"], "2026-10-05")
         self.assertEqual(trimmed["to"], "2026-12-03")
         self.assertEqual([p["day"] for p in trimmed["markets"]["chromas"]], ["2026-12-03"])
         rows = build_chromas_daily_rows("bat", trimmed, 0.05)
-        self.assertEqual(len(rows), 365)
+        self.assertEqual(len(rows), 60)
         self.assertEqual(rows[-1]["date"], "2026-12-03")
 
     def test_current_partial_day_trim_rejects_unexpected_date_window(self):
@@ -114,15 +115,15 @@ class ChromaDailyArchiveRowTests(IsolatedDataTestCase):
 
     def test_absent_chromas_series_creates_zero_sale_blank_price_rows(self):
         rows = build_chromas_daily_rows("bat", self.base_item({}), 0.05)
-        self.assertEqual(len(rows), 365)
+        self.assertEqual(len(rows), 60)
         self.assertEqual(sum(row["chromas_sold"] for row in rows), 0)
         self.assertTrue(all(row["chromas_price_after_fee"] == "" for row in rows))
-        self.assertEqual(rows[0]["date"], "2025-12-05")
-        self.assertEqual(rows[-1]["date"], "2026-12-04")
+        self.assertEqual(rows[0]["date"], "2026-10-05")
+        self.assertEqual(rows[-1]["date"], "2026-12-03")
 
     def test_null_chromas_series_creates_zero_sale_blank_price_rows(self):
         rows = build_chromas_daily_rows("bat", self.base_item({"chromas": None}), 0.05)
-        self.assertEqual(len(rows), 365)
+        self.assertEqual(len(rows), 60)
         self.assertTrue(all(row["chromas_sold"] == 0 for row in rows))
         self.assertTrue(all(row["chromas_price_after_fee"] == "" for row in rows))
 
@@ -165,7 +166,7 @@ class ChromaDailyArchiveRowTests(IsolatedDataTestCase):
     def test_malformed_market_payload_and_bad_date_window_fail_closed(self):
         malformed = self.base_item({"chromas": "not-a-list"})
         bad_window = self.base_item({"chromas": []})
-        bad_window["to"] = "2026-12-03"
+        bad_window["from"] = "2026-10-06"
         missing_sold = self.base_item(
             {"chromas": [{"day": "2026-11-24", "price": 2.81}]}
         )
