@@ -8,6 +8,7 @@ from pathlib import Path
 from test_support import IsolatedDataTestCase
 
 from tools.robase_daily_chart_prices import (
+    DEFAULT_HISTORY,
     FIELDS,
     expected_weapon_slugs,
     get_marketplace_fee,
@@ -28,6 +29,9 @@ class DailyChartPriceLookupTests(IsolatedDataTestCase):
             writer.writeheader()
             writer.writerows(rows)
         return path
+
+    def test_default_history_is_chromas_only(self):
+        self.assertEqual(DEFAULT_HISTORY.name, "weapons_daily_chromas_after_fees.csv")
 
     def test_marketplace_fee_requires_explicit_finite_rate(self):
         self.assertAlmostEqual(get_marketplace_fee({"star": 0.32}, "star"), 0.32)
