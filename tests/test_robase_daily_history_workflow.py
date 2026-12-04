@@ -35,6 +35,10 @@ class DailyArchiveWorkflowTests(IsolatedDataTestCase):
         self.assertIn("tools/robase_prices.py", workflow)
         self.assertIn("tools/robase_identity.py", workflow)
         self.assertIn("tools/cash_market.py", workflow)
+        self.assertIn("daily_archive == 'true'", workflow)
+        self.assertIn("Dry-run full 214-weapon Chroma archive through Jina Reader", workflow)
+        self.assertIn("python tools/robase_daily_archive.py", workflow)
+        self.assertIn('archive["rows"] == 214 * 365', workflow)
 
     def test_all_embedded_python_scripts_compile(self):
         scripts = re.findall(r"python - <<'PY'\n(.*?)\n\s*PY(?:\n|$)", self.content, re.DOTALL)
