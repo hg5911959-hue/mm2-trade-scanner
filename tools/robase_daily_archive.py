@@ -164,7 +164,8 @@ def build_chromas_daily_rows(
     archive_days = (archive_end - archive_start).days + 1
     if archive_days != expected_days:
         raise ValueError(
-            f"ROBASE daily chart has {archive_days} days; expected {expected_days}"
+            f"ROBASE daily chart spans {archive_start.isoformat()}..{archive_end.isoformat()} "
+            f"({archive_days} days); expected {expected_days}"
         )
 
     points = chromas_points_or_empty(markets)
