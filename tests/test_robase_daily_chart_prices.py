@@ -11,6 +11,8 @@ from tools.robase_daily_chart_prices import (
     DEFAULT_HISTORY,
     FIELDS,
     chromas_points_or_empty,
+    parse_chromas_fee_from_reader_text,
+    parse_jina_reader_json,
     expected_weapon_slugs,
     get_marketplace_fee,
     load_daily_prices,
@@ -60,6 +62,34 @@ class DailyChartPriceLookupTests(IsolatedDataTestCase):
             with self.subTest(markets=markets):
                 with self.assertRaises(ValueError):
                     chromas_points_or_empty(markets)
+
+    def test_jina_reader_json_parser_unwraps_markdown_and_escaped_underscores(self):
+        document = r"""Title: robase.gg
+URL Source: https://robase.gg/api.php?item=heat&days=365
+Markdown Content:
+{"item":{"name":"Chroma\\_Heat"},"price\\_days":365,"markets":{"chromas":[{"day":"2026-11-24","sold":9,"price":2.81}]}}"""
+        parsed = parse_jina_reader_json(document)
+        self.assertEqual(parsed["item"]["name"], "Chroma_Heat")
+        self.assertEqual(parsed["price_days"], 365)
+        self.assertEqual(parsed["markets"]["chromas"][0]["sold"], 9)
+
+    def test_jina_reader_json_parser_fails_closed_on_invalid_documents(self):
+        for document in ("", "Title: ROBASE", "Markdown Content:\n{"):
+            with self.subTest(document=document):
+                with self.assertRaises(ValueError):
+                    parse_jina_reader_json(document)
+
+    def test_chromas_fee_parser_requires_one_explicit_consistent_fee(self):
+        homepage = "Marketplaces keep part of each sale: StarPets 32%, chromas.gg 5%, bhopp.com 5%."
+        self.assertEqual(parse_chromas_fee_from_reader_text(homepage), 0.05)
+        self.assertEqual(
+            parse_chromas_fee_from_reader_text(homepage + " chromas.gg 5%"),
+            0.05,
+        )
+        with self.assertRaises(ValueError):
+            parse_chromas_fee_from_reader_text("No marketplace fee is shown.")
+        with self.assertRaises(ValueError):
+            parse_chromas_fee_from_reader_text("chromas.gg 5% then chromas.gg 6%")
 
     def test_previous_day_uses_algeria_calendar_date_not_utc_date(self):
         now = datetime(2026, 11, 25, 23, 30, tzinfo=timezone.utc)
