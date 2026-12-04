@@ -198,7 +198,11 @@ def validate_chromas_series_against_snapshot(
     """Allow no-series rows only when the verified 7D snapshot also has no Chroma sales."""
     if not isinstance(snapshot_row, dict):
         raise ValueError(f"Missing verified 7D catalogue row for {robase_slug}")
-    sold_value = snapshot_row.get("selected_marketplace_sold_7d", 0) or 0
+    if "selected_marketplace_sold_7d" not in snapshot_row or "cash_price_usd" not in snapshot_row:
+        raise ValueError(f"Verified 7D catalogue row is missing Chroma price fields for {robase_slug}")
+    sold_value = snapshot_row["selected_marketplace_sold_7d"]
+    if sold_value is None or sold_value == "":
+        raise ValueError(f"Verified 7D sales count is missing for {robase_slug}")
     if isinstance(sold_value, bool):
         raise ValueError(f"Invalid verified 7D sales count for {robase_slug}")
     try:
