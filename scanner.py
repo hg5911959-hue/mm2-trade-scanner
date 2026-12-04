@@ -168,10 +168,11 @@ PENDING_RECHECK_BACKOFF_SECONDS = (300, 900, 1800, 3600, 21600)
 VALID_PENDING_REASONS = frozenset({
     "legacy_unclassified", "unmatched_value", "stability_unverified",
     "stability_blocked", "quantity_uncertain", "unparsed_feed",
-    "telegram_failure", "deferred_offer",
+    "feed_timestamp_missing", "telegram_failure", "deferred_offer",
 })
 PRIORITY_PENDING_REASONS = frozenset({
-    "quantity_uncertain", "unparsed_feed", "telegram_failure", "deferred_offer",
+    "quantity_uncertain", "unparsed_feed", "feed_timestamp_missing",
+    "telegram_failure", "deferred_offer",
 })
 MAX_PENDING_RECHECK_PER_SCAN = CONFIG.max_pending_recheck_per_scan
 MAX_BACKLOG_RECHECK_PAGES = CONFIG.max_backlog_recheck_pages
@@ -1160,6 +1161,7 @@ class IncrementalFeedState:
     backlog_page_limit_reached: bool = False
     raw_feed_ids_seen: set = dataclass_field(default_factory=set)
     duplicate_raw_feed_records: int = 0
+    boundary_unverified_ids: set = dataclass_field(default_factory=set)
 
 
 def _new_incremental_feed_state(
@@ -1195,6 +1197,7 @@ def _skip_incremental_post(
     post_id: str,
     is_pinned: bool,
     recently_refreshed: bool,
+    timestamp_missing: bool = False,
 ) -> bool:
     """Apply seen-boundary rules and report whether a post should be skipped."""
     if (
@@ -1203,6 +1206,8 @@ def _skip_incremental_post(
         and post_id not in state.watch_ids
         and not recently_refreshed
     ):
+        if timestamp_missing and post_id not in state.seen:
+            state.boundary_unverified_ids.add(post_id)
         return True
     if (
         post_id in state.seen
@@ -1256,7 +1261,10 @@ def _consume_incremental_post(
     is_pinned = bool(raw.get("isPinned") or raw.get("pinned"))
     state.watch_remaining.discard(post_id)
 
-    if _skip_incremental_post(state, post_id, is_pinned, recently_refreshed):
+    if _skip_incremental_post(
+        state, post_id, is_pinned, recently_refreshed,
+        timestamp_missing=refreshed_ts is None,
+    ):
         return
     if post_id in state.pending_remaining:
         state.pending_remaining.discard(post_id)
@@ -1428,6 +1436,7 @@ def _finalize_incremental_feed(state: IncrementalFeedState, stats: dict, api_onl
         "pagination_pages": state.pages_scanned,
         "pagination_api_posts": state.api_posts_scanned,
         "duplicate_raw_feed_records": state.duplicate_raw_feed_records,
+        "boundary_unverified_ids": sorted(state.boundary_unverified_ids),
         "pagination_complete": pagination_complete,
         "pagination_source": "BloxSwaps API only" if api_only else "RSC + cursor API",
         "seen_boundary_reached": state.boundary_reached,
@@ -5552,21 +5561,32 @@ def _apply_cold_start_baseline(
 def _reconcile_feed_pending_state(stats, seen_ads, pending_ids, pending_schedule):
     """Schedule technical parser retries and retire confirmed non-actionable IDs."""
     pending_count_before = len(pending_ids)
-    for ad_id in stats.get("unparsed_ad_ids", []):
-        key = str(ad_id)
-        pending_ids.setdefault(key, time.time())
-        if key in seen_ads:
-            seen_ads.discard(key)
-            save_seen_ads(seen_ads)
-        if key not in pending_schedule or pending_schedule[key].get("reason") != "unparsed_feed":
-            previous_attempts = int(pending_schedule.get(key, {}).get("attempts", 0))
-            pending_schedule[key] = {
-                "attempts": previous_attempts,
-                "next_check_at": time.time(),
-                "reason": "unparsed_feed",
-            }
+    schedule_changed = False
+    seen_changed = False
+    pending_sources = (
+        ("unparsed_ad_ids", "unparsed_feed"),
+        ("boundary_unverified_ids", "feed_timestamp_missing"),
+    )
+    for source_key, reason in pending_sources:
+        for ad_id in stats.get(source_key, []):
+            key = str(ad_id)
+            pending_ids.setdefault(key, time.time())
+            if key in seen_ads:
+                seen_ads.discard(key)
+                seen_changed = True
+            if key not in pending_schedule or pending_schedule[key].get("reason") != reason:
+                previous_attempts = int(pending_schedule.get(key, {}).get("attempts", 0))
+                pending_schedule[key] = {
+                    "attempts": previous_attempts,
+                    "next_check_at": time.time(),
+                    "reason": reason,
+                }
+                schedule_changed = True
+    if seen_changed:
+        save_seen_ads(seen_ads)
     if len(pending_ids) != pending_count_before:
         save_pending_ids(pending_ids)
+    if schedule_changed or len(pending_ids) != pending_count_before:
         save_pending_recheck_schedule(pending_schedule)
 
     addition_ids = set(stats.get("addition_ids", []))
@@ -5609,6 +5629,18 @@ def _log_feed_reconciliation_diagnostics(stats) -> None:
             f"[watch] {len(stats['watch_remaining_ids'])} direct lookups were inconclusive; "
             "they remain in the rotating watch queue for a later retry."
         )
+    if stats.get("boundary_unverified_ids"):
+        count = len(stats["boundary_unverified_ids"])
+        print(
+            f"[pending] {count} unseen post(s) crossed the seen boundary without a usable "
+            "refresh timestamp; queued for direct-ID verification."
+        )
+        send_maintenance_alert(
+            "boundary-posts-missing-timestamp",
+            f"{count} unseen BloxSwaps post(s) had no usable refresh timestamp beyond the seen boundary. "
+            "They were deferred for direct-ID verification rather than silently discarded.",
+            cooldown_seconds=3600,
+        )
     if stats.get("pending_remaining_ids"):
         print(
             f"[pending] {len(stats['pending_remaining_ids'])} unresolved ad ID(s) "
@@ -5637,7 +5669,12 @@ def _handle_empty_scan_feed(stats, listings, cash_catalog, cash_filter: bool) ->
         int(stats.get("html_malformed_count", 0)),
         int(stats.get("html_parse_warning_count", 0)),
     )
-    if stats.get("seen_boundary_reached") and not stats.get("malformed_count") and not html_issue_count:
+    if (
+        stats.get("seen_boundary_reached")
+        and not stats.get("malformed_count")
+        and not html_issue_count
+        and not stats.get("boundary_unverified_ids")
+    ):
         print("[bloxswaps] Feed is current: first visible offers were already processed.")
         record_success_if_complete(stats)
         if cash_filter:
