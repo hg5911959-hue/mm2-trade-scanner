@@ -124,7 +124,7 @@ class DailyArchiveWorkflowTests(IsolatedDataTestCase):
         module = (Path(__file__).resolve().parents[1] / "tools" / "robase_daily_archive.py").read_text(encoding="utf-8")
         self.assertIn('homepage_document = fetcher(ROOT + "/")', module)
         self.assertIn("parse_chromas_fee_from_reader_text(homepage_document)", module)
-        self.assertIn('f"{ROOT}/api.php?item={quote(item_slug, safe=\'\')}&days={HISTORY_DAYS + 1}"', module)
+        self.assertIn('f"{ROOT}/api.php?item={quote(item_slug, safe=\'\')}&days={HISTORY_DAYS + 2}"', module)
         self.assertNotIn('f"{ROOT}/item/{item_slug}', module)
         self.assertNotIn('base = f"https://robase.gg/item/', self.content)
 
