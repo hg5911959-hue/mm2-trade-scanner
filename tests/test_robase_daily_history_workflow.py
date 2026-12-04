@@ -98,6 +98,7 @@ class DailyArchiveWorkflowTests(IsolatedDataTestCase):
         self.assertIn("validate_chromas_series_against_snapshot", module)
         self.assertIn("despite verified 7D Chroma sales", module)
         self.assertIn("BloxSwaps catalogue is outside the 36-hour freshness window", module)
+        self.assertIn('robase_catalog.get("price_basis") != "chromas_gg_7d_price"', module)
         self.assertIn("ROBASE catalogue snapshot is outside the 36-hour freshness window", module)
         self.assertIn("ROBASE catalogue contains duplicate or missing item slugs", module)
         self.assertEqual(25, int(re.search(r"timeout-minutes:\s*(\d+)", self.content).group(1)))
