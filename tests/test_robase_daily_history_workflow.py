@@ -75,6 +75,8 @@ class DailyArchiveWorkflowTests(IsolatedDataTestCase):
         self.assertIn("https://r.jina.ai/http://", module)
         self.assertIn("for item_slug in weapon_slugs", module)
         self.assertNotIn("for item_slug in all_slugs", module)
+        self.assertIn("validate_chromas_series_against_snapshot", module)
+        self.assertIn("despite verified 7D Chroma sales", module)
         self.assertIn("BloxSwaps catalogue is outside the 36-hour freshness window", module)
         self.assertIn("ROBASE catalogue snapshot is outside the 36-hour freshness window", module)
         self.assertEqual(25, int(re.search(r"timeout-minutes:\s*(\d+)", self.content).group(1)))
