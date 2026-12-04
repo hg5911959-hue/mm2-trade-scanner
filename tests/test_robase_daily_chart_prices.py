@@ -67,7 +67,7 @@ class DailyChartPriceLookupTests(IsolatedDataTestCase):
         document = r"""Title: robase.gg
 URL Source: https://robase.gg/api.php?item=heat&days=365
 Markdown Content:
-{"item":{"name":"Chroma\\_Heat"},"price\\_days":365,"markets":{"chromas":[{"day":"2026-11-24","sold":9,"price":2.81}]}}"""
+{"item":{"name":"Chroma\_Heat"},"price\_days":365,"markets":{"chromas":[{"day":"2026-11-24","sold":9,"price":2.81}]}}"""
         parsed = parse_jina_reader_json(document)
         self.assertEqual(parsed["item"]["name"], "Chroma_Heat")
         self.assertEqual(parsed["price_days"], 365)
