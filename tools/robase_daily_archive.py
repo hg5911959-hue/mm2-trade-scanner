@@ -220,6 +220,58 @@ def validate_chromas_series_against_snapshot(
     return markets
 
 
+def verify_bat_screenshot(bat_api: dict, chromas_fee: float) -> dict:
+    """Verify the fixed 2026-11-24 BaT screenshot reference against Chroma.gg daily data."""
+    item = bat_api.get("item", {}) if isinstance(bat_api, dict) else {}
+    markets = bat_api.get("markets", {}) if isinstance(bat_api, dict) else {}
+    points = chromas_points_or_empty(markets)
+    point = next(
+        (entry for entry in points if entry.get("day") == BAT_SCREENSHOT_DAY),
+        None,
+    )
+    sold_value = (point or {}).get("sold", 0) or 0
+    try:
+        sold = int(sold_value) if not isinstance(sold_value, bool) else -1
+    except (TypeError, ValueError):
+        sold = -1
+    if isinstance(sold_value, float) and not sold_value.is_integer():
+        sold = -1
+    raw_price = (point or {}).get("price")
+    try:
+        numeric_price = (
+            float(raw_price)
+            if raw_price is not None and not isinstance(raw_price, bool)
+            else None
+        )
+    except (TypeError, ValueError):
+        numeric_price = None
+    after_fee = (
+        round(numeric_price * (1 - chromas_fee), 8)
+        if numeric_price is not None and math.isfinite(numeric_price) and numeric_price > 0
+        else None
+    )
+    display_price = round(after_fee + 1e-12, 2) if after_fee is not None else None
+    return {
+        "slug": "bat",
+        "item_id": item.get("id"),
+        "item_name": item.get("name"),
+        "date": BAT_SCREENSHOT_DAY,
+        "marketplace": "chromas",
+        "sold": sold,
+        "raw_api_price": raw_price,
+        "fee_percent": round(chromas_fee * 100, 4),
+        "after_fee_price": after_fee,
+        "price_display_2dp": display_price,
+        "matches_screenshot": bool(
+            sold == BAT_SCREENSHOT_SOLD and display_price == BAT_SCREENSHOT_PRICE
+        ),
+        "expected_screenshot": {
+            "after_fee_price": BAT_SCREENSHOT_PRICE,
+            "sold": BAT_SCREENSHOT_SOLD,
+        },
+    }
+
+
 def _load_weapon_identity(
     robase_catalog_path: Path,
     bloxswaps_catalog_path: Path,
@@ -475,56 +527,8 @@ def build_daily_archive(
 
     bat_verification: dict = {}
     if bat_api is not None:
-        bat_points = chromas_points_or_empty(bat_api["markets"])
-        bat_point = next(
-            (point for point in bat_points if point.get("day") == BAT_SCREENSHOT_DAY), None
-        )
-        bat_sold_value = (bat_point or {}).get("sold", 0) or 0
-        try:
-            bat_sold = int(bat_sold_value) if not isinstance(bat_sold_value, bool) else -1
-        except (TypeError, ValueError):
-            bat_sold = -1
-        if isinstance(bat_sold_value, float) and not bat_sold_value.is_integer():
-            bat_sold = -1
-        bat_raw_price = (bat_point or {}).get("price")
-        try:
-            bat_numeric_price = (
-                float(bat_raw_price)
-                if bat_raw_price is not None and not isinstance(bat_raw_price, bool)
-                else None
-            )
-        except (TypeError, ValueError):
-            bat_numeric_price = None
-        bat_after_fee = (
-            round(bat_numeric_price * (1 - chromas_fee), 8)
-            if bat_numeric_price is not None
-            and math.isfinite(bat_numeric_price)
-            and bat_numeric_price > 0
-            else None
-        )
-        matches = bool(
-            bat_sold == BAT_SCREENSHOT_SOLD
-            and bat_after_fee is not None
-            and round(bat_after_fee + 1e-12, 2) == BAT_SCREENSHOT_PRICE
-        )
-        bat_verification = {
-            "slug": "bat",
-            "item_id": bat_api["item"].get("id"),
-            "item_name": bat_api["item"].get("name"),
-            "date": BAT_SCREENSHOT_DAY,
-            "marketplace": "chromas",
-            "sold": bat_sold,
-            "raw_api_price": bat_raw_price,
-            "fee_percent": round(chromas_fee * 100, 4),
-            "after_fee_price": bat_after_fee,
-            "price_display_2dp": round(bat_after_fee + 1e-12, 2) if bat_after_fee is not None else None,
-            "matches_screenshot": matches,
-            "expected_screenshot": {
-                "after_fee_price": BAT_SCREENSHOT_PRICE,
-                "sold": BAT_SCREENSHOT_SOLD,
-            },
-        }
-        if not matches:
+        bat_verification = verify_bat_screenshot(bat_api, chromas_fee)
+        if not bat_verification["matches_screenshot"]:
             scan_errors.append(
                 {"slug": "bat", "error": "2026-11-24 Chroma.gg point does not match screenshot"}
             )
