@@ -147,7 +147,9 @@ def build_chromas_daily_rows(
             raise ValueError(f"Chroma.gg point is outside the archive window: {point_day}")
         if point_day in by_day:
             raise ValueError(f"Duplicate Chroma.gg market/day point: {point_day}")
-        sold_value = point.get("sold", 0) or 0
+        if "sold" not in point:
+            raise ValueError(f"Chroma.gg daily point is missing its sales count for {robase_slug}/{point_day}")
+        sold_value = point.get("sold") or 0
         if isinstance(sold_value, bool):
             raise ValueError(f"Invalid Chroma.gg sold count for {robase_slug}/{point_day}")
         try:
