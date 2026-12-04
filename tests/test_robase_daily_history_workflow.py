@@ -1,6 +1,8 @@
 """Regression guards for the daily ROBASE archive workflow ordering and timezone."""
 
 from pathlib import Path
+import re
+import textwrap
 
 from test_support import IsolatedDataTestCase
 
@@ -19,6 +21,13 @@ class DailyArchiveWorkflowTests(IsolatedDataTestCase):
         upload = self.content.index("- name: Upload diagnostic report")
         self.assertLess(append, verify)
         self.assertLess(verify, upload)
+
+    def test_all_embedded_python_scripts_compile(self):
+        scripts = re.findall(r"python - <<'PY'\\n(.*?)\\n\\s*PY(?:\\n|$)", self.content, re.DOTALL)
+        self.assertTrue(scripts, "expected embedded Python scripts in the workflow")
+        for index, script in enumerate(scripts, start=1):
+            with self.subTest(script=index):
+                compile(textwrap.dedent(script), f"robase-daily-history-{index}", "exec")
 
     def test_archive_uses_algeria_local_calendar_day(self):
         self.assertIn('datetime.now(ZoneInfo("Africa/Algiers"))', self.content)
