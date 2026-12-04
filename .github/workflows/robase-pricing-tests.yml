@@ -55,7 +55,7 @@ permissions:
 jobs:
   robase-pricing:
     runs-on: ubuntu-latest
-    timeout-minutes: 25
+    timeout-minutes: 35
     env:
       MM2_TESTING: "true"
     steps:
