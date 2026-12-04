@@ -146,6 +146,7 @@ class BloxSwapsPaginationRegressionTests(IsolatedDataTestCase):
         self.assertEqual(state.api_posts_scanned, 3)
         self.assertEqual(state.discovered_ids, ["duplicate-1", "new-2"])
         self.assertEqual(state.candidate_count, 2)
+        self.assertEqual(state.duplicate_raw_feed_records, 1)
 
     def test_empty_intermediate_page_does_not_terminate_cursor_walk(self):
         state, initial_page = incremental_state()
