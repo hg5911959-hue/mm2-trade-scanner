@@ -665,7 +665,19 @@ def build_daily_archive(
         bat_verification,
     )
     if not archive_complete:
-        raise RuntimeError("Daily weapon archive failed its exact 214-weapon completeness gate")
+        missing = mapping_report["missing_weapon_archive_slugs"]
+        error_summary = "; ".join(
+            f"{entry.get('slug', 'unknown')}: {entry.get('error', 'unknown error')}"
+            for entry in scan_errors[:8]
+            if isinstance(entry, dict)
+        )
+        raise RuntimeError(
+            "Daily weapon archive failed its exact 214-weapon completeness gate: "
+            f"items={len(archive_items)}/{EXPECTED_WEAPON_COUNT}, "
+            f"rows={len(archive_rows)}/{expected_rows}, "
+            f"missing_slugs={len(missing)}, scan_errors={len(scan_errors)}"
+            + (f"; samples={error_summary}" if error_summary else "")
+        )
     return report
 
 
