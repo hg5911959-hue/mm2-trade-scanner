@@ -34,6 +34,16 @@ def _decimal(value: Any, label: str, *, allow_zero: bool = True) -> Decimal:
     return result
 
 
+def _signed_decimal(value: Any, label: str) -> Decimal:
+    try:
+        result = Decimal(str(value))
+    except (InvalidOperation, TypeError, ValueError):
+        raise ValueError(f"{label} must be a finite decimal") from None
+    if not result.is_finite():
+        raise ValueError(f"{label} must be a finite decimal")
+    return result
+
+
 def _name(value: Any) -> str:
     if not isinstance(value, str) or not value.strip():
         raise ValueError("offer item name is required")
@@ -256,7 +266,7 @@ def plan_downgrade_chain(
             if evaluation["status"] != "complete":
                 skipped["incomplete_prices"] += 1
                 continue
-            delta = _decimal(evaluation["cash_delta_usd"], "cash delta")
+            delta = _signed_decimal(evaluation["cash_delta_usd"], "cash delta")
             if delta < minimum_delta:
                 skipped["below_minimum_profit"] += 1
                 continue
@@ -295,27 +305,30 @@ def plan_downgrade_chain(
                     _allocation_weights(candidate["evaluation"]),
                     occurred_at_utc=current_time.isoformat().replace("+00:00", "Z"),
                 )
-                signature = _inventory_signature(next_portfolio)
-                if signature in seen_states:
-                    skipped["cycle"] += 1
-                    continue
-                next_value = value_portfolio(
-                    next_portfolio, snapshot, now=current_time,
-                    max_age_seconds=max_age_seconds, min_sales_7d=min_sales_7d,
-                )
-                if next_value["status"] != "complete":
-                    skipped["incomplete_prices"] += 1
-                    continue
-                next_market_value = _decimal(
-                    next_value["market_value_net_7d_usd"], "next market value"
-                )
-                observed_delta = next_market_value - current_value
-                if observed_delta != candidate["cash_delta"]:
-                    raise ValueError("trade valuation and simulated portfolio value do not reconcile")
-                accepted = (candidate, next_portfolio, next_value, signature)
-                break
             except ValueError:
                 skipped["invalid_offer"] += 1
+                continue
+            signature = _inventory_signature(next_portfolio)
+            if signature in seen_states:
+                skipped["cycle"] += 1
+                continue
+            next_value = value_portfolio(
+                next_portfolio, snapshot, now=current_time,
+                max_age_seconds=max_age_seconds, min_sales_7d=min_sales_7d,
+            )
+            if next_value["status"] != "complete":
+                skipped["incomplete_prices"] += 1
+                continue
+            next_market_value = _decimal(
+                next_value["market_value_net_7d_usd"], "next market value"
+            )
+            observed_delta = next_market_value - current_value
+            if observed_delta != candidate["cash_delta"]:
+                raise RuntimeError(
+                    "trade valuation and simulated portfolio value do not reconcile"
+                )
+            accepted = (candidate, next_portfolio, next_value, signature)
+            break
 
         if accepted is None:
             stop_reason = "no_improving_offer"
