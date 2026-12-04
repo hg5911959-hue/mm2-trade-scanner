@@ -515,7 +515,7 @@ def build_daily_archive(
                     "error": type(exc).__name__ + ": " + str(exc)[:180],
                 }
             )
-            if isinstance(exc, HTTPError) and exc.code in (403, 429, 500, 502, 503, 504):
+            if isinstance(exc, HTTPError):
                 break
             if isinstance(exc, RuntimeError) and str(exc).startswith("Jina Reader could not fetch "):
                 break
