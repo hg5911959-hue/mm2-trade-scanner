@@ -350,7 +350,6 @@ def build_daily_archive(
     archive_items: list[dict] = []
     scan_errors: list[dict] = []
     sample_results: list[dict] = []
-    api_cache: dict[str, dict] = {}
     archive_start: str | None = None
     archive_end: str | None = None
     bat_api: dict | None = None
@@ -385,7 +384,6 @@ def build_daily_archive(
                     ),
                 }
             )
-            api_cache[item_slug] = item_data
             if item_slug == "bat":
                 bat_api = item_data
             if item_slug == "heat":
