@@ -1,0 +1,88 @@
+"""Unit tests for the Chroma.gg daily archive row builder."""
+
+import unittest
+
+from tools.robase_daily_archive import build_chromas_daily_rows
+
+
+class ChromaDailyArchiveRowTests(unittest.TestCase):
+    def base_item(self, markets):
+        return {
+            "item": {"id": 123, "name": "Bat"},
+            "from": "2025-12-05",
+            "to": "2026-12-04",
+            "markets": markets,
+        }
+
+    def test_absent_chromas_series_creates_zero_sale_blank_price_rows(self):
+        rows = build_chromas_daily_rows("bat", self.base_item({}), 0.05)
+        self.assertEqual(len(rows), 365)
+        self.assertEqual(sum(row["chromas_sold"] for row in rows), 0)
+        self.assertTrue(all(row["chromas_price_after_fee"] == "" for row in rows))
+        self.assertEqual(rows[0]["date"], "2025-12-05")
+        self.assertEqual(rows[-1]["date"], "2026-12-04")
+
+    def test_null_chromas_series_creates_zero_sale_blank_price_rows(self):
+        rows = build_chromas_daily_rows("bat", self.base_item({"chromas": None}), 0.05)
+        self.assertEqual(len(rows), 365)
+        self.assertTrue(all(row["chromas_sold"] == 0 for row in rows))
+        self.assertTrue(all(row["chromas_price_after_fee"] == "" for row in rows))
+
+    def test_chromas_daily_price_is_after_explicit_fee(self):
+        payload = self.base_item(
+            {"chromas": [{"day": "2026-11-24", "sold": 9, "price": 2.81}]}
+        )
+        rows = build_chromas_daily_rows("bat", payload, 0.05)
+        bat_day = next(row for row in rows if row["date"] == "2026-11-24")
+        self.assertEqual(bat_day["chromas_sold"], 9)
+        self.assertAlmostEqual(bat_day["chromas_price_after_fee"], 2.6695, places=7)
+        self.assertEqual(round(bat_day["chromas_price_after_fee"], 2), 2.67)
+
+    def test_numeric_string_sales_and_prices_are_supported(self):
+        payload = self.base_item(
+            {"chromas": [{"day": "2026-11-24", "sold": "9", "price": "2.81"}]}
+        )
+        rows = build_chromas_daily_rows("bat", payload, 0.05)
+        bat_day = next(row for row in rows if row["date"] == "2026-11-24")
+        self.assertEqual(bat_day["chromas_sold"], 9)
+        self.assertAlmostEqual(bat_day["chromas_price_after_fee"], 2.6695, places=7)
+
+    def test_duplicate_or_out_of_window_chromas_days_fail_closed(self):
+        duplicate = self.base_item(
+            {
+                "chromas": [
+                    {"day": "2026-11-24", "sold": 9, "price": 2.81},
+                    {"day": "2026-11-24", "sold": 8, "price": 2.80},
+                ]
+            }
+        )
+        outside = self.base_item(
+            {"chromas": [{"day": "2025-12-04", "sold": 1, "price": 2.81}]}
+        )
+        with self.assertRaises(ValueError):
+            build_chromas_daily_rows("bat", duplicate, 0.05)
+        with self.assertRaises(ValueError):
+            build_chromas_daily_rows("bat", outside, 0.05)
+
+    def test_malformed_market_payload_and_bad_date_window_fail_closed(self):
+        malformed = self.base_item({"chromas": "not-a-list"})
+        bad_window = self.base_item({"chromas": []})
+        bad_window["to"] = "2026-12-03"
+        with self.assertRaises(ValueError):
+            build_chromas_daily_rows("bat", malformed, 0.05)
+        with self.assertRaises(ValueError):
+            build_chromas_daily_rows("bat", bad_window, 0.05)
+
+    def test_invalid_fee_and_item_identity_fail_closed(self):
+        payload = self.base_item({"chromas": []})
+        with self.assertRaises(ValueError):
+            build_chromas_daily_rows("bat", payload, 1.0)
+        with self.assertRaises(ValueError):
+            build_chromas_daily_rows("../bat", payload, 0.05)
+        payload["item"]["name"] = ""
+        with self.assertRaises(ValueError):
+            build_chromas_daily_rows("bat", payload, 0.05)
+
+
+if __name__ == "__main__":
+    unittest.main()
