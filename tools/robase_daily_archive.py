@@ -8,7 +8,7 @@ import json
 import math
 import re
 import time
-from datetime import date, datetime, timedelta
+from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 from urllib.error import HTTPError, URLError
 from urllib.parse import quote
@@ -29,6 +29,7 @@ JINA_REQUEST_INTERVAL_SECONDS = 3.2
 JINA_REQUEST_TIMEOUT_SECONDS = 30
 MAX_RESPONSE_BYTES = 5_000_000
 EXPECTED_WEAPON_COUNT = 214
+EXPECTED_ROBASE_CATALOG_COUNT = 222
 HISTORY_DAYS = 365
 BAT_SCREENSHOT_DAY = "2026-11-24"
 BAT_SCREENSHOT_SOLD = 9
@@ -196,17 +197,34 @@ def _load_weapon_identity(
 ) -> tuple[dict, dict, list[str]]:
     robase_catalog = json.loads(robase_catalog_path.read_text(encoding="utf-8"))
     bloxswaps_catalog = json.loads(bloxswaps_catalog_path.read_text(encoding="utf-8"))
-    if robase_catalog.get("catalog_complete") is not True or not isinstance(
-        robase_catalog.get("items"), list
+    robase_items = robase_catalog.get("items")
+    if (
+        robase_catalog.get("catalog_complete") is not True
+        or robase_catalog.get("catalog_expected_count") != EXPECTED_ROBASE_CATALOG_COUNT
+        or not isinstance(robase_items, list)
+        or len(robase_items) != EXPECTED_ROBASE_CATALOG_COUNT
+        or robase_catalog.get("last_refresh_status") != "success"
+        or robase_catalog.get("item_page_failures")
     ):
-        raise ValueError("State-branch ROBASE catalogue is not complete")
+        raise ValueError("ROBASE 222-item catalogue snapshot is incomplete or failed")
+    try:
+        fetched_at = datetime.fromisoformat(
+            str(robase_catalog["fetched_at_utc"]).replace("Z", "+00:00")
+        )
+    except (KeyError, TypeError, ValueError) as exc:
+        raise ValueError("ROBASE catalogue snapshot timestamp is invalid") from exc
+    if fetched_at.tzinfo is None:
+        raise ValueError("ROBASE catalogue snapshot timestamp must be timezone-aware")
+    snapshot_age = (datetime.now(timezone.utc) - fetched_at.astimezone(timezone.utc)).total_seconds()
+    if snapshot_age < -300 or snapshot_age > 36 * 60 * 60:
+        raise ValueError("ROBASE catalogue snapshot is outside the 36-hour freshness window")
     item_map = bloxswaps_catalog.get("items")
     if not isinstance(item_map, dict):
         raise ValueError("State-branch BloxSwaps item map is missing")
     cash_catalog = {
         "items_by_slug": {
             row["robase_slug"]: row
-            for row in robase_catalog["items"]
+            for row in robase_items
             if isinstance(row, dict) and row.get("robase_slug")
         }
     }
