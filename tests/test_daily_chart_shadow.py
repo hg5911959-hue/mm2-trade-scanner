@@ -34,8 +34,8 @@ class DailyChartShadowTests(IsolatedDataTestCase):
 
     def matrix(self):
         return {
-            "bat": {"robase_slug": "bat", "date": "2026-11-24", "chromas_sold": 142,
-                    "cash_price_usd": 3.7252331, "eligible_for_cash_alerts": True, "status": "verified_daily_close"},
+            "bat": {"robase_slug": "bat", "date": "2026-11-24", "chromas_sold": 9,
+                    "cash_price_usd": 2.67, "eligible_for_cash_alerts": True, "status": "verified_daily_close"},
             "heat": {"robase_slug": "heat", "date": "2026-11-24", "chromas_sold": 2,
                      "cash_price_usd": 7.2, "eligible_for_cash_alerts": False, "status": "low_sample_daily_close"},
         }
@@ -44,8 +44,8 @@ class DailyChartShadowTests(IsolatedDataTestCase):
         shadow, stats = build_daily_chart_shadow_catalog(
             self.live, self.matrix(), now=self.now, expected_count=2
         )
-        self.assertEqual(shadow["items_by_slug"]["bat"]["cash_price_usd"], 3.7252331)
-        self.assertEqual(shadow["items_by_slug"]["bat"]["price_sample_count"], 142)
+        self.assertEqual(shadow["items_by_slug"]["bat"]["cash_price_usd"], 2.67)
+        self.assertEqual(shadow["items_by_slug"]["bat"]["price_sample_count"], 9)
         self.assertIsNone(shadow["items_by_slug"]["heat"]["cash_price_usd"])
         self.assertEqual(shadow["items_by_slug"]["heat"]["status"], "unverified")
         self.assertIsNone(shadow["items_by_slug"]["pet"]["cash_price_usd"])
@@ -76,8 +76,8 @@ class DailyChartShadowTests(IsolatedDataTestCase):
             item, shadow, "give", 0, max_age_days=1, now=self.now
         )
         self.assertFalse(missing)
-        self.assertAlmostEqual(low, 3.7252331)
-        self.assertAlmostEqual(high, 3.7252331)
+        self.assertAlmostEqual(low, 2.67)
+        self.assertAlmostEqual(high, 2.67)
 
     def test_incomplete_daily_matrix_fails_closed(self):
         with self.assertRaisesRegex(ValueError, "exactly 2"):
