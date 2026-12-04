@@ -241,8 +241,7 @@ jobs:
                       raise ValueError("Unexpected item API response shape")
                   api_cache[item_slug] = item_data
                   scanned += 1
-                  # Reproduce ROBASE's own daily All marketplaces line. Preserve empty days
-                  # as sold=0 and price="" (never as a zero-dollar observation).
+                  # Build the Chroma.gg daily series. Preserve empty days as sold=0 and price="".
                   archive_start = date.fromisoformat(item_data["from"])
                   archive_end = date.fromisoformat(item_data["to"])
                   archive_days = (archive_end - archive_start).days + 1
@@ -288,6 +287,7 @@ jobs:
                           "chromas_sold": chromas_sold,
                           "chromas_price_after_fee": chromas_after_fee,
                       })
+                      current_day += timedelta(days=1)
                   archive_rows.extend(item_archive_rows)
                   archive_items.append({
                       "robase_slug": item_slug,
