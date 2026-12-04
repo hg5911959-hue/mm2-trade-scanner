@@ -285,13 +285,14 @@ def _load_weapon_identity(
     robase_items = robase_catalog.get("items")
     if (
         robase_catalog.get("catalog_complete") is not True
+        or robase_catalog.get("price_basis") != "chromas_gg_7d_price"
         or robase_catalog.get("catalog_expected_count") != EXPECTED_ROBASE_CATALOG_COUNT
         or not isinstance(robase_items, list)
         or len(robase_items) != EXPECTED_ROBASE_CATALOG_COUNT
         or robase_catalog.get("last_refresh_status") != "success"
         or robase_catalog.get("item_page_failures")
     ):
-        raise ValueError("ROBASE 222-item catalogue snapshot is incomplete or failed")
+        raise ValueError("ROBASE snapshot must be a complete, successful Chroma.gg 7D 222-item catalogue")
     try:
         fetched_at = datetime.fromisoformat(
             str(robase_catalog["fetched_at_utc"]).replace("Z", "+00:00")
