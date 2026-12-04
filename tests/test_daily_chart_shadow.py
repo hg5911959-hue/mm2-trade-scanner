@@ -34,9 +34,9 @@ class DailyChartShadowTests(IsolatedDataTestCase):
 
     def matrix(self):
         return {
-            "bat": {"robase_slug": "bat", "date": "2026-11-24", "all_marketplaces_sold": 142,
+            "bat": {"robase_slug": "bat", "date": "2026-11-24", "chromas_sold": 142,
                     "cash_price_usd": 3.7252331, "eligible_for_cash_alerts": True, "status": "verified_daily_close"},
-            "heat": {"robase_slug": "heat", "date": "2026-11-24", "all_marketplaces_sold": 2,
+            "heat": {"robase_slug": "heat", "date": "2026-11-24", "chromas_sold": 2,
                      "cash_price_usd": 7.2, "eligible_for_cash_alerts": False, "status": "low_sample_daily_close"},
         }
 
