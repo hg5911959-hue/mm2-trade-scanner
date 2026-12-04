@@ -80,7 +80,7 @@ If a quantity is uncertain, the scanner computes a conservative best/worst profi
 - If only the best-case profit is positive, it is held for recheck/manual review and is not advertised as a WIN.
 - If even the best-case profit is not positive, it does not send a trade alert.
 
-In production, Telegram alerts show owner/listing links, every item, verified chromas.gg Price (7d) USD values, and conservative cash profit. When the published reference snapshot is available, a compact `REFERENCE INFO ONLY` section adds Supreme value (from RBLXValue `value_source_b`) and Stability (RBLXValue); these fields never enter cash filters or alert decisions. Items with uncertain quantities or identities are rejected; no alert is sent unless worst-case profit is at least $2.00. Parser diagnostics remain in GitHub Actions logs.
+In production, Telegram alerts show owner/listing links, every item, verified chromas.gg Price (7d) USD values, and conservative cash profit. Routine scan-result summaries stay in GitHub Actions logs and are not sent to Telegram. When the published reference snapshot is available, a compact `REFERENCE INFO ONLY` section adds Supreme value (from RBLXValue `value_source_b`) and Stability (RBLXValue); these fields never enter cash filters or alert decisions. Items with uncertain quantities or identities are rejected; no alert is sent unless worst-case profit is at least $2.00. Parser diagnostics remain in GitHub Actions logs.
 
 ### Legacy manual cash-price catalogue
 
