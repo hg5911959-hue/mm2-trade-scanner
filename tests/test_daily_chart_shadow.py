@@ -46,6 +46,7 @@ class DailyChartShadowTests(IsolatedDataTestCase):
         )
         self.assertEqual(shadow["items_by_slug"]["bat"]["cash_price_usd"], 2.67)
         self.assertEqual(shadow["items_by_slug"]["bat"]["price_sample_count"], 9)
+        self.assertIn("Chroma.gg daily price after fee", shadow["items_by_slug"]["bat"]["notes"])
         self.assertIsNone(shadow["items_by_slug"]["heat"]["cash_price_usd"])
         self.assertEqual(shadow["items_by_slug"]["heat"]["status"], "unverified")
         self.assertIsNone(shadow["items_by_slug"]["pet"]["cash_price_usd"])
