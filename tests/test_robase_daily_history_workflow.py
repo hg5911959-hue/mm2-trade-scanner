@@ -20,8 +20,8 @@ class DailyArchiveWorkflowTests(IsolatedDataTestCase):
         rblxvalue_workflow = (
             WORKFLOW.parent / "rblxvalue-daily-history.yml"
         ).read_text(encoding="utf-8")
-        self.assertIn("group: robase-daily-history", robase_workflow)
-        self.assertIn("group: robase-daily-history", rblxvalue_workflow)
+        self.assertIn("group: rblxvalue-daily-history", robase_workflow)
+        self.assertIn("group: rblxvalue-daily-history", rblxvalue_workflow)
         self.assertIn("cancel-in-progress: false", robase_workflow)
         self.assertIn("cancel-in-progress: false", rblxvalue_workflow)
 
