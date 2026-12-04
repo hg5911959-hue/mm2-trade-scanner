@@ -91,6 +91,7 @@ from tools.feed_checkpoint import (
     parse_feed_timestamp as _parse_feed_timestamp_impl,
     scan_checkpoint_requires_cold_start as _scan_checkpoint_requires_cold_start_impl,
 )
+from tools.scan_diagnostics import summarize_scan_state
 from tools.telegram_quarantine import reconcile_uncertain_quarantine
 from tools.unmatched_registry import prune_stale_unmatched_names
 from tools.scan_modes import ScanModes, resolve_scan_modes
@@ -1157,6 +1158,8 @@ class IncrementalFeedState:
     pages_scanned: int = 1
     backlog_pages_scanned: int = 0
     backlog_page_limit_reached: bool = False
+    raw_feed_ids_seen: set = dataclass_field(default_factory=set)
+    duplicate_raw_feed_records: int = 0
 
 
 def _new_incremental_feed_state(
@@ -1220,7 +1223,10 @@ def _skip_incremental_post(
 
 
 def _consume_incremental_post(
-    state: IncrementalFeedState, raw, compare_html: bool
+    state: IncrementalFeedState,
+    raw,
+    compare_html: bool,
+    track_raw_duplicates: bool = False,
 ) -> None:
     """Classify and parse one incremental feed record."""
     if not isinstance(raw, dict) or not str(raw.get("id") or "").strip():
@@ -1235,6 +1241,11 @@ def _consume_incremental_post(
         return
 
     post_id = str(raw["id"])
+    if track_raw_duplicates:
+        if post_id in state.raw_feed_ids_seen:
+            state.duplicate_raw_feed_records += 1
+        else:
+            state.raw_feed_ids_seen.add(post_id)
     refreshed_ts = _parse_feed_timestamp(
         raw.get("lastRefreshedAt") or raw.get("createdAt") or raw.get("created_at")
     )
@@ -1297,10 +1308,15 @@ def _consume_incremental_post(
 
 
 def _consume_incremental_posts(
-    state: IncrementalFeedState, raw_posts, compare_html: bool = False
+    state: IncrementalFeedState,
+    raw_posts,
+    compare_html: bool = False,
+    track_raw_duplicates: bool = False,
 ) -> None:
     for raw in raw_posts:
-        _consume_incremental_post(state, raw, compare_html)
+        _consume_incremental_post(
+            state, raw, compare_html, track_raw_duplicates=track_raw_duplicates
+        )
 
 
 def _resolve_incremental_backlog(state: IncrementalFeedState, raw_first_items):
@@ -1360,7 +1376,9 @@ def _scan_incremental_cursor_pages(
             state.pages_scanned += 1
             if boundary_before_page:
                 state.backlog_pages_scanned += 1
-            _consume_incremental_posts(state, page_items, compare_html=False)
+            _consume_incremental_posts(
+                state, page_items, compare_html=False, track_raw_duplicates=True
+            )
             if state.boundary_reached and not state.pending_remaining:
                 break
             next_cursor = (payload.get("meta") or {}).get("cursor")
@@ -1409,6 +1427,7 @@ def _finalize_incremental_feed(state: IncrementalFeedState, stats: dict, api_onl
         "owner_link_count": sum(1 for item in result if item.get("owner_url")),
         "pagination_pages": state.pages_scanned,
         "pagination_api_posts": state.api_posts_scanned,
+        "duplicate_raw_feed_records": state.duplicate_raw_feed_records,
         "pagination_complete": pagination_complete,
         "pagination_source": "BloxSwaps API only" if api_only else "RSC + cursor API",
         "seen_boundary_reached": state.boundary_reached,
@@ -1458,7 +1477,9 @@ def fetch_bloxswaps_all(seen_ad_ids=None, pending_ad_ids=None, watch_ad_ids=None
     direct_pending_posts, direct_watch_posts = _resolve_incremental_backlog(
         state, raw_first_items
     )
-    _consume_incremental_posts(state, raw_first_items, compare_html=not api_only)
+    _consume_incremental_posts(
+        state, raw_first_items, compare_html=not api_only, track_raw_duplicates=True
+    )
     if direct_pending_posts:
         _consume_incremental_posts(state, direct_pending_posts, compare_html=False)
     if direct_watch_posts:
@@ -5894,6 +5915,9 @@ def _log_scan_feed_candidates(stats, listings):
     )
     print(f"[bloxswaps] Direct owner profiles parsed: {stats.get('owner_link_count', 0)}/{len(listings)}")
     print(
+        f"[pagination] duplicate_raw_feed_records={stats.get('duplicate_raw_feed_records', 0)}"
+    )
+    print(
         f"[pagination] pages={stats.get('pagination_pages', 1)} "
         f"api_posts={stats.get('pagination_api_posts', 0)} "
         f"complete={stats.get('pagination_complete', False)} "
@@ -5954,29 +5978,37 @@ def scan_once(include_backlog_rechecks=True):
         # Shadow modes are strictly non-delivering, even if a caller misconfigures DRY_RUN.
         os.environ["DRY_RUN"] = "true"
     update_metrics(increments={"scans": 1})
+    scan_started = time.perf_counter()
+    stage_timings_ms = {}
 
     if value_profit_shadow_mode:
         print("[stage] Offline Supreme value-profit shadow from the daily RBLXValue archive; no API key or API requests")
     else:
         print("[stage] Third-party valuation sources disabled; cash eligibility uses ROBASE + BloxSwaps only")
 
+    stage_started = time.perf_counter()
     market_data = _load_scan_market_data(scan_modes)
+    stage_timings_ms["market_data"] = round((time.perf_counter() - stage_started) * 1000, 1)
     values = market_data.values
     cash_catalog = market_data.cash_catalog
     cash_prices_changed = market_data.cash_prices_changed
     telegram_market_info = market_data.telegram_market_info
 
+    stage_started = time.perf_counter()
     history_data = _open_scan_history_data(scan_modes, values)
+    stage_timings_ms["history_data"] = round((time.perf_counter() - stage_started) * 1000, 1)
     values_snapshot_changed = history_data.values_snapshot_changed
     history_store = history_data.history_store
     public_history_store = history_data.public_history_store
 
+    stage_started = time.perf_counter()
     prune_unmatched_name_registry()
     persistent_state = _load_scan_persistent_state(
         include_backlog_rechecks,
         values_snapshot_changed,
         cash_prices_changed,
     )
+    stage_timings_ms["persistent_state"] = round((time.perf_counter() - stage_started) * 1000, 1)
     aliases = persistent_state.aliases
     seen_ads = persistent_state.seen_ads
     pending_ids = persistent_state.pending_ids
@@ -5984,7 +6016,9 @@ def scan_once(include_backlog_rechecks=True):
     watch_state = persistent_state.watch_state
     due_pending_ids = persistent_state.due_pending_ids
 
+    stage_started = time.perf_counter()
     feed_result = _fetch_scan_feed_and_audit(persistent_state, cash_catalog)
+    stage_timings_ms["feed_fetch_parse"] = round((time.perf_counter() - stage_started) * 1000, 1)
     listings = feed_result.listings
     stats = feed_result.stats
     discovered_ids = feed_result.discovered_ids
@@ -6014,6 +6048,36 @@ def scan_once(include_backlog_rechecks=True):
         addition_ids, single_sided_ids, pending_not_found_ids,
     ) = _reconcile_feed_pending_state(stats, seen_ads, pending_ids, pending_schedule)
     _log_feed_reconciliation_diagnostics(stats)
+    try:
+        unmatched_state = json.loads(UNMATCHED_FILE.read_text(encoding="utf-8"))
+        unmatched_count = len(unmatched_state) if isinstance(unmatched_state, dict) else None
+    except (OSError, ValueError):
+        unmatched_count = None
+    state_diagnostics = summarize_scan_state(
+        watch_state=watch_state,
+        pending_ids=pending_ids,
+        unmatched_name_count=unmatched_count,
+        mapping_audit=mapping_audit,
+        now_epoch=time.time(),
+    )
+    identity_coverage = (
+        f"{state_diagnostics['identity_map_mapped']}/{state_diagnostics['identity_map_expected']} "
+        f"({state_diagnostics['identity_map_coverage_percent']:.1f}%)"
+        if state_diagnostics["identity_map_coverage_percent"] is not None
+        else "unknown"
+    )
+    print(
+        "[state-diagnostics] "
+        f"watch_index={state_diagnostics['watch_index_size']} "
+        f"oldest_watch_age_h={state_diagnostics['oldest_watch_age_hours']} "
+        f"pending_backlog={state_diagnostics['pending_backlog_size']} "
+        f"oldest_pending_age_h={state_diagnostics['oldest_pending_age_hours']} "
+        f"unmatched_names={state_diagnostics['unmatched_name_count']} "
+        f"identity_map={identity_coverage} "
+        f"non_weapon_exclusions={state_diagnostics['identity_map_non_weapon_count']} "
+        f"duplicate_raw_feed_records={stats.get('duplicate_raw_feed_records', 0)} "
+        f"stage_ms={json.dumps(stage_timings_ms, sort_keys=True)}"
+    )
     if _handle_empty_scan_feed(stats, listings, cash_catalog, CASH_FILTER):
         return
     listings, outcome_ledger = _deduplicate_and_record_scan_listings(
@@ -6169,6 +6233,7 @@ def scan_once(include_backlog_rechecks=True):
 
     cash_blocker_counts = {}
     cash_blocker_groups = {}
+    stage_started = time.perf_counter()
     for listing in listings:
         trade_id = listing["id"]
         legacy_state = legacy_alert_state(listing, alerted_set, uncertain_ids)
@@ -6302,6 +6367,10 @@ def scan_once(include_backlog_rechecks=True):
             deliver_opportunity(result)
         # Non-cash delivery is deferred until all candidates are ranked.
 
+    stage_timings_ms["listing_evaluation_and_immediate_delivery"] = round(
+        (time.perf_counter() - stage_started) * 1000, 1
+    )
+    stage_started = time.perf_counter()
     if CASH_FILTER and cash_blocker_counts:
         update_metrics(
             cash_blockers=cash_blocker_counts,
@@ -6333,6 +6402,10 @@ def scan_once(include_backlog_rechecks=True):
             if digest_items else 0
         )
     digest_not_sent = max(0, len(digest_items) - digest_sent)
+    stage_timings_ms["ranking_and_final_delivery"] = round(
+        (time.perf_counter() - stage_started) * 1000, 1
+    )
+    stage_timings_ms["total"] = round((time.perf_counter() - scan_started) * 1000, 1)
     outcome_counts = outcome_ledger.finalize()
     summary = (
         f"mode={'cash' if CASH_FILTER else 'value'} | Parsed={len(listings)} | evaluated={evaluated} | unmatched={skipped_unknown} | "
@@ -6340,6 +6413,14 @@ def scan_once(include_backlog_rechecks=True):
         f"uncertain_quarantined_current={uncertain_skipped} | uncertain_quarantined_total={len(uncertain_ids)} | "
         f"pending_recheck={len(pending_ids)} | qualified={len(opportunities)} | "
         f"alerts={sent} | digest_items={digest_sent} | digest_not_sent={digest_not_sent} | "
+        f"watch_index={state_diagnostics['watch_index_size']} | "
+        f"oldest_watch_age_h={state_diagnostics['oldest_watch_age_hours']} | "
+        f"oldest_pending_age_h={state_diagnostics['oldest_pending_age_hours']} | "
+        f"unmatched_names={state_diagnostics['unmatched_name_count']} | "
+        f"identity_map={identity_coverage} | "
+        f"non_weapon_exclusions={state_diagnostics['identity_map_non_weapon_count']} | "
+        f"duplicate_raw_feed_records={stats.get('duplicate_raw_feed_records', 0)} | "
+        f"stage_ms={json.dumps(stage_timings_ms, sort_keys=True)} | "
         f"outcomes={json.dumps(outcome_counts, sort_keys=True)}"
     )
     print(f"[summary] {summary}")
