@@ -30,3 +30,5 @@ The spread is based on historical Chroma.gg seller proceeds. It is **not realize
 ## Catalogue scope
 
 The current Chroma.gg price snapshot validates 222 rows, while the exact BloxSwaps weapon crosswalk contains 214 weapons and 8 non-weapon pet rows. The current evaluator accepts the full 222-row snapshot. Until the trading universe is explicitly changed, pass only weapon offers to this planner to match the production scanner's weapon-only scope.
+
+The planner's selected stage list is advisory: re-fetch and re-evaluate the source listing immediately before accepting it.
