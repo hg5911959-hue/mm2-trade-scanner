@@ -23,7 +23,7 @@ class DailyArchiveWorkflowTests(IsolatedDataTestCase):
         self.assertLess(verify, upload)
 
     def test_all_embedded_python_scripts_compile(self):
-        scripts = re.findall(r"python - <<'PY'\\n(.*?)\\n\\s*PY(?:\\n|$)", self.content, re.DOTALL)
+        scripts = re.findall(r"python - <<'PY'\n(.*?)\n\s*PY(?:\n|$)", self.content, re.DOTALL)
         self.assertTrue(scripts, "expected embedded Python scripts in the workflow")
         for index, script in enumerate(scripts, start=1):
             with self.subTest(script=index):
