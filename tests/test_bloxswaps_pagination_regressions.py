@@ -44,6 +44,63 @@ class BloxSwapsPaginationRegressionTests(IsolatedDataTestCase):
             {"cursor": "cursor-1", "pageSize": scanner.BLOXSWAPS_PAGE_SIZE},
         )
 
+    def test_boundary_unverified_posts_enter_priority_pending_queue(self):
+        seen_ads = set()
+        pending_ids = {}
+        pending_schedule = {}
+        with (
+            patch.object(scanner, "save_pending_ids") as save_pending,
+            patch.object(scanner, "save_pending_recheck_schedule") as save_schedule,
+            patch.object(scanner, "save_seen_ads") as save_seen,
+        ):
+            scanner._reconcile_feed_pending_state(
+                {"boundary_unverified_ids": ["unknown-timestamp-post"]},
+                seen_ads,
+                pending_ids,
+                pending_schedule,
+            )
+
+        self.assertIn("unknown-timestamp-post", pending_ids)
+        self.assertEqual(
+            pending_schedule["unknown-timestamp-post"]["reason"],
+            "feed_timestamp_missing",
+        )
+        save_pending.assert_called_once()
+        save_schedule.assert_called_once()
+        save_seen.assert_not_called()
+        self.assertIn(
+            "feed_timestamp_missing",
+            scanner.PRIORITY_PENDING_REASONS,
+        )
+
+    def test_existing_pending_schedule_reason_is_persisted_when_reclassified(self):
+        pending_ids = {"unknown-timestamp-post": 900.0}
+        pending_schedule = {
+            "unknown-timestamp-post": {
+                "attempts": 2,
+                "next_check_at": 1_100.0,
+                "reason": "legacy_unclassified",
+            }
+        }
+        with (
+            patch.object(scanner, "save_pending_ids") as save_pending,
+            patch.object(scanner, "save_pending_recheck_schedule") as save_schedule,
+        ):
+            scanner._reconcile_feed_pending_state(
+                {"boundary_unverified_ids": ["unknown-timestamp-post"]},
+                set(),
+                pending_ids,
+                pending_schedule,
+            )
+
+        self.assertEqual(
+            pending_schedule["unknown-timestamp-post"]["reason"],
+            "feed_timestamp_missing",
+        )
+        self.assertEqual(pending_schedule["unknown-timestamp-post"]["attempts"], 2)
+        save_pending.assert_not_called()
+        save_schedule.assert_called_once()
+
     def test_page_limit_with_cursor_remaining_is_reported_incomplete(self):
         state, initial_page = incremental_state()
         with (
@@ -65,27 +122,168 @@ class BloxSwapsPaginationRegressionTests(IsolatedDataTestCase):
         self.assertFalse(stats["pagination_complete"])
         self.assertEqual(stats["pagination_pages"], 2)
 
-    def test_twenty_five_seen_posts_establish_boundary_and_stop_cursor_lookahead(self):
+    def test_twenty_five_seen_posts_scan_exactly_one_lookahead_page(self):
         seen = {f"seen-{index}" for index in range(25)}
         state, initial_page = incremental_state(seen=seen)
-        page = {
-            "items": [{"id": item_id} for item_id in sorted(seen)],
-            "meta": {"cursor": "cursor-2"},
-        }
+        pages = [
+            {
+                "items": [{"id": item_id} for item_id in sorted(seen)],
+                "meta": {"cursor": "cursor-2"},
+            },
+            {"items": [], "meta": {"cursor": "cursor-3"}},
+        ]
         with patch.object(
-            scanner, "bloxswaps_api_get_json", return_value=page
+            scanner, "bloxswaps_api_get_json", side_effect=pages
         ) as fetch:
             cursor = scanner._scan_incremental_cursor_pages(state, initial_page)
 
-        self.assertEqual(fetch.call_count, 1)
+        self.assertEqual(fetch.call_count, 2)
         self.assertTrue(state.boundary_reached)
         self.assertEqual(state.seen_streak, 25)
-        self.assertEqual(cursor, "cursor-1")
+        self.assertEqual(state.boundary_lookahead_pages_scanned, 1)
+        self.assertEqual(state.pages_scanned, 3)
+        self.assertEqual(cursor, "cursor-2")
         _, stats, _ = scanner._finalize_incremental_feed(
             state, {}, True, cursor
         )
         self.assertTrue(stats["pagination_complete"])
         self.assertTrue(stats["seen_boundary_reached"])
+        self.assertEqual(stats["boundary_lookahead_pages_scanned"], 1)
+
+    def test_boundary_lookahead_is_bounded_and_collects_new_recent_posts(self):
+        seen = {f"seen-{index}" for index in range(25)}
+        state, initial_page = incremental_state(seen=seen, last_success=1_000.0)
+        first_page = {
+            "items": [{"id": item_id} for item_id in sorted(seen)],
+            "meta": {"cursor": "cursor-2"},
+        }
+        lookahead_page = {
+            "items": [{"id": "new-in-lookahead", "createdAt": "1970-01-01T00:16:40Z"}],
+            "meta": {"cursor": "cursor-3"},
+        }
+        with (
+            patch.object(
+                scanner, "bloxswaps_api_get_json",
+                side_effect=[first_page, lookahead_page],
+            ) as fetch,
+            patch.object(scanner, "_api_post_is_single_sided", return_value=True),
+        ):
+            cursor = scanner._scan_incremental_cursor_pages(state, initial_page)
+
+        self.assertEqual(fetch.call_count, 2)
+        self.assertEqual(cursor, "cursor-2")
+        self.assertIn("new-in-lookahead", state.discovered_ids)
+        self.assertEqual(state.boundary_lookahead_pages_scanned, 1)
+
+    def test_new_post_after_seen_boundary_with_recent_timestamp_is_discovered(self):
+        seen = {f"seen-{index}" for index in range(25)}
+        state, initial_page = incremental_state(seen=seen, last_success=1_000.0)
+        page = {
+            "items": [
+                *({"id": item_id} for item_id in sorted(seen)),
+                {"id": "new-after-boundary", "lastRefreshedAt": "1970-01-01T00:16:40Z"},
+            ],
+            "meta": {"cursor": "cursor-2"},
+        }
+        with (
+            patch.object(scanner, "bloxswaps_api_get_json", side_effect=[
+                page, {"items": [], "meta": {"cursor": "cursor-3"}}
+            ]) as fetch,
+            patch.object(scanner, "_api_post_is_single_sided", return_value=True),
+        ):
+            cursor = scanner._scan_incremental_cursor_pages(state, initial_page)
+
+        self.assertEqual(fetch.call_count, 2)
+        self.assertEqual(cursor, "cursor-2")
+        self.assertTrue(state.boundary_reached)
+        self.assertIn("new-after-boundary", state.discovered_ids)
+        self.assertEqual(state.boundary_unverified_ids, set())
+        self.assertEqual(state.boundary_lookahead_pages_scanned, 1)
+
+    def test_recent_created_at_overrides_stale_last_refreshed_at_after_boundary(self):
+        seen = {f"seen-{index}" for index in range(25)}
+        state, initial_page = incremental_state(seen=seen, last_success=1_000.0)
+        page = {
+            "items": [
+                *({"id": item_id} for item_id in sorted(seen)),
+                {
+                    "id": "created-recently-refreshed-stale",
+                    "lastRefreshedAt": "1970-01-01T00:15:00Z",
+                    "createdAt": "1970-01-01T00:16:40Z",
+                },
+            ],
+            "meta": {"cursor": "cursor-2"},
+        }
+        with (
+            patch.object(scanner, "bloxswaps_api_get_json", side_effect=[
+                page, {"items": [], "meta": {"cursor": "cursor-3"}}
+            ]) as fetch,
+            patch.object(scanner, "_api_post_is_single_sided", return_value=True),
+        ):
+            scanner._scan_incremental_cursor_pages(state, initial_page)
+
+        self.assertEqual(fetch.call_count, 2)
+        self.assertIn("created-recently-refreshed-stale", state.discovered_ids)
+        self.assertEqual(state.boundary_unverified_ids, set())
+        self.assertEqual(state.boundary_lookahead_pages_scanned, 1)
+
+    def test_new_post_without_timestamp_after_seen_boundary_is_deferred(self):
+        seen = {f"seen-{index}" for index in range(25)}
+        state, initial_page = incremental_state(seen=seen, last_success=1_000.0)
+        page = {
+            "items": [
+                *({"id": item_id} for item_id in sorted(seen)),
+                {"id": "unknown-timestamp-post"},
+            ],
+            "meta": {"cursor": "cursor-2"},
+        }
+        with patch.object(
+            scanner, "bloxswaps_api_get_json", side_effect=[
+                page, {"items": [], "meta": {"cursor": "cursor-3"}}
+            ]) as fetch:
+            cursor = scanner._scan_incremental_cursor_pages(state, initial_page)
+
+        self.assertEqual(fetch.call_count, 2)
+        self.assertEqual(cursor, "cursor-2")
+        self.assertTrue(state.boundary_reached)
+        self.assertNotIn("unknown-timestamp-post", state.discovered_ids)
+        self.assertEqual(state.boundary_unverified_ids, {"unknown-timestamp-post"})
+        self.assertEqual(state.boundary_lookahead_pages_scanned, 1)
+        _, stats, _ = scanner._finalize_incremental_feed(state, {}, True, cursor)
+        self.assertEqual(stats["boundary_unverified_ids"], ["unknown-timestamp-post"])
+
+    def test_pending_direct_lookup_rechecks_timestamp_missing_boundary_post(self):
+        state, _ = incremental_state(pending={"unknown-timestamp-post"})
+        with patch.object(scanner, "_api_post_is_single_sided", return_value=True):
+            scanner._consume_incremental_post(
+                state, {"id": "unknown-timestamp-post"}, compare_html=False
+            )
+
+        self.assertIn("unknown-timestamp-post", state.discovered_ids)
+        self.assertIn("unknown-timestamp-post", state.pending_found_ids)
+        self.assertNotIn("unknown-timestamp-post", state.pending_remaining)
+        self.assertEqual(state.boundary_unverified_ids, set())
+
+    def test_stale_timestamp_after_seen_boundary_is_not_requeued(self):
+        seen = {f"seen-{index}" for index in range(25)}
+        state, initial_page = incremental_state(seen=seen, last_success=1_000.0)
+        page = {
+            "items": [
+                *({"id": item_id} for item_id in sorted(seen)),
+                {"id": "old-post", "lastRefreshedAt": "1970-01-01T00:15:00Z"},
+            ],
+            "meta": {"cursor": "cursor-2"},
+        }
+        with patch.object(
+            scanner, "bloxswaps_api_get_json", side_effect=[
+                page, {"items": [], "meta": {"cursor": "cursor-3"}}
+            ]) as fetch:
+            scanner._scan_incremental_cursor_pages(state, initial_page)
+
+        self.assertEqual(fetch.call_count, 2)
+        self.assertNotIn("old-post", state.discovered_ids)
+        self.assertEqual(state.boundary_unverified_ids, set())
+        self.assertEqual(state.boundary_lookahead_pages_scanned, 1)
 
     def test_recently_refreshed_seen_post_resets_boundary_streak(self):
         seen = {f"seen-{index}" for index in range(24)}
@@ -118,13 +316,16 @@ class BloxSwapsPaginationRegressionTests(IsolatedDataTestCase):
             "meta": {"cursor": "cursor-2"},
         }
         with patch.object(
-            scanner, "bloxswaps_api_get_json", return_value=page
-        ):
+            scanner, "bloxswaps_api_get_json", side_effect=[
+                page, {"items": [], "meta": {"cursor": "cursor-3"}}
+            ]) as fetch:
             scanner._scan_incremental_cursor_pages(state, initial_page)
 
+        self.assertEqual(fetch.call_count, 2)
         self.assertTrue(state.boundary_reached)
         self.assertIn("pending-1", state.pending_found_ids)
         self.assertNotIn("pending-1", state.pending_remaining)
+        self.assertEqual(state.boundary_lookahead_pages_scanned, 1)
 
 
     def test_duplicate_ids_across_cursor_pages_are_counted_once(self):
@@ -177,15 +378,17 @@ class BloxSwapsPaginationRegressionTests(IsolatedDataTestCase):
             "meta": {"cursor": "cursor-2"},
         }
         with patch.object(
-            scanner, "bloxswaps_api_get_json", return_value=page
-        ) as fetch:
+            scanner, "bloxswaps_api_get_json", side_effect=[
+                page, {"items": [], "meta": {"cursor": "cursor-3"}}
+            ]) as fetch:
             cursor = scanner._scan_incremental_cursor_pages(state, initial_page)
 
-        self.assertEqual(fetch.call_count, 1)
+        self.assertEqual(fetch.call_count, 2)
         self.assertTrue(state.boundary_reached)
         self.assertEqual(state.seen_streak, 25)
         self.assertIn("new-post-interleaved-by-feed-reorder", state.discovered_ids)
-        self.assertEqual(cursor, "cursor-1")  # Keep the current cursor when stopping at the seen boundary.
+        self.assertEqual(cursor, "cursor-2")
+        self.assertEqual(state.boundary_lookahead_pages_scanned, 1)
 
     def test_new_listing_returned_on_later_cursor_page_is_not_missed(self):
         state, initial_page = incremental_state()

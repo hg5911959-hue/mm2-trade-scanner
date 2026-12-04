@@ -50,7 +50,7 @@ class PendingRecheckScheduleTests(IsolatedDataTestCase):
         seen = {"already-seen"}
         pending = {
             "ordinary": 1.0, "deferred": 2.0, "failed": 3.0,
-            "quantity": 4.0, "unparsed": 5.0,
+            "quantity": 4.0, "unparsed": 5.0, "timestamp-missing": 6.0,
         }
         schedule = {
             "ordinary": {"attempts": 1, "next_check_at": 1000, "reason": "unmatched_value"},
@@ -58,10 +58,16 @@ class PendingRecheckScheduleTests(IsolatedDataTestCase):
             "failed": {"attempts": 0, "next_check_at": 1000, "reason": "telegram_failure"},
             "quantity": {"attempts": 0, "next_check_at": 1000, "reason": "quantity_uncertain"},
             "unparsed": {"attempts": 0, "next_check_at": 1000, "reason": "unparsed_feed"},
+            "timestamp-missing": {
+                "attempts": 0, "next_check_at": 1000, "reason": "feed_timestamp_missing"
+            },
         }
         result = scanner.seed_pending_ids_as_seen(seen, pending, schedule)
         self.assertEqual(result, {"already-seen", "ordinary"})
-        self.assertEqual(set(pending), {"ordinary", "deferred", "failed", "quantity", "unparsed"})
+        self.assertEqual(
+            set(pending),
+            {"ordinary", "deferred", "failed", "quantity", "unparsed", "timestamp-missing"},
+        )
 
     def test_legacy_pending_items_get_one_fast_retry_before_being_seeded(self):
         seen = set()
@@ -85,13 +91,20 @@ class PendingRecheckScheduleTests(IsolatedDataTestCase):
             path.write_text(json.dumps({
                 "version": 1,
                 "schedule": {
-                    "deferred": {"attempts": 1, "next_check_at": 1000, "reason": "deferred_offer"}
+                    "deferred": {"attempts": 1, "next_check_at": 1000, "reason": "deferred_offer"},
+                    "timestamp-missing": {
+                        "attempts": 0, "next_check_at": 1000, "reason": "feed_timestamp_missing"
+                    },
                 },
             }), encoding="utf-8")
             with patch.object(scanner, "PENDING_RECHECK_SCHEDULE_FILE", path):
                 self.assertEqual(
                     scanner.load_pending_recheck_schedule()["deferred"]["reason"],
                     "deferred_offer",
+                )
+                self.assertEqual(
+                    scanner.load_pending_recheck_schedule()["timestamp-missing"]["reason"],
+                    "feed_timestamp_missing",
                 )
 
     def test_backlog_recheck_runs_only_on_configured_cycle(self):

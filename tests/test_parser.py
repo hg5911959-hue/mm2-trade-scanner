@@ -3070,7 +3070,7 @@ class PendingDirectLookupTests(IsolatedDataTestCase):
         self.assertEqual(stats["unparsed_ad_ids"], [])
 
 
-    def test_watched_posts_are_resolved_by_direct_id_without_cursor_crawl(self):
+    def test_watched_posts_are_resolved_by_direct_id_before_one_bounded_overlap_page(self):
         seen_posts = [self._post(f"seen-watch-boundary-{i}", [("OFFERED", "Harvester"), ("REQUESTED", "Cane")]) for i in range(25)]
         initial = {"items": seen_posts, "meta": {"cursor": "cursor-after-boundary"}}
         watch_post = self._post("watch-post", [("OFFERED", "Harvester"), ("REQUESTED", "Cane")])
@@ -3100,7 +3100,8 @@ class PendingDirectLookupTests(IsolatedDataTestCase):
         self.assertEqual(stats["watch_remaining_ids"], [])
         self.assertEqual(stats["watch_not_found_ids"], [])
         self.assertEqual(stats["backlog_pages_scanned"], 0)
-        self.assertEqual(api.call_count, 2)
+        self.assertEqual(stats["boundary_lookahead_pages_scanned"], 1)
+        self.assertEqual(api.call_count, 3)
 
     def test_unresolved_watch_id_is_rotated_without_historical_cursor_search(self):
         seen_posts = [self._post(f"seen-watch-unresolved-{i}", [("OFFERED", "Harvester"), ("REQUESTED", "Cane")]) for i in range(25)]
@@ -4090,7 +4091,8 @@ class WatchWindowPaginationTests(IsolatedDataTestCase):
         self.assertTrue(stats["seen_boundary_reached"])
         self.assertTrue(stats["watch_search_complete"])
         self.assertEqual(stats["backlog_pages_scanned"], 0)
-        self.assertEqual(api.call_count, 2)
+        self.assertEqual(stats["boundary_lookahead_pages_scanned"], 1)
+        self.assertEqual(api.call_count, 3)
 
 
 class ColdStartPaginationTests(IsolatedDataTestCase):
