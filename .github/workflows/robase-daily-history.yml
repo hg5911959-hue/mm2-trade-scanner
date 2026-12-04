@@ -359,12 +359,21 @@ jobs:
               and not scan_errors
               and all(item["days"] == 365 for item in archive_items)
           )
+          weapon_scan_errors = [
+              error for error in scan_errors
+              if error.get("slug") in weapon_robase_slugs
+          ]
           weapon_archive_complete = (
-              all_catalog_complete
-              and weapon_mapping_complete
+              weapon_mapping_complete
               and not missing_weapon_slugs
+              and not weapon_scan_errors
               and len(weapon_robase_slugs) == identity["exact"]
               and len(weapon_archive_rows) == expected_weapon_rows
+              and all(
+                  item["days"] == 365
+                  for item in archive_items
+                  if item["robase_slug"] in weapon_robase_slugs
+              )
           )
           weapon_chromas_archive_complete = (
               weapon_archive_complete
