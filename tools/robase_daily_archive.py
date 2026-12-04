@@ -527,7 +527,7 @@ def build_daily_archive(
         "fee_percent": round(chromas_fee * 100, 4),
         "archive_start": archive_start,
         "archive_end": archive_end,
-        "homepage_item_links": len(robase_catalog["items"]),
+        "robase_catalog_items": len(robase_catalog["items"]),
         "weapon_mapping": mapping_report,
         "weapon_daily_archive": {
             "items_archived": len(archive_items),
