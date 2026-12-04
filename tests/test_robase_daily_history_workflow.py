@@ -15,6 +15,15 @@ class DailyArchiveWorkflowTests(IsolatedDataTestCase):
     def setUpClass(cls):
         cls.content = WORKFLOW.read_text(encoding="utf-8")
 
+    def test_persistent_history_branch_is_checked_out_before_append(self):
+        checkout = self.content.index("- name: Checkout persistent daily-history branch")
+        append = self.content.index("- name: Append validated daily weapon observations")
+        self.assertLess(checkout, append)
+        checkout_block = self.content[checkout:append]
+        self.assertIn("ref: robase-daily-history", checkout_block)
+        self.assertIn("path: robase-daily-history", checkout_block)
+        self.assertIn("persist-credentials: true", checkout_block)
+
     def test_archive_append_precedes_previous_day_verification(self):
         append = self.content.index("- name: Append validated daily weapon observations")
         verify = self.content.index("- name: Verify previous completed-day selector against persistent archive")
