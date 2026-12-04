@@ -30,7 +30,8 @@ JINA_REQUEST_TIMEOUT_SECONDS = 30
 MAX_RESPONSE_BYTES = 5_000_000
 EXPECTED_WEAPON_COUNT = 214
 EXPECTED_ROBASE_CATALOG_COUNT = 222
-HISTORY_DAYS = 365
+HISTORY_DAYS = 60
+API_LOOKBACK_DAYS = 365
 BAT_SCREENSHOT_DAY = "2026-11-24"
 BAT_SCREENSHOT_SOLD = 9
 BAT_SCREENSHOT_PRICE = 2.67
@@ -101,39 +102,45 @@ def fetch_jina_document(
 
 
 def trim_chart_to_completed_day(item_data: dict, completed_day: str) -> dict:
-    """Drop the API's current partial day while retaining 365 completed days."""
+    """Select the 60-day Chroma window ending on the previous completed day."""
     if not isinstance(item_data, dict):
         raise ValueError("ROBASE daily chart must be an object")
     try:
         completed = date.fromisoformat(completed_day)
+        chart_start = date.fromisoformat(item_data["from"])
         chart_end = date.fromisoformat(item_data["to"])
     except (KeyError, TypeError, ValueError) as exc:
-        raise ValueError("ROBASE daily chart has an invalid end date") from exc
+        raise ValueError("ROBASE daily chart has an invalid date range") from exc
+    history_start = completed - timedelta(days=HISTORY_DAYS - 1)
+    if chart_start > history_start:
+        raise ValueError(
+            f"ROBASE daily chart begins on {chart_start.isoformat()}; cannot cover "
+            f"the {HISTORY_DAYS}-day Chroma window beginning {history_start.isoformat()}"
+        )
     if chart_end not in (completed, completed + timedelta(days=1)):
         raise ValueError(
             f"ROBASE daily chart ends on {chart_end.isoformat()}; expected "
             f"{completed_day} or the current partial day {completed + timedelta(days=1)}"
         )
-    if chart_end > completed:
-        markets = item_data.get("markets")
-        if not isinstance(markets, dict):
-            raise ValueError("ROBASE markets payload must be an object")
-        points = markets.get("chromas")
-        if points is not None:
-            if not isinstance(points, list):
-                raise ValueError("ROBASE Chroma.gg series must be a list or null")
-            completed_points = []
-            for point in points:
-                if not isinstance(point, dict) or not isinstance(point.get("day"), str):
-                    completed_points.append(point)
-                    continue
-                point_day = date.fromisoformat(point["day"])
-                if point_day <= completed:
-                    completed_points.append(point)
-            markets["chromas"] = completed_points
-        item_data["to"] = completed_day
+    markets = item_data.get("markets")
+    if not isinstance(markets, dict):
+        raise ValueError("ROBASE markets payload must be an object")
+    points = markets.get("chromas")
+    if points is not None:
+        if not isinstance(points, list):
+            raise ValueError("ROBASE Chroma.gg series must be a list or null")
+        completed_points = []
+        for point in points:
+            if not isinstance(point, dict) or not isinstance(point.get("day"), str):
+                completed_points.append(point)
+                continue
+            point_day = date.fromisoformat(point["day"])
+            if history_start <= point_day <= completed:
+                completed_points.append(point)
+        markets["chromas"] = completed_points
+    item_data["from"] = history_start.isoformat()
+    item_data["to"] = completed_day
     return item_data
-
 def build_chromas_daily_rows(
     robase_slug: str,
     item_data: dict,
@@ -490,7 +497,7 @@ def build_daily_archive(
     heat_rows: list[dict] = []
 
     for item_slug in weapon_slugs:
-        item_url = f"{ROOT}/api.php?item={quote(item_slug, safe='')}&days={HISTORY_DAYS + 3}"
+        item_url = f"{ROOT}/api.php?item={quote(item_slug, safe='')}&days={API_LOOKBACK_DAYS}"
         try:
             item_data = parse_jina_reader_json(fetcher(item_url))
             item_data["markets"] = validate_chromas_series_against_snapshot(
@@ -633,7 +640,9 @@ def build_daily_archive(
         "source": "ROBASE",
         "page": "https://r.jina.ai/http://robase.gg/",
         "fetch_transport": "Jina Reader, unauthenticated, 20 requests/minute",
-        "item_api_url": f"{ROOT}/api.php?item={{slug}}&days={HISTORY_DAYS + 3}",
+        "chromas_history_window_days": HISTORY_DAYS,
+        "source_api_lookback_days": API_LOOKBACK_DAYS,
+        "item_api_url": f"{ROOT}/api.php?item={{slug}}&days={API_LOOKBACK_DAYS}",
         "active_price_marketplace": "chromas",
         "fee_percent": round(chromas_fee * 100, 4),
         "archive_start": archive_start,
