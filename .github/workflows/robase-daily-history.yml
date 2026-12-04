@@ -528,7 +528,27 @@ jobs:
           from pathlib import Path
           from zoneinfo import ZoneInfo
 
-          # Persist a separate Chroma.gg-only daily series for the active shadow selector.
+          manifest_path = Path("robase-chart-diagnostics/archive_manifest.json")
+          target_dir = Path("robase-daily-history/data")
+          target_dir.mkdir(parents=True, exist_ok=True)
+          identity_target = target_dir / "weapon_identity_map.json"
+          manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+          summary = manifest.get("weapon_chromas_archive", {})
+          identity = manifest.get("weapon_mapping", {})
+          if summary.get("complete") is not True or identity.get("mapping_complete") is not True:
+              raise SystemExit("Incoming Chroma.gg weapon archive failed completeness and identity gates")
+          weapon_slugs = {
+              entry.get("robase_slug")
+              for entry in manifest.get("exact_weapon_map", {}).values()
+              if isinstance(entry, dict) and entry.get("robase_slug")
+          }
+          if len(weapon_slugs) != 214 or identity.get("exact_weapon_matches") != 214:
+              raise SystemExit("Expected exactly 214 exact Chroma.gg weapon identities")
+          today_local = datetime.now(ZoneInfo("Africa/Algiers")).date()
+          today_key = today_local.isoformat()
+          yesterday_key = (today_local - timedelta(days=1)).isoformat()
+
+          # Persist only the Chroma.gg daily series used by the active selector.
           chromas_source = Path("robase-chart-diagnostics/weapons_daily_chromas_archive.csv")
           chromas_target = target_dir / "weapons_daily_chromas_after_fees.csv"
           chromas_manifest_target = target_dir / "chromas_manifest.json"
@@ -669,6 +689,7 @@ jobs:
               json.dumps(chromas_manifest_out, ensure_ascii=False, indent=2) + "\n",
               encoding="utf-8",
           )
+          identity_target.write_text(json.dumps(manifest["exact_weapon_map"], ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
           print(json.dumps(chromas_manifest_out, ensure_ascii=False, indent=2))
           PY
           git -C robase-daily-history config user.name "github-actions[bot]"
