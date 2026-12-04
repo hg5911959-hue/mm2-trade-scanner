@@ -141,6 +141,8 @@ def trim_chart_to_completed_day(item_data: dict, completed_day: str) -> dict:
     item_data["from"] = history_start.isoformat()
     item_data["to"] = completed_day
     return item_data
+
+
 def build_chromas_daily_rows(
     robase_slug: str,
     item_data: dict,
