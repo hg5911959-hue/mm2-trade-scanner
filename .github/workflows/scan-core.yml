@@ -192,7 +192,7 @@ jobs:
           git fetch origin refs/heads/robase-daily-history:refs/remotes/origin/robase-daily-history
           mkdir -p robase-daily-history
           git archive origin/robase-daily-history | tar -x -C robase-daily-history
-          test -s robase-daily-history/data/weapons_daily_all_marketplaces_after_fees.csv
+          test -s robase-daily-history/data/weapons_daily_chromas_after_fees.csv
           test -s robase-daily-history/data/weapon_identity_map.json
           echo "Restored previous-day ROBASE daily chart archive for shadow evaluation only."
 
