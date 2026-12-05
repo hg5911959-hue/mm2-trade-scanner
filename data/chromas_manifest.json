@@ -16,7 +16,7 @@
   "latest_completed_day_alert_eligible_weapons": 115,
   "minimum_daily_sales_for_alerts": 3,
   "latest_completed_day_sales_total": 1547,
-  "rows_appended_this_run": 12840,
+  "rows_appended_this_run": 0,
   "latest_api_range": {
     "first_date": "2026-10-06",
     "last_date": "2026-12-04",
