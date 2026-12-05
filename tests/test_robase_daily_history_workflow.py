@@ -82,6 +82,7 @@ class DailyArchiveWorkflowTests(IsolatedDataTestCase):
         self.assertIn("robase-daily-input/robase_prices.json", prepare)
         self.assertIn("robase-daily-input/bloxswaps_items.json", prepare)
         self.assertIn("test -s", prepare)
+        self.assertIn("steps.active_robase_changes.outputs.daily_archive == 'true'", prepare)
         self.assertNotIn("git fetch", dry_run)
         self.assertNotIn("git fetch", live)
         self.assertIn("cp \"$RUNNER_TEMP/robase-daily-input/robase_prices.json\"", live)
