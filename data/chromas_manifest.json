@@ -1,0 +1,28 @@
+{
+  "schema_version": 1,
+  "source": "ROBASE daily chart API",
+  "marketplace": "chromas",
+  "price_basis": "chromas_price_after_fee",
+  "formula": "ROBASE Chroma.gg daily average after the Chroma.gg fee",
+  "buyer_price_used": false,
+  "weapon_count": 214,
+  "daily_rows": 12840,
+  "dates_covered": 60,
+  "first_date": "2026-10-06",
+  "last_date": "2026-12-04",
+  "latest_completed_day_priced_weapons": 164,
+  "latest_completed_day_unpriced_weapons": 50,
+  "latest_completed_day_low_sample_weapons": 49,
+  "latest_completed_day_alert_eligible_weapons": 115,
+  "minimum_daily_sales_for_alerts": 3,
+  "latest_completed_day_sales_total": 1547,
+  "rows_appended_this_run": 12840,
+  "latest_api_range": {
+    "first_date": "2026-10-06",
+    "last_date": "2026-12-04",
+    "days": 60
+  },
+  "identity_mapping": "exact mapping from tools/robase_identity.py",
+  "missing_day_price_policy": "blank price when Chroma.gg has no priced sales; never impute zero",
+  "updated_by": "GitHub Actions"
+}
