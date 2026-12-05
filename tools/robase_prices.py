@@ -647,8 +647,9 @@ def _fetch_item_detail_jina(url: str, cached: dict | None):
                 )
                 return fresh, "unchanged" if old_signature == new_signature else "updated"
             except HTTPError as exc:
-                if exc.code == 422 and use_direct_engine:
-                    # Some valid ROBASE pages need Reader's default renderer.
+                if exc.code in {401, 403, 422} and use_direct_engine:
+                    # The direct engine may reject access even when the public
+                    # Reader renderer can serve the same page without credentials.
                     break
                 if exc.code not in {401, 429, 500, 502, 503, 504} or attempt == 2:
                     body = exc.read(512).decode("utf-8", errors="replace").strip()

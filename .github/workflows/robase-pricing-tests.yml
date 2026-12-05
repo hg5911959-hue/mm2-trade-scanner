@@ -7,7 +7,9 @@ on:
       - "tools/robase_price_history.py"
       - "tools/cash_market.py"
       - "tools/robase_daily_chart_prices.py"
+      - "tools/robase_daily_archive.py"
       - "tests/test_robase_daily_chart_prices.py"
+      - "tests/test_robase_daily_archive.py"
       - "tests/test_robase_prices.py"
       - "tests/test_robase_chromas_7d_refresh_workflow.py"
       - "tests/test_robase_price_history.py"
@@ -30,7 +32,9 @@ on:
       - "tools/robase_price_history.py"
       - "tools/cash_market.py"
       - "tools/robase_daily_chart_prices.py"
+      - "tools/robase_daily_archive.py"
       - "tests/test_robase_daily_chart_prices.py"
+      - "tests/test_robase_daily_archive.py"
       - "tests/test_robase_prices.py"
       - "tests/test_robase_chromas_7d_refresh_workflow.py"
       - "tests/test_robase_price_history.py"
@@ -51,7 +55,7 @@ permissions:
 jobs:
   robase-pricing:
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 35
     env:
       MM2_TESTING: "true"
     steps:
@@ -85,39 +89,79 @@ jobs:
           fi
           git show refs/remotes/origin/robase-daily-history:data/rblxvalue_request_budget.json > "$RUNNER_TEMP/rblxvalue-budget-check/rblxvalue_request_budget.json"
           python tools/validate_state.py --directory "$RUNNER_TEMP/rblxvalue-budget-check" --api-safety-only
-      - name: Restore last complete ROBASE catalogue for live validation
+      - name: Detect active ROBASE pricing changes
+        id: active_robase_changes
+        if: github.event_name == 'pull_request'
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
         run: |
           set -euo pipefail
-          mkdir -p "$RUNNER_TEMP"
-          if git fetch --no-tags origin refs/heads/robase-prices:refs/remotes/origin/robase-prices >/dev/null 2>&1 \
-            && git cat-file -e refs/remotes/origin/robase-prices:data/robase_prices.json 2>/dev/null; then
-            git show refs/remotes/origin/robase-prices:data/robase_prices.json > "$RUNNER_TEMP/robase_prices.json"
-            echo "Restored dedicated ROBASE catalogue as an item-slug worklist; every item page will still be refreshed."
-          elif git fetch --no-tags origin refs/heads/state:refs/remotes/origin/state >/dev/null 2>&1 \
-            && git cat-file -e refs/remotes/origin/state:data/robase_prices.json 2>/dev/null; then
-            git show refs/remotes/origin/state:data/robase_prices.json > "$RUNNER_TEMP/robase_prices.json"
-            echo "Restored legacy state-branch ROBASE catalogue as an item-slug worklist; every item page will still be refreshed."
-          else
-            echo "No durable ROBASE catalogue available; live validation will require a fresh homepage index."
+          if ! git fetch --no-tags origin "$BASE_SHA" >/dev/null 2>&1 || ! git fetch --no-tags origin "$HEAD_SHA" >/dev/null 2>&1; then
+            echo "required=true" >> "$GITHUB_OUTPUT"
+            echo "::warning::Could not determine PR diff; keeping live validation enabled."
+            exit 0
           fi
+          changed_files="$(git diff --name-only "$BASE_SHA" "$HEAD_SHA")"
+          if printf '%s\n' "$changed_files" | grep -Fxq -e "tools/robase_prices.py" -e "tools/cash_market.py" -e "tools/robase_identity.py" -e "scanner.py" -e "tools/validate_state.py" -e ".github/workflows/robase-chromas-7d-refresh.yml" -e ".github/workflows/scan.yml" -e ".github/workflows/scan-core.yml"; then
+            echo "required=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "required=false" >> "$GITHUB_OUTPUT"
+          fi
+          if printf '%s\n' "$changed_files" | grep -Fxq -e "tools/robase_daily_archive.py" -e "tools/robase_daily_chart_prices.py" -e ".github/workflows/robase-daily-history.yml"; then
+            echo "daily_archive=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "daily_archive=false" >> "$GITHUB_OUTPUT"
+          fi
+      - name: Prepare durable source catalogues for live validation
+        if: github.event_name == 'pull_request' && (steps.active_robase_changes.outputs.required == 'true' || steps.active_robase_changes.outputs.daily_archive == 'true')
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/robase-daily-input"
+          git fetch --no-tags origin refs/heads/robase-prices:refs/remotes/origin/robase-prices
+          git fetch --no-tags origin refs/heads/state:refs/remotes/origin/state
+          git show refs/remotes/origin/robase-prices:data/robase_prices.json > "$RUNNER_TEMP/robase-daily-input/robase_prices.json"
+          git show refs/remotes/origin/state:data/bloxswaps_items.json > "$RUNNER_TEMP/robase-daily-input/bloxswaps_items.json"
+          test -s "$RUNNER_TEMP/robase-daily-input/robase_prices.json"
+          test -s "$RUNNER_TEMP/robase-daily-input/bloxswaps_items.json"
+      - name: Dry-run full 214-weapon Chroma archive through Jina Reader
+        if: github.event_name == 'pull_request' && steps.active_robase_changes.outputs.daily_archive == 'true'
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/robase-daily-output"
+          test -s "$RUNNER_TEMP/robase-daily-input/robase_prices.json"
+          test -s "$RUNNER_TEMP/robase-daily-input/bloxswaps_items.json"
+          python -m tools.robase_daily_archive \
+            --robase-catalog "$RUNNER_TEMP/robase-daily-input/robase_prices.json" \
+            --bloxswaps-catalog "$RUNNER_TEMP/robase-daily-input/bloxswaps_items.json" \
+            --output-dir "$RUNNER_TEMP/robase-daily-output"
+          python - "$RUNNER_TEMP/robase-daily-output/report.json" <<'PY'
+          import json
+          import sys
+
+          with open(sys.argv[1], encoding="utf-8") as handle:
+              report = json.load(handle)
+          archive = report["weapon_daily_chromas_archive"]
+          bat = report["bat_nov24_screenshot_verification"]
+          assert archive["complete"] is True, archive
+          assert archive["items_archived"] == 214, archive
+          assert archive["rows"] == 214 * 60, archive
+          assert bat["matches_screenshot"] is True, bat
+          print(
+              "[daily-archive-dry-run] PASS: "
+              f"{archive['items_archived']} weapons, {archive['rows']} rows, "
+              f"BaT screenshot verified, fee={report['fee_percent']}%"
+          )
+          PY
       - name: Validate the full 222-item snapshot through free Reader transport
-        if: github.event_name == 'pull_request'
+        if: github.event_name == 'pull_request' && steps.active_robase_changes.outputs.required == 'true'
         env:
           ROBASE_JINA_FALLBACK: "true"
         run: |
           set -euo pipefail
-          if git fetch --no-tags origin refs/heads/robase-prices:refs/remotes/origin/robase-prices >/dev/null 2>&1 \
-            && git cat-file -e refs/remotes/origin/robase-prices:data/robase_prices.json 2>/dev/null; then
-            git show refs/remotes/origin/robase-prices:data/robase_prices.json > "$RUNNER_TEMP/robase_prices.json"
-            echo "Using the dedicated published ROBASE catalogue as the refresh worklist."
-          elif git fetch --no-tags origin refs/heads/state:refs/remotes/origin/state >/dev/null 2>&1 \
-            && git cat-file -e refs/remotes/origin/state:data/robase_prices.json 2>/dev/null; then
-            git show refs/remotes/origin/state:data/robase_prices.json > "$RUNNER_TEMP/robase_prices.json"
-            echo "Using the legacy state-branch catalogue as the refresh worklist."
-          else
-            echo "::error::No complete ROBASE catalogue is available to seed the 222-item live validation."
-            exit 1
-          fi
+          test -s "$RUNNER_TEMP/robase-daily-input/robase_prices.json"
+          cp "$RUNNER_TEMP/robase-daily-input/robase_prices.json" "$RUNNER_TEMP/robase_prices.json"
+          echo "Using the durable catalogue fetched once for the PR validation; every item page will still be refreshed."
           python -u -m tools.robase_prices --output "$RUNNER_TEMP/robase_prices.json"
           python - <<'PY'
           import os

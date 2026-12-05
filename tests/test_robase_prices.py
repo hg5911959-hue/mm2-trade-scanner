@@ -718,6 +718,58 @@ Harvester is an Ancient item in Roblox Murder Mystery 2 (MM2).
         self.assertEqual(fresh["bloxswaps_copies"], 5651)
         self.assertEqual(fresh["bloxswaps_holders"], 4330)
 
+    def test_jina_401_and_403_direct_engine_fall_back_to_default_reader(self):
+        document = """
+        ## Markets
+        | # | Marketplace | Price (7d) | Sold (7d) |
+        | --- | --- | --- | --- |
+        | 1 | [chromas.gg](https://chromas.gg/) | $5.49 | 259 |
+        ## About Harvester
+        Harvester is an Ancient item in Roblox Murder Mystery 2 (MM2).
+        """
+
+        class FakeResponse:
+            status = 200
+
+            def __enter__(self):
+                return self
+
+            def __exit__(self, *args):
+                return None
+
+            def read(self, limit):
+                return document.encode("utf-8")[:limit]
+
+        from tools.robase_prices import _fetch_item_detail_jina
+
+        for status_code in (401, 403):
+            with self.subTest(status_code=status_code):
+                with (
+                    patch("tools.robase_prices._wait_for_jina_rate_slot"),
+                    patch(
+                        "tools.robase_prices.urlopen",
+                        side_effect=[
+                            HTTPError(
+                                "https://r.jina.ai/...",
+                                status_code,
+                                "Direct engine rejected",
+                                {},
+                                None,
+                            ),
+                            FakeResponse(),
+                        ],
+                    ) as request,
+                ):
+                    fresh, status = _fetch_item_detail_jina(
+                        "https://robase.gg/item/harvester",
+                        {"name": "Harvester", "robase_slug": "harvester"},
+                    )
+                self.assertEqual(request.call_count, 2)
+                self.assertEqual(request.call_args_list[0].args[0].headers.get("X-engine"), "direct")
+                self.assertNotIn("X-engine", request.call_args_list[1].args[0].headers)
+                self.assertEqual(fresh["cash_price_usd"], 5.49)
+                self.assertEqual(status, "updated")
+
     def test_jina_422_direct_engine_falls_back_to_default_reader_renderer(self):
         document = """
         ## Markets
