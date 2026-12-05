@@ -319,6 +319,10 @@ jobs:
           if-no-files-found: ignore
           retention-days: 1
 
+  # Keep this production entrypoint separate from scan-core: it persists durable
+  # scanner state and independently persists the API safety ledger after failed scans.
+  # scan-core remains the shared scan implementation for isolated shadow callers;
+  # test_workflow_config.py asserts that its live scan job stays equivalent.
   persist-state:
     needs: scan
     # A daily-chart shadow run is an isolated comparison: never publish its
