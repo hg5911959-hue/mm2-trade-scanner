@@ -113,15 +113,24 @@ jobs:
           else
             echo "daily_archive=false" >> "$GITHUB_OUTPUT"
           fi
+      - name: Prepare durable source catalogues for live validation
+        if: github.event_name == 'pull_request' && steps.active_robase_changes.outputs.required == 'true'
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/robase-daily-input"
+          git fetch --no-tags origin refs/heads/robase-prices:refs/remotes/origin/robase-prices
+          git fetch --no-tags origin refs/heads/state:refs/remotes/origin/state
+          git show refs/remotes/origin/robase-prices:data/robase_prices.json > "$RUNNER_TEMP/robase-daily-input/robase_prices.json"
+          git show refs/remotes/origin/state:data/bloxswaps_items.json > "$RUNNER_TEMP/robase-daily-input/bloxswaps_items.json"
+          test -s "$RUNNER_TEMP/robase-daily-input/robase_prices.json"
+          test -s "$RUNNER_TEMP/robase-daily-input/bloxswaps_items.json"
       - name: Dry-run full 214-weapon Chroma archive through Jina Reader
         if: github.event_name == 'pull_request' && steps.active_robase_changes.outputs.daily_archive == 'true'
         run: |
           set -euo pipefail
-          git fetch --no-tags origin refs/heads/robase-prices:refs/remotes/origin/robase-prices
-          git fetch --no-tags origin refs/heads/state:refs/remotes/origin/state
-          mkdir -p "$RUNNER_TEMP/robase-daily-input" "$RUNNER_TEMP/robase-daily-output"
-          git show refs/remotes/origin/robase-prices:data/robase_prices.json > "$RUNNER_TEMP/robase-daily-input/robase_prices.json"
-          git show refs/remotes/origin/state:data/bloxswaps_items.json > "$RUNNER_TEMP/robase-daily-input/bloxswaps_items.json"
+          mkdir -p "$RUNNER_TEMP/robase-daily-output"
+          test -s "$RUNNER_TEMP/robase-daily-input/robase_prices.json"
+          test -s "$RUNNER_TEMP/robase-daily-input/bloxswaps_items.json"
           python -m tools.robase_daily_archive \
             --robase-catalog "$RUNNER_TEMP/robase-daily-input/robase_prices.json" \
             --bloxswaps-catalog "$RUNNER_TEMP/robase-daily-input/bloxswaps_items.json" \
@@ -144,40 +153,15 @@ jobs:
               f"BaT screenshot verified, fee={report['fee_percent']}%"
           )
           PY
-      - name: Restore last complete ROBASE catalogue for live validation
-        if: github.event_name == 'pull_request' && steps.active_robase_changes.outputs.required == 'true'
-        run: |
-          set -euo pipefail
-          mkdir -p "$RUNNER_TEMP"
-          if git fetch --no-tags origin refs/heads/robase-prices:refs/remotes/origin/robase-prices >/dev/null 2>&1 \
-            && git cat-file -e refs/remotes/origin/robase-prices:data/robase_prices.json 2>/dev/null; then
-            git show refs/remotes/origin/robase-prices:data/robase_prices.json > "$RUNNER_TEMP/robase_prices.json"
-            echo "Restored dedicated ROBASE catalogue as an item-slug worklist; every item page will still be refreshed."
-          elif git fetch --no-tags origin refs/heads/state:refs/remotes/origin/state >/dev/null 2>&1 \
-            && git cat-file -e refs/remotes/origin/state:data/robase_prices.json 2>/dev/null; then
-            git show refs/remotes/origin/state:data/robase_prices.json > "$RUNNER_TEMP/robase_prices.json"
-            echo "Restored legacy state-branch ROBASE catalogue as an item-slug worklist; every item page will still be refreshed."
-          else
-            echo "No durable ROBASE catalogue available; live validation will require a fresh homepage index."
-          fi
       - name: Validate the full 222-item snapshot through free Reader transport
         if: github.event_name == 'pull_request' && steps.active_robase_changes.outputs.required == 'true'
         env:
           ROBASE_JINA_FALLBACK: "true"
         run: |
           set -euo pipefail
-          if git fetch --no-tags origin refs/heads/robase-prices:refs/remotes/origin/robase-prices >/dev/null 2>&1 \
-            && git cat-file -e refs/remotes/origin/robase-prices:data/robase_prices.json 2>/dev/null; then
-            git show refs/remotes/origin/robase-prices:data/robase_prices.json > "$RUNNER_TEMP/robase_prices.json"
-            echo "Using the dedicated published ROBASE catalogue as the refresh worklist."
-          elif git fetch --no-tags origin refs/heads/state:refs/remotes/origin/state >/dev/null 2>&1 \
-            && git cat-file -e refs/remotes/origin/state:data/robase_prices.json 2>/dev/null; then
-            git show refs/remotes/origin/state:data/robase_prices.json > "$RUNNER_TEMP/robase_prices.json"
-            echo "Using the legacy state-branch catalogue as the refresh worklist."
-          else
-            echo "::error::No complete ROBASE catalogue is available to seed the 222-item live validation."
-            exit 1
-          fi
+          test -s "$RUNNER_TEMP/robase-daily-input/robase_prices.json"
+          cp "$RUNNER_TEMP/robase-daily-input/robase_prices.json" "$RUNNER_TEMP/robase_prices.json"
+          echo "Using the durable catalogue fetched once for the PR validation; every item page will still be refreshed."
           python -u -m tools.robase_prices --output "$RUNNER_TEMP/robase_prices.json"
           python - <<'PY'
           import os
