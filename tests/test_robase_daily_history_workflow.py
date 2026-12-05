@@ -61,6 +61,32 @@ class DailyArchiveWorkflowTests(IsolatedDataTestCase):
         self.assertIn("python -m tools.robase_daily_archive", workflow)
         self.assertIn('archive["rows"] == 214 * 60', workflow)
 
+    def test_pricing_ci_reuses_one_durable_catalogue_fetch_for_live_validation(self):
+        workflow = (
+            Path(__file__).resolve().parents[1]
+            / ".github"
+            / "workflows"
+            / "robase-pricing-tests.yml"
+        ).read_text(encoding="utf-8")
+        prepare = workflow.split(
+            "- name: Prepare durable source catalogues for live validation", 1
+        )[1].split("- name:", 1)[0]
+        dry_run = workflow.split(
+            "- name: Dry-run full 214-weapon Chroma archive through Jina Reader", 1
+        )[1].split("- name:", 1)[0]
+        live = workflow.split(
+            "- name: Validate the full 222-item snapshot through free Reader transport", 1
+        )[1].split("- name:", 1)[0]
+        self.assertIn("refs/heads/robase-prices", prepare)
+        self.assertIn("refs/heads/state", prepare)
+        self.assertIn("robase-daily-input/robase_prices.json", prepare)
+        self.assertIn("robase-daily-input/bloxswaps_items.json", prepare)
+        self.assertIn("test -s", prepare)
+        self.assertNotIn("git fetch", dry_run)
+        self.assertNotIn("git fetch", live)
+        self.assertIn("cp \"$RUNNER_TEMP/robase-daily-input/robase_prices.json\"", live)
+        self.assertIn("tools.robase_prices --output", live)
+
     def test_all_embedded_python_scripts_compile(self):
         scripts = re.findall(r"python - <<'PY'\n(.*?)\n\s*PY(?:\n|$)", self.content, re.DOTALL)
         self.assertTrue(scripts, "expected embedded Python scripts in the workflow")
