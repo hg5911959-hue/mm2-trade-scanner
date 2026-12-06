@@ -69,3 +69,21 @@ class RBLXValueDailyWorkflowBudgetTests(IsolatedDataTestCase):
         block = self.workflow[start:]
         self.assertIn("needs: [collect, persist-budget]", block)
         self.assertIn("needs.persist-budget.result == 'success'", block)
+
+    def test_public_manifest_matches_the_supreme_non_loss_gate_policy(self):
+        expected = (
+            "Supreme via RBLXValue: value_source_b is used only for the item-value "
+            "non-loss eligibility gate alongside Chroma.gg 7D cash profit; it never "
+            "determines USD cash prices or profit; source attribution required"
+        )
+        self.assertIn(expected, self.workflow)
+        self.assertIn(
+            '"production":"value_source_b (Supreme) is used only for the item-value '
+            'non-loss eligibility gate alongside Chroma 7d cash profit; it is never '
+            'used to calculate cash prices or cash profit"',
+            self.collector,
+        )
+        self.assertNotIn(
+            "optional Telegram reference display only; no cash valuation or alert decisions",
+            self.workflow,
+        )
