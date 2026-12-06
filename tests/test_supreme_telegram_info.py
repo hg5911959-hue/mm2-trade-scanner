@@ -88,7 +88,7 @@ class SupremeTelegramInfoTests(IsolatedDataTestCase):
                 now=datetime(2026, 11, 27, 12, 0, tzinfo=timezone.utc),
             )
 
-    def test_telegram_market_info_is_display_only_and_exact_slug_matched(self):
+    def test_telegram_market_info_displays_supreme_and_stability_by_exact_slug(self):
         listing = {
             "source": "bloxswaps",
             "valuation_mode": "cash",
@@ -104,9 +104,9 @@ class SupremeTelegramInfoTests(IsolatedDataTestCase):
             5.0, ["Weapon 1 x1 — $5.00 each = $5.00 | Supreme: 161 · Stability: N/A"], 2.5,
             market_info=market_info,
         )
-        self.assertIn("\n\n┌─ 📊 <b>REFERENCE INFO ONLY</b>", message)
+        self.assertIn("\n\n┌─ 💎 <b>SUPREME VALUE / REFERENCE INFO</b>", message)
         self.assertNotIn("\n\n\n┌─ 📊", message)
-        self.assertIn("└ <i>RBLXValue · not used in cash filters or alert decisions</i>", message)
+        self.assertIn("└ <i>Supreme value is used for the non-loss gate · Stability is reference only</i>", message)
         self.assertIn("Supreme <code>160</code>", message)
         self.assertIn("Stability <code>Stable</code>", message)
         self.assertIn("Stability <code>N/A</code>", message)
@@ -145,8 +145,8 @@ class SupremeTelegramInfoTests(IsolatedDataTestCase):
         self.assertEqual(message.count("Stability <code>Stable</code>"), 1)
         self.assertNotIn("Supreme: 160", message)
         self.assertNotIn("Stability: Stable", message)
-        self.assertIn("REFERENCE INFO ONLY", message)
-        self.assertIn("not used in cash filters or alert decisions", message)
+        self.assertIn("SUPREME VALUE / REFERENCE INFO", message)
+        self.assertIn("Supreme value is used for the non-loss gate", message)
 
     def test_missing_optional_market_info_does_not_change_cash_message(self):
         listing = {"source": "bloxswaps", "valuation_mode": "cash"}
