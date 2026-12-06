@@ -6,7 +6,7 @@ or Telegram dependencies.
 """
 from __future__ import annotations
 
-from datetime import date, datetime, timedelta, timezone
+from datetime import datetime, timedelta, timezone
 from zoneinfo import ZoneInfo
 import math
 from collections.abc import Mapping, Sequence
