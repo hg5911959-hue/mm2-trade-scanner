@@ -40,7 +40,7 @@
     "identity": "exact normalized ROBASE display name or exact ROBASE/BloxSwaps slug within matching category/type, plus the explicit verified aliases listed in identity_method",
     "ambiguous_identity": "rejected; no fuzzy matching",
     "missing_values": "null; never treated as zero",
-    "production": "optional Telegram reference display only; never used for cash valuation, eligibility, ranking, or alert decisions"
+    "production": "value_source_b (Supreme) is used only for the item-value non-loss eligibility gate alongside Chroma 7d cash profit; it is never used to calculate cash prices or cash profit"
   },
   "items": [
     {
