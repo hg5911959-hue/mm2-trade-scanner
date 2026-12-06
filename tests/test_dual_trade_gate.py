@@ -99,6 +99,32 @@ class DualTradeGateTests(IsolatedDataTestCase):
         self.assertFalse(result["eligible"])
         self.assertEqual(result["reason"], "Supreme snapshot is stale")
 
+    def test_recent_previous_day_supreme_snapshot_is_accepted(self):
+        yesterday = (date.fromisoformat(self.today)).replace(day=1)
+        if date.fromisoformat(self.today).day > 1:
+            yesterday = date.fromisoformat(self.today).replace(
+                day=date.fromisoformat(self.today).day - 1
+            )
+        fetched = datetime.now(timezone.utc).isoformat()
+        result = self.evaluate(
+            snapshot_date=yesterday.isoformat(),
+            today=self.today,
+            snapshot_fetched_at_utc=fetched,
+        )
+        self.assertTrue(result["eligible"])
+
+    def test_previous_day_supreme_snapshot_with_stale_fetch_time_is_rejected(self):
+        yesterday = date.fromisoformat(self.today).replace(
+            day=max(1, date.fromisoformat(self.today).day - 1)
+        )
+        result = self.evaluate(
+            snapshot_date=yesterday.isoformat(),
+            today=self.today,
+            snapshot_fetched_at_utc="2000-01-01T00:00:00+00:00",
+        )
+        self.assertFalse(result["eligible"])
+        self.assertIn("stale", result["reason"])
+
     def test_invalid_snapshot_date_fails_closed(self):
         result = self.evaluate(snapshot_date="not-a-date")
         self.assertFalse(result["eligible"])
