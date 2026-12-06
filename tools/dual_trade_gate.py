@@ -6,27 +6,18 @@ or Telegram dependencies.
 """
 from __future__ import annotations
 
-from datetime import datetime, timedelta, timezone
+from datetime import date, datetime, timedelta, timezone
 from zoneinfo import ZoneInfo
 import math
 from collections.abc import Mapping, Sequence
+from decimal import Decimal, InvalidOperation
 from typing import Any
 
 
 CASH_PRICE_BASIS = "chromas.gg Price (7d)"
 MIN_CASH_PROFIT_USD = 2.0
 MIN_COMPLETED_SALES = 3
-DEFAULT_CASH_PRICE_MAX_AGE_DAYS = 14
-
-
-def _finite_positive(value: Any) -> float | None:
-    if isinstance(value, bool) or value is None:
-        return None
-    try:
-        number = float(value)
-    except (TypeError, ValueError, OverflowError):
-        return None
-    return number if math.isfinite(number) and number > 0 else None
+DEFAULT_CASH_PRICE_MAX_AGE_SECONDS = 40 * 60
 
 
 def _exact_quantity(item: Mapping[str, Any]) -> int | None:
@@ -44,11 +35,11 @@ def _exact_quantity(item: Mapping[str, Any]) -> int | None:
 def _side_total(
     items: Sequence[Mapping[str, Any]],
     cash_items_by_slug: Mapping[str, Mapping[str, Any]],
-) -> tuple[float | None, str | None]:
+) -> tuple[Decimal | None, str | None]:
     if not items:
         return None, "trade side is empty"
-    total = 0.0
-    seen_identities: dict[str, tuple[str, float]] = {}
+    total = Decimal("0")
+    seen_identities: dict[str, tuple[str, Decimal]] = {}
     for item in items:
         if not isinstance(item, Mapping):
             return None, "malformed item record"
@@ -58,9 +49,21 @@ def _side_total(
             return None, "missing exact item identity"
         if item.get("rblx_value_status") != "numeric":
             return None, "missing or invalid Supreme value"
-        supreme_value = _finite_positive(item.get("supreme_value"))
+        raw_supreme = item.get("supreme_value")
+        if isinstance(raw_supreme, bool) or raw_supreme is None:
+            supreme_value = None
+        else:
+            try:
+                supreme_value = Decimal(str(raw_supreme))
+            except (InvalidOperation, TypeError, ValueError):
+                supreme_value = None
         quantity = _exact_quantity(item)
-        if supreme_value is None or quantity is None:
+        if (
+            supreme_value is None
+            or not supreme_value.is_finite()
+            or supreme_value <= 0
+            or quantity is None
+        ):
             return None, "invalid Supreme value or uncertain quantity"
 
         previous = seen_identities.get(robase_slug)
@@ -95,12 +98,12 @@ def _side_total(
             verified_at.tzinfo is None
             or verified_at.utcoffset() != timedelta(0)
             or age_seconds < 0
-            or age_seconds > DEFAULT_CASH_PRICE_MAX_AGE_DAYS * 86400
+            or age_seconds > DEFAULT_CASH_PRICE_MAX_AGE_SECONDS
         ):
             return None, "Chroma 7D price is stale or future-dated"
 
         total += supreme_value * quantity
-        if not math.isfinite(total):
+        if not total.is_finite():
             return None, "Supreme value total is not finite"
     return total, None
 
@@ -113,6 +116,8 @@ def evaluate_dual_gate(
     *,
     snapshot_date: str,
     today: str | None = None,
+    snapshot_fetched_at_utc: str | None = None,
+    max_snapshot_age_seconds: int = 36 * 60 * 60,
     min_cash_profit: float = MIN_CASH_PROFIT_USD,
 ) -> dict[str, Any]:
     """Return a fail-closed decision and totals for one offer.
@@ -123,11 +128,31 @@ def evaluate_dual_gate(
     """
     expected_day = today or datetime.now(ZoneInfo("Africa/Algiers")).date().isoformat()
     try:
-        datetime.strptime(snapshot_date, "%Y-%m-%d")
-        datetime.strptime(expected_day, "%Y-%m-%d")
+        snapshot_day = date.fromisoformat(snapshot_date)
+        expected_day_value = date.fromisoformat(expected_day)
     except (TypeError, ValueError):
         return {"eligible": False, "reason": "invalid Supreme snapshot date"}
-    if snapshot_date != expected_day:
+    if snapshot_day > expected_day_value or (expected_day_value - snapshot_day).days > 2:
+        return {"eligible": False, "reason": "Supreme snapshot is stale"}
+    if snapshot_fetched_at_utc:
+        try:
+            fetched_at = datetime.fromisoformat(
+                snapshot_fetched_at_utc.replace("Z", "+00:00")
+            )
+            current_utc = datetime.now(timezone.utc)
+            snapshot_age = (
+                current_utc - fetched_at.astimezone(timezone.utc)
+            ).total_seconds()
+        except (TypeError, ValueError, OverflowError):
+            return {"eligible": False, "reason": "Supreme snapshot fetch timestamp is invalid"}
+        if (
+            fetched_at.tzinfo is None
+            or fetched_at.utcoffset() != timedelta(0)
+            or snapshot_age < -300
+            or snapshot_age > max_snapshot_age_seconds
+        ):
+            return {"eligible": False, "reason": "Supreme snapshot is stale or future-dated"}
+    elif snapshot_date != expected_day:
         return {"eligible": False, "reason": "Supreme snapshot is stale"}
 
     if not isinstance(cash_result, Mapping):
@@ -165,22 +190,22 @@ def evaluate_dual_gate(
         return {
             "eligible": False,
             "reason": "Supreme value loss",
-            "supreme_given": give_total,
-            "supreme_received": receive_total,
+            "supreme_given": float(give_total),
+            "supreme_received": float(receive_total),
             "cash_profit": cash_profit,
         }
     if cash_profit < threshold:
         return {
             "eligible": False,
             "reason": "cash profit below minimum",
-            "supreme_given": give_total,
-            "supreme_received": receive_total,
+            "supreme_given": float(give_total),
+            "supreme_received": float(receive_total),
             "cash_profit": cash_profit,
         }
     return {
         "eligible": True,
         "reason": "",
-        "supreme_given": give_total,
-        "supreme_received": receive_total,
+        "supreme_given": float(give_total),
+        "supreme_received": float(receive_total),
         "cash_profit": cash_profit,
     }

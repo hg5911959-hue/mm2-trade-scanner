@@ -4,6 +4,7 @@ import subprocess
 import sys
 import tempfile
 import time
+from datetime import datetime
 import unittest
 from email.message import Message
 from pathlib import Path
@@ -14,7 +15,7 @@ from test_support import IsolatedDataTestCase
 
 import tools.rblxvalue_daily as daily
 from rblxvalue_guard import RblxValueBudgetExceeded, RblxValueKeyBlocked, reserve_request
-from tools.rblxvalue_daily import RBLXValueClient, candidate_matches, build_snapshot, normalize_name, parse_number, EXACT_IDENTITY_ALIASES
+from tools.rblxvalue_daily import RBLXValueClient, candidate_matches, build_snapshot, normalize_name, parse_number, EXACT_IDENTITY_ALIASES, write_ad_renewal_marker
 
 class RBLXValueDailyTests(IsolatedDataTestCase):
     def identity(self, name="Bat", slug="bat", rarity="godly", kind="knife", chroma=False):
@@ -267,7 +268,7 @@ class RBLXValueDailyTests(IsolatedDataTestCase):
         identities={f"weapon-{i}":self.identity(name=f"Weapon {i}",slug=f"weapon-{i}") for i in range(214)}
         items=[self.source(name=f"Weapon {i}",slug=f"weapon-{i}") for i in range(214)]
         result=build_snapshot(identities,items,{"last_updated":"2026-11-25 05:00:00","total_items":214},snapshot_date="2026-11-25",fetched_at_utc="2026-11-25T04:00:00+00:00")
-        self.assertEqual(result["counts"]["matched"],214); self.assertEqual(result["items"][0]["value"],155); self.assertEqual(result["items"][0]["value_source_b"],160); self.assertEqual(result["items"][0]["stability"],"Stable"); self.assertEqual(result["policy"]["production"],"optional Telegram reference display only; never used for cash valuation, eligibility, ranking, or alert decisions")
+        self.assertEqual(result["counts"]["matched"],214); self.assertEqual(result["items"][0]["value"],155); self.assertEqual(result["items"][0]["value_source_b"],160); self.assertEqual(result["items"][0]["stability"],"Stable"); self.assertEqual(result["policy"]["production"],"value_source_b (Supreme) is used only for the item-value non-loss eligibility gate alongside Chroma 7d cash profit; it is never used to calculate cash prices or cash profit")
     def test_missing_values_remain_null(self):
         result=build_snapshot({"bat":self.identity()},[self.source(value=None,value_source_b=None,stability=None)],{"last_updated":"update","total_items":1},snapshot_date="2026-11-25",fetched_at_utc="2026-11-25T04:00:00+00:00",expected_count=1)
         row=result["items"][0]; self.assertIsNone(row["value"]); self.assertIsNone(row["value_source_b"]); self.assertEqual(row["status"],"matched_missing_blended_value")
@@ -278,5 +279,19 @@ class RBLXValueDailyTests(IsolatedDataTestCase):
     def test_source_count_mismatch_fails_closed(self):
         with self.assertRaisesRegex(ValueError,"count"):
             build_snapshot({"bat":self.identity()},[self.source()],{"last_updated":"update","total_items":2},snapshot_date="2026-11-25",fetched_at_utc="2026-11-25T04:00:00+00:00",expected_count=1)
+
+    def test_ad_renewal_marker_is_secret_free_and_timezone_aware(self):
+        with tempfile.TemporaryDirectory() as directory:
+            marker = Path(directory) / "rblxvalue_ad_renewal_required.json"
+            detected_at = datetime.fromisoformat("2026-12-06T12:00:00+00:00")
+            result = write_ad_renewal_marker(marker, now=detected_at)
+            self.assertEqual(result, marker)
+            payload = json.loads(marker.read_text(encoding="utf-8"))
+            self.assertEqual(payload["status"], "manual_ad_renewal_required")
+            self.assertEqual(payload["detected_at_utc"], "2026-12-06T12:00:00+00:00")
+            self.assertIn("View the provider's ad in a browser", payload["action"])
+            self.assertNotIn("api_key", payload)
+            self.assertNotIn("token", payload)
+            self.assertFalse(marker.with_name(marker.name + ".tmp").exists())
 
 if __name__ == "__main__": unittest.main()

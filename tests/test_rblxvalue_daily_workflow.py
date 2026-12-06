@@ -69,3 +69,37 @@ class RBLXValueDailyWorkflowBudgetTests(IsolatedDataTestCase):
         block = self.workflow[start:]
         self.assertIn("needs: [collect, persist-budget]", block)
         self.assertIn("needs.persist-budget.result == 'success'", block)
+
+    def test_ad_renewal_gate_sends_manual_telegram_notice_without_automating_ads(self):
+        upload = self.workflow.index("- name: Upload ad-renewal marker for manual-action notification")
+        self.assertIn("if: always()", self.workflow[upload:upload + 500])
+        self.assertIn("data/rblxvalue_ad_renewal_required.json", self.workflow[upload:upload + 700])
+
+        notify = self.workflow.index("  notify-ad-renewal:")
+        archive = self.workflow.index("  archive:", notify)
+        block = self.workflow[notify:archive]
+        self.assertIn("needs: collect", block)
+        self.assertIn("needs.collect.result == 'failure'", block)
+        self.assertIn("TELEGRAM_BOT_TOKEN", block)
+        self.assertIn("TELEGRAM_CHAT_ID", block)
+        self.assertIn("human ad view every 12 hours", block)
+        self.assertIn("No ad clicks are automated", block)
+        self.assertNotIn("RBLXVALUE_API_KEY", block)
+
+    def test_public_manifest_matches_the_supreme_non_loss_gate_policy(self):
+        expected = (
+            "Supreme via RBLXValue: value_source_b is used only for the item-value "
+            "non-loss eligibility gate alongside Chroma.gg 7D cash profit; it never "
+            "determines USD cash prices or profit; source attribution required"
+        )
+        self.assertIn(expected, self.workflow)
+        self.assertIn(
+            '"production":"value_source_b (Supreme) is used only for the item-value '
+            'non-loss eligibility gate alongside Chroma 7d cash profit; it is never '
+            'used to calculate cash prices or cash profit"',
+            self.collector,
+        )
+        self.assertNotIn(
+            "optional Telegram reference display only; no cash valuation or alert decisions",
+            self.workflow,
+        )
