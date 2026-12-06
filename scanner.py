@@ -4490,7 +4490,7 @@ def _build_dual_gate_items(listing, values, cash_catalog):
     return prepared["give"], prepared["receive"], []
 
 
-def evaluate_dual_cash_listing(listing, values, cash_catalog, snapshot_date):
+def evaluate_dual_cash_listing(listing, values, cash_catalog, snapshot_date, snapshot_fetched_at_utc=None):
     """Apply the existing Chroma 7D cash calculation and the mandatory Supreme non-loss gate."""
     cash_result, missing = evaluate_cash_listing_robase_only(listing, cash_catalog)
     if cash_result is None:
@@ -4508,6 +4508,7 @@ def evaluate_dual_cash_listing(listing, values, cash_catalog, snapshot_date):
         cash_result,
         (cash_catalog or {}).get("items_by_slug", {}),
         snapshot_date=str(snapshot_date or ""),
+        snapshot_fetched_at_utc=snapshot_fetched_at_utc,
         min_cash_profit=max(
             2.0,
             CASH_MIN_PROFIT_USD_SMALL
@@ -5122,6 +5123,7 @@ class ScanMarketData:
     cash_prices_changed: bool
     telegram_market_info: dict
     supreme_snapshot_date: str | None = None
+    supreme_snapshot_fetched_at_utc: str | None = None
 
 
 @dataclass(slots=True)
@@ -5191,6 +5193,7 @@ def _load_cash_market_catalog(daily_shadow_mode: bool) -> tuple[dict | None, boo
 def _load_scan_market_data(modes: ScanModes) -> ScanMarketData:
     """Load valuation inputs and optional reference data for one scan."""
     supreme_snapshot_date = None
+    supreme_snapshot_fetched_at_utc = None
     if modes.value_profit_shadow_mode:
         archive_path = os.environ.get(
             "RBLXVALUE_DAILY_ARCHIVE_FILE",
@@ -5198,6 +5201,7 @@ def _load_scan_market_data(modes: ScanModes) -> ScanMarketData:
         )
         values, archive_summary = load_values_from_snapshot(archive_path)
         supreme_snapshot_date = archive_summary.get("snapshot_date")
+        supreme_snapshot_fetched_at_utc = archive_summary.get("fetched_at_utc")
         print(
             "[value-profit-shadow] "
             + json.dumps(archive_summary, ensure_ascii=False, sort_keys=True)
@@ -5208,8 +5212,11 @@ def _load_scan_market_data(modes: ScanModes) -> ScanMarketData:
         )
     elif CASH_FILTER and not modes.testing_mode:
         info_path = os.environ.get("RBLXVALUE_INFO_FILE", "data/rblxvalue_latest.json")
-        values, supreme_summary = load_values_from_snapshot(info_path)
+        values, supreme_summary = load_values_from_snapshot(
+            info_path, allow_recent_snapshot=True
+        )
         supreme_snapshot_date = supreme_summary.get("snapshot_date")
+        supreme_snapshot_fetched_at_utc = supreme_summary.get("fetched_at_utc")
         print(
             "[supreme-gate] Loaded offline RBLXValue archive; "
             + json.dumps(supreme_summary, ensure_ascii=False, sort_keys=True)
@@ -5247,6 +5254,7 @@ def _load_scan_market_data(modes: ScanModes) -> ScanMarketData:
         cash_prices_changed=cash_prices_changed,
         telegram_market_info=telegram_market_info,
         supreme_snapshot_date=supreme_snapshot_date,
+        supreme_snapshot_fetched_at_utc=supreme_snapshot_fetched_at_utc,
     )
 
 
@@ -6213,6 +6221,7 @@ def scan_once(include_backlog_rechecks=True):
     cash_prices_changed = market_data.cash_prices_changed
     telegram_market_info = market_data.telegram_market_info
     supreme_snapshot_date = market_data.supreme_snapshot_date
+    supreme_snapshot_fetched_at_utc = market_data.supreme_snapshot_fetched_at_utc
 
     stage_started = time.perf_counter()
     history_data = _open_scan_history_data(scan_modes, values)
@@ -6512,7 +6521,8 @@ def scan_once(include_backlog_rechecks=True):
                 result, missing = evaluate_cash_listing(listing, values, aliases, cash_catalog, estimate_mode=dry_run)
             else:
                 result, missing = evaluate_dual_cash_listing(
-                    listing, values, cash_catalog, supreme_snapshot_date
+                    listing, values, cash_catalog, supreme_snapshot_date,
+                    supreme_snapshot_fetched_at_utc,
                 )
         else:
             result, missing = evaluate_listing(listing, values, aliases)
