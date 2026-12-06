@@ -9,7 +9,7 @@ import json
 import math
 import re
 import unicodedata
-from datetime import datetime
+from datetime import date, datetime, timezone
 from pathlib import Path
 from zoneinfo import ZoneInfo
 
@@ -47,6 +47,9 @@ def load_values_from_snapshot(
     *,
     today: str | None = None,
     expected_count: int = EXPECTED_WEAPONS,
+    allow_recent_snapshot: bool = False,
+    max_age_seconds: int = 13 * 60 * 60,
+    now: datetime | None = None,
 ) -> tuple[dict, dict]:
     """Return the scanner's value catalogue and coverage summary from today's archive."""
     path = Path(snapshot_path)
@@ -81,10 +84,33 @@ def load_values_from_snapshot(
     snapshot_date = str(snapshot.get("snapshot_date") or "")
     expected_date = today or datetime.now(ZoneInfo("Africa/Algiers")).date().isoformat()
     try:
-        datetime.strptime(snapshot_date, "%Y-%m-%d")
+        snapshot_day = date.fromisoformat(snapshot_date)
+        expected_day = date.fromisoformat(expected_date)
     except ValueError as exc:
         raise ValueError("snapshot date is invalid") from exc
-    if snapshot_date != expected_date:
+    if allow_recent_snapshot:
+        fetched_raw = str(snapshot.get("fetched_at_utc") or "").strip()
+        try:
+            fetched_at = datetime.fromisoformat(fetched_raw.replace("Z", "+00:00"))
+        except ValueError as exc:
+            raise ValueError("RBLXValue snapshot fetch timestamp is missing or invalid") from exc
+        current = now or datetime.now(timezone.utc)
+        if (
+            fetched_at.tzinfo is None or fetched_at.utcoffset() is None
+            or current.tzinfo is None or current.utcoffset() is None
+        ):
+            raise ValueError("RBLXValue snapshot timestamps must be timezone-aware")
+        age_seconds = (
+            current.astimezone(timezone.utc) - fetched_at.astimezone(timezone.utc)
+        ).total_seconds()
+        if (
+            snapshot_day > expected_day
+            or (expected_day - snapshot_day).days > 1
+            or age_seconds < -300
+            or age_seconds > max_age_seconds
+        ):
+            raise ValueError("RBLXValue snapshot is stale or future-dated")
+    elif snapshot_date != expected_date:
         raise ValueError(
             f"RBLXValue snapshot is not today's completed snapshot ({snapshot_date} != {expected_date})"
         )
@@ -199,6 +225,7 @@ def load_values_from_snapshot(
         raise ValueError("snapshot identity coverage does not match the expected weapon set")
     summary = {
         "snapshot_date": snapshot_date,
+        "fetched_at_utc": snapshot.get("fetched_at_utc"),
         "source": SOURCE,
         "weapons": expected_count,
         "exactly_mapped": matched,
