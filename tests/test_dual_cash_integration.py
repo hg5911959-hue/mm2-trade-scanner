@@ -177,6 +177,23 @@ class DualCashIntegrationTests(IsolatedDataTestCase):
         self.assertFalse(result["dual_gate_eligible"])
         self.assertEqual(result["dual_gate_reason"], "Supreme value loss")
 
+    def test_telegram_cash_alert_displays_supreme_totals_after_gate_passes(self):
+        listing = {"source": "bloxswaps", "valuation_mode": "cash"}
+        message = scanner.format_trade_message(
+            listing,
+            10.0,
+            ["Bat x1 — $10.00"],
+            12.0,
+            ["Laser x1 — $12.00"],
+            2.0,
+            dual_gate={
+                "dual_gate_eligible": True,
+                "supreme_given": 10,
+                "supreme_received": 12,
+            },
+        )
+        self.assertIn("SUPREME VALUE: 10 → 12", message)
+
     def test_dual_qualification_cannot_pass_without_supreme_gate(self):
         with patch.object(scanner, "qualifies_cash", return_value=True):
             self.assertFalse(scanner.qualifies_dual_cash({"dual_gate_eligible": False}))
