@@ -187,31 +187,39 @@ These tests strengthen the safety evidence but do not prove that no offer can ev
 
 ## Code-quality baseline and remaining debt
 
-Measured on main after PR #306:
+Measured on main commit `44d81b5f1ce78c1e18e15bacdaf8127b72257d97` on 2026-12-06. Test count below is from the separately identified PR #324 head, not main:
 
-| Metric | 2026-11-22 baseline | Current |
+| Metric | 2026-11-22 baseline | Latest measured |
 |---|---:|---:|
-| Tests in recorded baseline / current PR #308 suite | 491 | 867 |
-| `scanner.py` lines | 5,878 | 6,562 |
-| `scanner.py` size | 271 KB | 294 KB |
-| `scan_once` lines | 755 | 433 |
-| `fetch_bloxswaps_all` lines | 514 | 32 |
-| Top-level functions | 157 | 191 |
+| Tests in recorded baseline / latest validated PR #324 head | 491 | 1,016 (passed twice) |
+| `scanner.py` lines | 5,878 | 6,747 |
+| `scanner.py` size | 271 KB | about 295 KB |
+| `scan_once` lines | 755 | 490 |
+| `fetch_bloxswaps_all` lines | 514 | 34 |
+| Top-level functions | 157 | 192 |
 | Classes | 7 | 10 |
 | Broad `except Exception` blocks in `scanner.py` | 25 | 30 |
 
-The architecture is more modular: `scan_once` is about 43% shorter and `fetch_bloxswaps_all` is a small coordinator. Test coverage has expanded substantially. However, the whole file is larger and broad exception handlers increased by five. Review each boundary carefully; do not replace deliberate best-effort isolation with unsafe exception narrowing.
+The architecture is more modular: `scan_once` is about 35% shorter and `fetch_bloxswaps_all` is a small coordinator. The latest PR #324 CI ran the full 1,016-test suite twice successfully, plus Ruff and configured mypy. However, the whole file is larger, top-level function count increased, and broad exception handlers increased by five. Review each boundary carefully; do not replace deliberate best-effort isolation with unsafe exception narrowing.
 
 The configured mypy job checks three typed modules, not the entire legacy `scanner.py`. Full-project typing and additional modularization remain engineering debt. Avoid a large refactor while production verification is active.
 
+## Coordination checkpoint — 2026-12-06
+
+- PR #324 remains open/unmerged. Its fix commit is `41713e750bdb87b3927624843ef49ad503f2c915`; MM2 Scanner Tests run `47586288509` and ROBASE Pricing run `47586288571` both succeeded. The full test suite passed 1,016 tests twice, Ruff and configured mypy passed.
+- PR #159 and #298 were closed unmerged with their branches retained. PR #100 remains open and untouched.
+- Follow-up issues: #326 failed-scan dedupe persistence; #327 80% RBLXValue budget warning; #328 independent scheduler fallback; #329 cross-source Pet/weapon identity; #330 Supreme/RBLXValue data-rights and public-archive scope.
+- T4 is not cleared for DUAL. The public `robase-daily-history` branch contains Supreme-derived fields through RBLXValue; written authorization scope for that intermediary and public archive requires clarification. See #330. No branch deletion or history rewrite has been performed.
+- Preserve the 60-request rolling RBLXValue budget, 30-request recovery reserve, and three quarantined uncertain Telegram deliveries.
+
 ## Next actions — continue without losing this checkpoint
 
-1. Verify ROBASE refresh run `47106034911` completes its 222-page validation and publishes a fresh snapshot; keep the scan chain independent and fail closed on partial data.
-2. Confirm the next chained scan `47106010737` completes all 16 cycles and persists durable state, with no duplicate scan or refresh dispatch.
-3. Continue observing the RBLXValue watchdog and daily archive; preserve the 60-request rolling budget and 30-request recovery reserve.
-4. Expand missed-listing tests for new posts inserted after the current seen-boundary streak, cursor consistency under feed reorder, and offers that appear/disappear during pagination. Current tests improve coverage but do not prove an absolute no-miss guarantee under all upstream behavior.
-5. Measure feed-refresh-to-Telegram latency across more genuinely new listings; the 30.29-second result in run `47103913180` is one sample, not a universal guarantee.
-6. Review the remaining broad exception boundaries and reduce `scanner.py` complexity incrementally, with focused tests after every isolated change.
-7. Reconcile the three historical uncertain Telegram deliveries explicitly; never resend them blindly.
+1. Halim reviews and decides whether to merge PR #324; do not merge it automatically.
+2. Resolve #330 in writing before starting DUAL or broadening Supreme-derived data use; separately decide how to protect the existing public archive.
+3. Verify the latest production scheduler chain and ROBASE refresh on main; require all scan cycles, state persistence, and Telegram idempotency checks to pass.
+4. Keep #100 open pending owner decision; do not merge or modify it as part of this work.
+5. Expand missed-listing tests for feed reordering, cursor expiry, and new posts inserted around the seen boundary. Existing tests do not prove an absolute no-miss guarantee under every upstream failure.
+6. Continue reviewing broad exception boundaries and reducing scanner complexity incrementally, with focused tests after every isolated change.
+7. Reconcile the three historical uncertain Telegram deliveries only with authoritative delivery evidence; never resend them blindly.
 
 **Do not call the project 10/10 or final until the chained production scan, dedicated snapshot restoration, state persistence, missed-listing checks, and final code-quality review are complete.**
