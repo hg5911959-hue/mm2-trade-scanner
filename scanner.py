@@ -6211,7 +6211,7 @@ def scan_once(include_backlog_rechecks=True):
     if value_profit_shadow_mode:
         print("[stage] Offline Supreme value-profit shadow from the daily RBLXValue archive; no API key or API requests")
     else:
-        print("[stage] Third-party valuation sources disabled; cash eligibility uses ROBASE + BloxSwaps only")
+        print("[stage] Cash eligibility uses Chroma 7D prices + offline RBLXValue Supreme snapshot; no live value API requests")
 
     stage_started = time.perf_counter()
     market_data = _load_scan_market_data(scan_modes)
