@@ -6,7 +6,7 @@ or Telegram dependencies.
 """
 from __future__ import annotations
 
-from datetime import datetime, timedelta, timezone
+from datetime import date, datetime, timedelta, timezone
 from zoneinfo import ZoneInfo
 import math
 from collections.abc import Mapping, Sequence
@@ -113,6 +113,8 @@ def evaluate_dual_gate(
     *,
     snapshot_date: str,
     today: str | None = None,
+    snapshot_fetched_at_utc: str | None = None,
+    max_snapshot_age_seconds: int = 13 * 60 * 60,
     min_cash_profit: float = MIN_CASH_PROFIT_USD,
 ) -> dict[str, Any]:
     """Return a fail-closed decision and totals for one offer.
@@ -123,11 +125,31 @@ def evaluate_dual_gate(
     """
     expected_day = today or datetime.now(ZoneInfo("Africa/Algiers")).date().isoformat()
     try:
-        datetime.strptime(snapshot_date, "%Y-%m-%d")
-        datetime.strptime(expected_day, "%Y-%m-%d")
+        snapshot_day = date.fromisoformat(snapshot_date)
+        expected_day_value = date.fromisoformat(expected_day)
     except (TypeError, ValueError):
         return {"eligible": False, "reason": "invalid Supreme snapshot date"}
-    if snapshot_date != expected_day:
+    if snapshot_day > expected_day_value or (expected_day_value - snapshot_day).days > 1:
+        return {"eligible": False, "reason": "Supreme snapshot is stale"}
+    if snapshot_fetched_at_utc:
+        try:
+            fetched_at = datetime.fromisoformat(
+                snapshot_fetched_at_utc.replace("Z", "+00:00")
+            )
+            current_utc = datetime.now(timezone.utc)
+            snapshot_age = (
+                current_utc - fetched_at.astimezone(timezone.utc)
+            ).total_seconds()
+        except (TypeError, ValueError, OverflowError):
+            return {"eligible": False, "reason": "Supreme snapshot fetch timestamp is invalid"}
+        if (
+            fetched_at.tzinfo is None
+            or fetched_at.utcoffset() != timedelta(0)
+            or snapshot_age < -300
+            or snapshot_age > max_snapshot_age_seconds
+        ):
+            return {"eligible": False, "reason": "Supreme snapshot is stale or future-dated"}
+    elif snapshot_date != expected_day:
         return {"eligible": False, "reason": "Supreme snapshot is stale"}
 
     if not isinstance(cash_result, Mapping):
