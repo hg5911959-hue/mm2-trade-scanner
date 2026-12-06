@@ -117,7 +117,7 @@ def evaluate_dual_gate(
     snapshot_date: str,
     today: str | None = None,
     snapshot_fetched_at_utc: str | None = None,
-    max_snapshot_age_seconds: int = 13 * 60 * 60,
+    max_snapshot_age_seconds: int = 36 * 60 * 60,
     min_cash_profit: float = MIN_CASH_PROFIT_USD,
 ) -> dict[str, Any]:
     """Return a fail-closed decision and totals for one offer.
