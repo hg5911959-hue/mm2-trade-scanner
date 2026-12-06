@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 import unittest
-from datetime import date, datetime, timezone
+from datetime import date, datetime, timedelta, timezone
 from test_support import IsolatedDataTestCase
 
 from tools.dual_trade_gate import evaluate_dual_gate
@@ -100,11 +100,7 @@ class DualTradeGateTests(IsolatedDataTestCase):
         self.assertEqual(result["reason"], "Supreme snapshot is stale")
 
     def test_recent_previous_day_supreme_snapshot_is_accepted(self):
-        yesterday = (date.fromisoformat(self.today)).replace(day=1)
-        if date.fromisoformat(self.today).day > 1:
-            yesterday = date.fromisoformat(self.today).replace(
-                day=date.fromisoformat(self.today).day - 1
-            )
+        yesterday = date.fromisoformat(self.today) - timedelta(days=1)
         fetched = datetime.now(timezone.utc).isoformat()
         result = self.evaluate(
             snapshot_date=yesterday.isoformat(),
@@ -114,9 +110,7 @@ class DualTradeGateTests(IsolatedDataTestCase):
         self.assertTrue(result["eligible"])
 
     def test_previous_day_supreme_snapshot_with_stale_fetch_time_is_rejected(self):
-        yesterday = date.fromisoformat(self.today).replace(
-            day=max(1, date.fromisoformat(self.today).day - 1)
-        )
+        yesterday = date.fromisoformat(self.today) - timedelta(days=1)
         result = self.evaluate(
             snapshot_date=yesterday.isoformat(),
             today=self.today,
