@@ -1,3 +1,42 @@
+# Release checkpoint — 2026-12-06 22:36 UTC
+
+**Current state: NOT RELEASED. Production remains on the existing Cash-only path. Do not merge PR #336 or enable DUAL until private RBLXValue storage and authorization boundaries are verified.**
+
+## Exact continuation point
+- Repository: `hg5911959-hue/mm2-trade-scanner`
+- Candidate PR: [#336](https://github.com/hg5911959-hue/mm2-trade-scanner/pull/336)
+- Candidate branch: `feature/dual-filter-mainline`
+- Candidate HEAD at checkpoint: `a0fd6a3ed8455ff90cb98c334513600504b0eb7c`
+- PR remains open; latest status check says mergeable, but it is intentionally blocked by data storage/authorization requirements.
+- Issue [#330](https://github.com/hg5911959-hue/mm2-trade-scanner/issues/330) documents that the public `robase-daily-history` branch exposes Supreme-derived RBLXValue fields and daily history. Do not publish more of those records. No branch deletion or history rewrite without a tested, owner-approved migration/rollback.
+
+## Latest verified CI
+- Scanner workflow run `47691939749`: success. All job steps passed, including full isolated tests twice, dashboard JS validation, Ruff, undefined/unused-name guard, typed-config Ruff and configured mypy.
+- ROBASE Pricing workflow run `47691939451`, job `146217978520`: success. Full 222-item snapshot validation through free Reader transport succeeded; Ruff installation and ROBASE lint succeeded; all earlier parser, Chroma 7D, archive, cash valuation, request-budget and breaker checks passed.
+- These CI results validate code/tests; they do **not** authorize merge or prove DUAL production operation.
+
+## Implemented DUAL policy on candidate branch
+1. On the same offer, Supreme received total must be >= Supreme given total using exclusively RBLXValue `value_source_b`.
+2. Chroma.gg 7D cash profit must be >= $2 with >=3 completed sales per required price row.
+3. Exact item identity, confirmed quantities and duplicate stacks; Decimal totals.
+4. Chroma price row freshness <=40 minutes; missing/stale/future/malformed/obsolete policy snapshots fail closed.
+5. No live RBLXValue API calls in scan cycles. Stability/Demand/Rarity are informational only.
+6. Preserve Telegram dedupe/quarantine and durable scan-state behavior.
+7. The manual 12-hour RBLXValue ad-renewal reminder is already merged from PR #337; no automated ad clicks.
+
+## Remaining release blockers and exact next actions
+1. Provision a **private** durable storage location for RBLXValue-derived snapshots/history, plus a narrowly scoped GitHub Actions credential. The available GitHub connector in this session has no repository-creation or Actions-secret-write capability; user must create/configure this outside chat. Never paste secret values into chat.
+2. Design/test private snapshot publish and read path with least privilege, integrity/schema validation, expiry and rollback. Verify no Supreme-derived data is emitted to public artifacts, logs, caches, branch commits or dashboard.
+3. Reconcile the already-public archive only after explicit owner-approved migration and rollback; do not rewrite history/delete branches ad hoc.
+4. Re-run exact-head scanner and ROBASE CI after any code changes.
+5. Run production-like tests against the private snapshot: same-offer dual gate, all 222 catalogue rows, pagination completeness, fast Telegram acceptance, dedupe, state persistence, fail-closed stale/missing data.
+6. Merge only after all above pass. Then verify the first scheduled production DUAL scan and actual Telegram/state logs. Until that evidence exists, state remains NOT RELEASED.
+
+## Conversation handoff
+In a new chat, say: **“استأنف مشروع MM2 من PROJECT_STATUS.md”**. First fetch current main/PR #336/issue #330 and workflow runs; compare current heads with this checkpoint because SHAs and run statuses may have changed. Continue from the first unchecked release blocker; do not redo completed work, assume old CI is current, or claim background execution between chats.
+
+---
+
 # MM2 Market Intelligence — Project Status
 
 Last verified: **2026-12-06 18:33 UTC**
