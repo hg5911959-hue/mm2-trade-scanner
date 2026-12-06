@@ -201,18 +201,21 @@ jobs:
           PREFLIGHT_SEND_NOTICES: ${{ (inputs.dry_run || inputs.robase_daily_chart_shadow) && 'false' || 'true' }}
         run: python -m tools.preflight --warn
 
-      - name: Restore optional RBLXValue/Supreme display snapshot
+      - name: Restore required offline RBLXValue Supreme snapshot
         run: |
           set -euo pipefail
           mkdir -p data
-          if git fetch --no-tags origin refs/heads/robase-daily-history:refs/remotes/origin/robase-daily-history >/dev/null 2>&1 \
-            && git cat-file -e refs/remotes/origin/robase-daily-history:data/rblxvalue_latest.json 2>/dev/null; then
-            git show refs/remotes/origin/robase-daily-history:data/rblxvalue_latest.json > data/rblxvalue_latest.json
-            echo "Restored optional daily Supreme/RBLXValue display snapshot."
-          else
-            rm -f data/rblxvalue_latest.json
-            echo "::warning::Optional Supreme/RBLXValue display snapshot unavailable; cash scanning and alert delivery continue without it."
+          if ! git fetch --no-tags origin refs/heads/robase-daily-history:refs/remotes/origin/robase-daily-history >/dev/null 2>&1; then
+            echo "::error::Required RBLXValue Supreme archive branch is unavailable; refusing to scan without the non-loss gate."
+            exit 1
           fi
+          if ! git cat-file -e refs/remotes/origin/robase-daily-history:data/rblxvalue_latest.json 2>/dev/null; then
+            echo "::error::Required RBLXValue Supreme snapshot is missing; refusing to scan without the non-loss gate."
+            exit 1
+          fi
+          git show refs/remotes/origin/robase-daily-history:data/rblxvalue_latest.json > data/rblxvalue_latest.json
+          test -s data/rblxvalue_latest.json
+          echo "Restored required offline RBLXValue Supreme snapshot; scanner will enforce its 36-hour freshness window."
 
       - name: Run BloxSwaps scanner
         id: scan
