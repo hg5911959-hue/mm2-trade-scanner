@@ -133,6 +133,16 @@ class DualTradeGateTests(IsolatedDataTestCase):
         )
         self.assertTrue(result["eligible"])
 
+    def test_snapshot_date_over_two_days_old_is_rejected_even_with_recent_fetch_time(self):
+        too_old = date.fromisoformat(self.today) - timedelta(days=3)
+        result = self.evaluate(
+            snapshot_date=too_old.isoformat(),
+            today=self.today,
+            snapshot_fetched_at_utc=datetime.now(timezone.utc).isoformat(),
+        )
+        self.assertFalse(result["eligible"])
+        self.assertIn("stale", result["reason"])
+
     def test_previous_day_supreme_snapshot_with_stale_fetch_time_is_rejected(self):
         yesterday = date.fromisoformat(self.today) - timedelta(days=1)
         result = self.evaluate(
