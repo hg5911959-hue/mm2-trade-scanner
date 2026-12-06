@@ -194,6 +194,26 @@ class DualTradeGateTests(IsolatedDataTestCase):
         self.assertFalse(result["eligible"])
         self.assertIn("stale", result["reason"])
 
+    def test_chroma_page_freshness_uses_the_existing_40_minute_limit(self):
+        fresh = {
+            **self.prices,
+            "bat": {
+                **self.prices["bat"],
+                "verified_at_utc": (datetime.now(timezone.utc) - timedelta(minutes=30)).isoformat(),
+            },
+        }
+        self.assertTrue(self.evaluate(cash_items_by_slug=fresh)["eligible"])
+        stale = {
+            **self.prices,
+            "bat": {
+                **self.prices["bat"],
+                "verified_at_utc": (datetime.now(timezone.utc) - timedelta(minutes=41)).isoformat(),
+            },
+        }
+        result = self.evaluate(cash_items_by_slug=stale)
+        self.assertFalse(result["eligible"])
+        self.assertIn("stale", result["reason"])
+
     def test_non_chromas_marketplace_fails_closed(self):
         prices = {
             **self.prices,
