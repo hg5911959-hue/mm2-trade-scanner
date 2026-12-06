@@ -232,7 +232,7 @@ jobs:
           fi
           git show refs/remotes/origin/robase-daily-history:data/rblxvalue_latest.json > data/rblxvalue_latest.json
           test -s data/rblxvalue_latest.json
-          echo "Restored required offline RBLXValue Supreme snapshot; scanner will enforce its 13-hour freshness window."
+          echo "Restored required offline RBLXValue Supreme snapshot; scanner will enforce its 36-hour freshness window."
 
       - name: Run BloxSwaps scanner
         id: scan
