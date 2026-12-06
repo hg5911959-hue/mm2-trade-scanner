@@ -48,7 +48,7 @@ def load_values_from_snapshot(
     today: str | None = None,
     expected_count: int = EXPECTED_WEAPONS,
     allow_recent_snapshot: bool = False,
-    max_age_seconds: int = 13 * 60 * 60,
+    max_age_seconds: int = 36 * 60 * 60,
     now: datetime | None = None,
 ) -> tuple[dict, dict]:
     """Return the scanner's value catalogue from a validated daily archive snapshot."""
