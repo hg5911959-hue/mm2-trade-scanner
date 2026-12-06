@@ -6,7 +6,8 @@ or Telegram dependencies.
 """
 from __future__ import annotations
 
-from datetime import date
+from datetime import date, datetime, timedelta, timezone
+from zoneinfo import ZoneInfo
 import math
 from collections.abc import Mapping, Sequence
 from typing import Any
@@ -15,6 +16,7 @@ from typing import Any
 CASH_PRICE_BASIS = "chromas.gg Price (7d)"
 MIN_CASH_PROFIT_USD = 2.0
 MIN_COMPLETED_SALES = 3
+DEFAULT_CASH_PRICE_MAX_AGE_DAYS = 14
 
 
 def _finite_positive(value: Any) -> float | None:
@@ -74,12 +76,28 @@ def _side_total(
             return None, "Chroma 7D price is not verified"
         if price_row.get("tier") != "robase":
             return None, "price row is not from the Chroma 7D catalogue"
+        if price_row.get("selected_marketplace") != "chromas.gg":
+            return None, "price row is not sourced from chromas.gg"
         sample_count = price_row.get("price_sample_count")
         sample_window = price_row.get("price_window_days")
         if type(sample_count) is not int or sample_count < MIN_COMPLETED_SALES:
             return None, "fewer than 3 completed sales"
         if type(sample_window) is not int or sample_window != 7:
             return None, "price sample window is not 7 days"
+        verified_raw = str(price_row.get("verified_at_utc") or "")
+        try:
+            verified_at = datetime.fromisoformat(verified_raw.replace("Z", "+00:00"))
+            current_utc = datetime.now(timezone.utc)
+            age_seconds = (current_utc - verified_at.astimezone(timezone.utc)).total_seconds()
+        except (TypeError, ValueError, OverflowError):
+            return None, "Chroma 7D verification timestamp is missing or invalid"
+        if (
+            verified_at.tzinfo is None
+            or verified_at.utcoffset() != timedelta(0)
+            or age_seconds < 0
+            or age_seconds > DEFAULT_CASH_PRICE_MAX_AGE_DAYS * 86400
+        ):
+            return None, "Chroma 7D price is stale or future-dated"
 
         total += supreme_value * quantity
         if not math.isfinite(total):
@@ -103,7 +121,7 @@ def evaluate_dual_gate(
     from RBLXValue `value_source_b`. No alternate valuation field is inspected.
     Duplicate stacks are multiplied by their exact confirmed quantities.
     """
-    expected_day = today or date.today().isoformat()
+    expected_day = today or datetime.now(ZoneInfo("Africa/Algiers")).date().isoformat()
     try:
         date.fromisoformat(snapshot_date)
         date.fromisoformat(expected_day)
