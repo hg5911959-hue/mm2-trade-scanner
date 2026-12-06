@@ -221,9 +221,6 @@ class RblxValueValueProfitShadowTests(IsolatedDataTestCase):
         with self.assertRaisesRegex(ValueError, "exactly 214"):
             load_values_from_snapshot(self.write_snapshot(snapshot([sample_row(i) for i in range(213)])), today="2026-11-25")
 
-if __name__ == "__main__":
-    unittest.main()
-
     def test_obsolete_cash_only_policy_fails_closed(self):
         data = snapshot([sample_row(i) for i in range(214)])
         data["policy"]["production"] = (
@@ -231,4 +228,8 @@ if __name__ == "__main__":
         )
         with self.assertRaisesRegex(ValueError, "does not authorize the Supreme non-loss gate"):
             load_values_from_snapshot(self.write_snapshot(data), today="2026-11-25")
+
+
+if __name__ == "__main__":
+    unittest.main()
 
