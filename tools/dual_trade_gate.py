@@ -10,6 +10,7 @@ from datetime import date, datetime, timedelta, timezone
 from zoneinfo import ZoneInfo
 import math
 from collections.abc import Mapping, Sequence
+from decimal import Decimal, InvalidOperation
 from typing import Any
 
 
@@ -44,10 +45,10 @@ def _exact_quantity(item: Mapping[str, Any]) -> int | None:
 def _side_total(
     items: Sequence[Mapping[str, Any]],
     cash_items_by_slug: Mapping[str, Mapping[str, Any]],
-) -> tuple[float | None, str | None]:
+) -> tuple[Decimal | None, str | None]:
     if not items:
         return None, "trade side is empty"
-    total = 0.0
+    total = Decimal("0")
     seen_identities: dict[str, tuple[str, float]] = {}
     for item in items:
         if not isinstance(item, Mapping):
@@ -58,9 +59,21 @@ def _side_total(
             return None, "missing exact item identity"
         if item.get("rblx_value_status") != "numeric":
             return None, "missing or invalid Supreme value"
-        supreme_value = _finite_positive(item.get("supreme_value"))
+        raw_supreme = item.get("supreme_value")
+        if isinstance(raw_supreme, bool) or raw_supreme is None:
+            supreme_value = None
+        else:
+            try:
+                supreme_value = Decimal(str(raw_supreme))
+            except (InvalidOperation, TypeError, ValueError):
+                supreme_value = None
         quantity = _exact_quantity(item)
-        if supreme_value is None or quantity is None:
+        if (
+            supreme_value is None
+            or not supreme_value.is_finite()
+            or supreme_value <= 0
+            or quantity is None
+        ):
             return None, "invalid Supreme value or uncertain quantity"
 
         previous = seen_identities.get(robase_slug)
@@ -100,7 +113,7 @@ def _side_total(
             return None, "Chroma 7D price is stale or future-dated"
 
         total += supreme_value * quantity
-        if not math.isfinite(total):
+        if not total.is_finite():
             return None, "Supreme value total is not finite"
     return total, None
 
@@ -187,22 +200,22 @@ def evaluate_dual_gate(
         return {
             "eligible": False,
             "reason": "Supreme value loss",
-            "supreme_given": give_total,
-            "supreme_received": receive_total,
+            "supreme_given": float(give_total),
+            "supreme_received": float(receive_total),
             "cash_profit": cash_profit,
         }
     if cash_profit < threshold:
         return {
             "eligible": False,
             "reason": "cash profit below minimum",
-            "supreme_given": give_total,
-            "supreme_received": receive_total,
+            "supreme_given": float(give_total),
+            "supreme_received": float(receive_total),
             "cash_profit": cash_profit,
         }
     return {
         "eligible": True,
         "reason": "",
-        "supreme_given": give_total,
-        "supreme_received": receive_total,
+        "supreme_given": float(give_total),
+        "supreme_received": float(receive_total),
         "cash_profit": cash_profit,
     }
