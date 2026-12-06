@@ -1,4 +1,5 @@
 import json
+from datetime import datetime
 import tempfile
 import unittest
 from test_support import IsolatedDataTestCase
@@ -145,6 +146,41 @@ class RblxValueValueProfitShadowTests(IsolatedDataTestCase):
         data["third_party_authorization"]["attribution"] = "Unknown source"
         with self.assertRaisesRegex(ValueError, "authorization and attribution metadata"):
             load_values_from_snapshot(self.write_snapshot(data), today="2026-11-25")
+
+    def test_recent_previous_day_snapshot_is_allowed_only_with_fresh_fetch_time(self):
+        data = snapshot([sample_row(i) for i in range(214)])
+        data["fetched_at_utc"] = "2026-11-26T00:10:00Z"
+        values, summary = load_values_from_snapshot(
+            self.write_snapshot(data),
+            today="2026-11-26",
+            allow_recent_snapshot=True,
+            now=datetime.fromisoformat("2026-11-26T00:15:00+00:00"),
+        )
+        self.assertEqual(summary["snapshot_date"], "2026-11-25")
+        self.assertEqual(summary["fetched_at_utc"], "2026-11-26T00:10:00Z")
+        self.assertEqual(summary["supreme_numeric"], 214)
+
+    def test_recent_snapshot_mode_rejects_archive_older_than_13_hours(self):
+        data = snapshot([sample_row(i) for i in range(214)])
+        data["fetched_at_utc"] = "2026-11-25T00:00:00Z"
+        with self.assertRaisesRegex(ValueError, "stale or future-dated"):
+            load_values_from_snapshot(
+                self.write_snapshot(data),
+                today="2026-11-26",
+                allow_recent_snapshot=True,
+                now=datetime.fromisoformat("2026-11-26T14:00:00+00:00"),
+            )
+
+    def test_recent_snapshot_mode_rejects_future_fetch_time(self):
+        data = snapshot([sample_row(i) for i in range(214)])
+        data["fetched_at_utc"] = "2026-11-26T01:00:00Z"
+        with self.assertRaisesRegex(ValueError, "stale or future-dated"):
+            load_values_from_snapshot(
+                self.write_snapshot(data),
+                today="2026-11-26",
+                allow_recent_snapshot=True,
+                now=datetime.fromisoformat("2026-11-26T00:00:00+00:00"),
+            )
 
     def test_wrong_snapshot_date_fails_closed(self):
         with self.assertRaisesRegex(ValueError, "not today's"):
