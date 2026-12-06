@@ -40,8 +40,8 @@ concurrency:
   cancel-in-progress: false
 
 # Keep this production entrypoint separate from scan-core: this workflow owns
-# durable state persistence and independently persists the API safety ledger
-# after failed scans. scan-core provides the shared scan job for isolated callers.
+# durable state persistence and independently persists the API safety ledger after failed scans.
+# scan-core provides the shared scan job for isolated callers.
 jobs:
   scan:
     runs-on: ubuntu-latest
