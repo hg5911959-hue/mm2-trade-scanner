@@ -412,5 +412,40 @@ class WorkflowReliabilityTests(IsolatedDataTestCase):
         self.assertEqual(step.count("CASH_MAX_AGE_DAYS:"), 1)
 
 
+    def test_shared_external_action_pins_are_uniform_and_verified_release_pins(self):
+        import re
+        expected = {
+            "actions/checkout": "3d3c42e5aac5ba805825da76410c181273ba90b1",  # v7.0.1
+            "actions/upload-artifact": "cf430e030ddbb5b0abf93d22962f4752f3646cd9",  # v7.0.2
+            "actions/download-artifact": "9000827ccba6bdab643e8b6fd33ac0654aef8333",  # v8.0.2
+        }
+        observed = {name: set() for name in expected}
+        for path in (ROOT / ".github/workflows").glob("*.yml"):
+            for line in path.read_text(encoding="utf-8").splitlines():
+                match = re.match(r"\s*uses:\s*([^@]+)@([0-9a-f]{40})", line)
+                if match and match.group(1) in observed:
+                    observed[match.group(1)].add(match.group(2))
+        for action, sha in expected.items():
+            with self.subTest(action=action):
+                self.assertEqual(observed[action], {sha})
+
+    def test_keepalive_and_reusable_shadow_workflows_have_bounded_timeouts(self):
+        keepalive = (ROOT / ".github/workflows/keepalive.yml").read_text(encoding="utf-8")
+        self.assertIn("  keepalive:\n    runs-on: ubuntu-latest\n    timeout-minutes: 5\n", keepalive)
+        core = (ROOT / ".github/workflows/scan-core.yml").read_text(encoding="utf-8")
+        self.assertIn("  scan:\n    runs-on: ubuntu-latest\n    timeout-minutes: 20\n", core)
+        for name in ("rblxvalue-value-profit-shadow.yml", "robase-daily-chart-shadow.yml"):
+            wrapper = (ROOT / ".github/workflows" / name).read_text(encoding="utf-8")
+            self.assertIn("timeout-minutes: 20", wrapper)
+            self.assertIn("timeout-minutes on a reusable-workflow caller job", wrapper)
+
+    def test_production_scan_persistence_jobs_remain_outside_shared_scan_core(self):
+        live = (ROOT / ".github/workflows/scan.yml").read_text(encoding="utf-8")
+        core = (ROOT / ".github/workflows/scan-core.yml").read_text(encoding="utf-8")
+        self.assertIn("  persist-state:", live)
+        self.assertIn("Persist API safety ledger after failed scan", live)
+        self.assertNotIn("  persist-state:", core)
+        self.assertIn("persists the API safety ledger after failed scans", live)
+
 if __name__ == "__main__":
     unittest.main()

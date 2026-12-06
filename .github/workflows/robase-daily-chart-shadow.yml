@@ -1,3 +1,5 @@
+# The called scan-core.yml job sets timeout-minutes: 20; GitHub does not allow
+# timeout-minutes on a reusable-workflow caller job.
 name: ROBASE Daily Chart Shadow Validation
 
 on:
