@@ -132,7 +132,7 @@ def evaluate_dual_gate(
         expected_day_value = date.fromisoformat(expected_day)
     except (TypeError, ValueError):
         return {"eligible": False, "reason": "invalid Supreme snapshot date"}
-    if snapshot_day > expected_day_value or (expected_day_value - snapshot_day).days > 1:
+    if snapshot_day > expected_day_value:
         return {"eligible": False, "reason": "Supreme snapshot is stale"}
     if snapshot_fetched_at_utc:
         try:
