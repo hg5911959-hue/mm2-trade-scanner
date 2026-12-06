@@ -123,8 +123,8 @@ def evaluate_dual_gate(
     """
     expected_day = today or datetime.now(ZoneInfo("Africa/Algiers")).date().isoformat()
     try:
-        date.fromisoformat(snapshot_date)
-        date.fromisoformat(expected_day)
+        datetime.strptime(snapshot_date, "%Y-%m-%d")
+        datetime.strptime(expected_day, "%Y-%m-%d")
     except (TypeError, ValueError):
         return {"eligible": False, "reason": "invalid Supreme snapshot date"}
     if snapshot_date != expected_day:
