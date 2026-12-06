@@ -20,16 +20,6 @@ MIN_COMPLETED_SALES = 3
 DEFAULT_CASH_PRICE_MAX_AGE_DAYS = 14
 
 
-def _finite_positive(value: Any) -> float | None:
-    if isinstance(value, bool) or value is None:
-        return None
-    try:
-        number = float(value)
-    except (TypeError, ValueError, OverflowError):
-        return None
-    return number if math.isfinite(number) and number > 0 else None
-
-
 def _exact_quantity(item: Mapping[str, Any]) -> int | None:
     low = item.get("quantity_min")
     high = item.get("quantity_max")
@@ -49,7 +39,7 @@ def _side_total(
     if not items:
         return None, "trade side is empty"
     total = Decimal("0")
-    seen_identities: dict[str, tuple[str, float]] = {}
+    seen_identities: dict[str, tuple[str, Decimal]] = {}
     for item in items:
         if not isinstance(item, Mapping):
             return None, "malformed item record"
