@@ -257,10 +257,10 @@ jobs:
           state = json.loads(marker.read_text(encoding="utf-8"))
           detected = str(state.get("detected_at_utc") or "unknown")
           message = (
-              "⚠️ <b>RBLXValue access renewal required</b>\\n\\n"
+              "⚠️ <b>RBLXValue access renewal required</b>\n\n"
               "The provider requires a human ad view every 12 hours. Open RBLXValue in your browser "
               "and complete its ad/view step, then allow the next scheduled archive run. "
-              "No ad clicks are automated. The API-key breaker is not applied.\\n\\n"
+              "No ad clicks are automated. The API-key breaker is not applied.\n\n"
               f"<i>Detected: {detected}</i>"
           )
           request = Request(
