@@ -152,9 +152,9 @@ class RblxValueValueProfitShadowTests(IsolatedDataTestCase):
         data["fetched_at_utc"] = "2026-11-26T00:10:00Z"
         values, summary = load_values_from_snapshot(
             self.write_snapshot(data),
-            today="2026-11-26",
+            today="2026-11-27",
             allow_recent_snapshot=True,
-            now=datetime.fromisoformat("2026-11-26T00:15:00+00:00"),
+            now=datetime.fromisoformat("2026-11-27T00:15:00+00:00"),
         )
         self.assertEqual(summary["snapshot_date"], "2026-11-25")
         self.assertEqual(summary["fetched_at_utc"], "2026-11-26T00:10:00Z")
