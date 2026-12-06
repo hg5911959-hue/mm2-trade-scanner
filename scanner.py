@@ -3694,11 +3694,11 @@ def _format_telegram_market_info(listing, market_info):
     return [
         "┌─ 📊 <b>REFERENCE INFO ONLY</b>",
         *rows,
-        "└ <i>RBLXValue · not used in cash filters or alert decisions</i>",
+        "└ <i>Supreme value is used for the non-loss gate · Stability is reference only</i>",
     ]
 
 
-def format_trade_message(listing, give_total, give_lines, receive_total, receive_lines, difference, market_info=None):
+def format_trade_message(listing, give_total, give_lines, receive_total, receive_lines, difference, market_info=None, dual_gate=None):
     """Readable, clickable Telegram trade card with escaped item data."""
     result = "WIN" if difference > 0 else ("FAIR" if difference == 0 else "LOSS")
     status_icon = "🟢" if difference > 0 else ("🟡" if difference == 0 else "🔴")
@@ -3730,8 +3730,8 @@ def format_trade_message(listing, give_total, give_lines, receive_total, receive
             "",
             *_format_telegram_market_info(listing, market_info),
             *(
-                [f"💎 <b>SUPREME VALUE: {format_number(op.get('supreme_given'))} → {format_number(op.get('supreme_received'))}</b>"]
-                if op.get("dual_gate_eligible") is True else []
+                [f"💎 <b>SUPREME VALUE: {format_number(dual_gate.get('supreme_given'))} → {format_number(dual_gate.get('supreme_received'))}</b>"]
+                if isinstance(dual_gate, dict) and dual_gate.get("dual_gate_eligible") is True else []
             ),
             f"💵 <b>EST. CASH PROFIT (after marketplace fee; before extra costs): +{chr(36)}{format_number(difference)}</b>",
             "<i>Chroma.gg Price (7d) is seller proceeds after marketplace fees; additional costs/slippage are not included.</i>",
@@ -5986,6 +5986,7 @@ def _build_opportunity_telegram_message(op, market_info, values):
         listing, op["give_total"], op["give_lines"],
         op["receive_total"], op["receive_lines"], op["difference"],
         market_info=market_info,
+        dual_gate=op,
     )
     if op.get("manual_review"):
         message = (
