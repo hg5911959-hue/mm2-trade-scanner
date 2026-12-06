@@ -17,7 +17,7 @@ from typing import Any
 CASH_PRICE_BASIS = "chromas.gg Price (7d)"
 MIN_CASH_PROFIT_USD = 2.0
 MIN_COMPLETED_SALES = 3
-DEFAULT_CASH_PRICE_MAX_AGE_DAYS = 14
+DEFAULT_CASH_PRICE_MAX_AGE_SECONDS = 40 * 60
 
 
 def _exact_quantity(item: Mapping[str, Any]) -> int | None:
@@ -98,7 +98,7 @@ def _side_total(
             verified_at.tzinfo is None
             or verified_at.utcoffset() != timedelta(0)
             or age_seconds < 0
-            or age_seconds > DEFAULT_CASH_PRICE_MAX_AGE_DAYS * 86400
+            or age_seconds > DEFAULT_CASH_PRICE_MAX_AGE_SECONDS
         ):
             return None, "Chroma 7D price is stale or future-dated"
 
