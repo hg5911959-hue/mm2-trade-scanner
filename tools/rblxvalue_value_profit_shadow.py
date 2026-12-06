@@ -51,7 +51,7 @@ def load_values_from_snapshot(
     max_age_seconds: int = 13 * 60 * 60,
     now: datetime | None = None,
 ) -> tuple[dict, dict]:
-    """Return the scanner's value catalogue and coverage summary from today's archive."""
+    """Return the scanner's value catalogue from a validated daily archive snapshot."""
     path = Path(snapshot_path)
     try:
         snapshot = json.loads(path.read_text(encoding="utf-8"))
