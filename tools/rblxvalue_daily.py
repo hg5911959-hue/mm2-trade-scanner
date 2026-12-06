@@ -239,7 +239,7 @@ def write_ad_renewal_marker(path="data/rblxvalue_ad_renewal_required.json", *, n
     }
     temporary = marker.with_name(marker.name + ".tmp")
     temporary.write_text(
-        json.dumps(payload, ensure_ascii=False, indent=2) + "\\n",
+        json.dumps(payload, ensure_ascii=False, indent=2) + "\n",
         encoding="utf-8",
     )
     temporary.replace(marker)
