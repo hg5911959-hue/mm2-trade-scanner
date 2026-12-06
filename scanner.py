@@ -3692,7 +3692,7 @@ def _format_telegram_market_info(listing, market_info):
     if not rows:
         return []
     return [
-        "┌─ 📊 <b>REFERENCE INFO ONLY</b>",
+        "┌─ 💎 <b>SUPREME VALUE / REFERENCE INFO</b>",
         *rows,
         "└ <i>Supreme value is used for the non-loss gate · Stability is reference only</i>",
     ]
