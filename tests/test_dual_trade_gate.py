@@ -1,12 +1,12 @@
 from __future__ import annotations
 
 from datetime import date
-import unittest
+from test_support import IsolatedDataTestCase
 
 from tools.dual_trade_gate import evaluate_dual_gate
 
 
-class DualTradeGateTests(unittest.TestCase):
+class DualTradeGateTests(IsolatedDataTestCase):
     def setUp(self):
         self.today = date.today().isoformat()
         self.give = [self.item("bat", "bat", 10, 1)]
