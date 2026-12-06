@@ -59,6 +59,30 @@ class DualTradeGateTests(IsolatedDataTestCase):
         self.assertEqual(result["supreme_received"], 10)
         self.assertEqual(result["cash_profit"], 2.0)
 
+    def test_fractional_supreme_equality_uses_exact_decimal_sum(self):
+        prices = {
+            **self.prices,
+            "bat-two": {
+                "tier": "robase",
+                "status": "verified",
+                "price_sample_count": 3,
+                "price_window_days": 7,
+                "selected_marketplace": "chromas.gg",
+                "verified_at_utc": datetime.now(timezone.utc).isoformat(),
+            },
+        }
+        result = self.evaluate(
+            give_items=[
+                self.item("bat", "bat", 0.1, 1),
+                self.item("bat-two", "bat-two", 0.2, 1),
+            ],
+            receive_items=[self.item("laser", "laser", 0.3, 1)],
+            cash_items_by_slug=prices,
+        )
+        self.assertTrue(result["eligible"])
+        self.assertEqual(result["supreme_given"], 0.3)
+        self.assertEqual(result["supreme_received"], 0.3)
+
     def test_value_loss_rejects_even_with_positive_cash_profit(self):
         result = self.evaluate(receive_items=[self.item("laser", "laser", 9, 1)])
         self.assertFalse(result["eligible"])
