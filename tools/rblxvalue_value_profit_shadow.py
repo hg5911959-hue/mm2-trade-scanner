@@ -105,7 +105,6 @@ def load_values_from_snapshot(
         ).total_seconds()
         if (
             snapshot_day > expected_day
-            or (expected_day - snapshot_day).days > 1
             or age_seconds < -300
             or age_seconds > max_age_seconds
         ):
