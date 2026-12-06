@@ -210,6 +210,19 @@ class WorkflowReliabilityTests(IsolatedDataTestCase):
         self.assertIn('if source_fields.get(field) != "RBLXValue":', workflow)
         self.assertIn('source_fields.get("range") != "RBLXValue metadata; not used for trade-price bounds"', workflow)
 
+    def test_production_cash_scan_requires_offline_supreme_snapshot(self):
+        for workflow_name in ("scan.yml", "scan-core.yml"):
+            workflow = (ROOT / ".github/workflows" / workflow_name).read_text(encoding="utf-8")
+            restore = workflow.split(
+                "      - name: Restore required offline RBLXValue Supreme snapshot", 1
+            )[1].split("      - name:", 1)[0]
+            self.assertIn("git fetch --no-tags origin refs/heads/robase-daily-history", restore)
+            self.assertIn("data/rblxvalue_latest.json", restore)
+            self.assertIn("refusing to scan without the non-loss gate", restore)
+            self.assertIn("exit 1", restore)
+            self.assertIn("test -s data/rblxvalue_latest.json", restore)
+            self.assertNotIn("cash scanning and alert delivery continue without it", restore)
+
     def test_supreme_shadow_never_loads_or_mutates_production_dedupe_state(self):
         core = (ROOT / ".github/workflows/scan-core.yml").read_text(encoding="utf-8")
         restore = core.split("      - name: Restore durable state branch", 1)[1].split("      - name:", 1)[0]
