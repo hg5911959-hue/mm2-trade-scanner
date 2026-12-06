@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 import unittest
-from datetime import date
+from datetime import date, datetime, timezone
 from test_support import IsolatedDataTestCase
 
 from tools.dual_trade_gate import evaluate_dual_gate
@@ -18,6 +18,8 @@ class DualTradeGateTests(IsolatedDataTestCase):
                 "status": "verified",
                 "price_sample_count": 3,
                 "price_window_days": 7,
+                "selected_marketplace": "chromas.gg",
+                "verified_at_utc": datetime.now(timezone.utc).isoformat(),
             }
             for slug in ("bat", "laser")
         }
@@ -125,6 +127,30 @@ class DualTradeGateTests(IsolatedDataTestCase):
         result = self.evaluate(cash_items_by_slug=prices)
         self.assertFalse(result["eligible"])
         self.assertIn("fewer than 3", result["reason"])
+
+    def test_stale_price_fails_closed(self):
+        prices = {
+            **self.prices,
+            "bat": {
+                **self.prices["bat"],
+                "verified_at_utc": "2000-01-01T00:00:00+00:00",
+            },
+        }
+        result = self.evaluate(cash_items_by_slug=prices)
+        self.assertFalse(result["eligible"])
+        self.assertIn("stale", result["reason"])
+
+    def test_non_chromas_marketplace_fails_closed(self):
+        prices = {
+            **self.prices,
+            "bat": {
+                **self.prices["bat"],
+                "selected_marketplace": "other-market",
+            },
+        }
+        result = self.evaluate(cash_items_by_slug=prices)
+        self.assertFalse(result["eligible"])
+        self.assertIn("chromas.gg", result["reason"])
 
     def test_non_seven_day_sample_fails_closed(self):
         prices = {**self.prices, "bat": {**self.prices["bat"], "price_window_days": 30}}
