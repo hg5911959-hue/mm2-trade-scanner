@@ -160,7 +160,7 @@ class RblxValueValueProfitShadowTests(IsolatedDataTestCase):
         self.assertEqual(summary["fetched_at_utc"], "2026-11-26T00:10:00Z")
         self.assertEqual(summary["supreme_numeric"], 214)
 
-    def test_recent_snapshot_mode_rejects_archive_older_than_13_hours(self):
+    def test_recent_snapshot_mode_rejects_archive_older_than_36_hours(self):
         data = snapshot([sample_row(i) for i in range(214)])
         data["fetched_at_utc"] = "2026-11-24T00:00:00Z"
         with self.assertRaisesRegex(ValueError, "stale or future-dated"):
@@ -169,6 +169,18 @@ class RblxValueValueProfitShadowTests(IsolatedDataTestCase):
                 today="2026-11-26",
                 allow_recent_snapshot=True,
                 now=datetime.fromisoformat("2026-11-26T13:00:00+00:00"),
+            )
+
+    def test_recent_snapshot_mode_rejects_snapshot_date_over_two_days_old(self):
+        data = snapshot([sample_row(i) for i in range(214)])
+        data["snapshot_date"] = "2026-11-23"
+        data["fetched_at_utc"] = "2026-11-26T00:10:00Z"
+        with self.assertRaisesRegex(ValueError, "stale or future-dated"):
+            load_values_from_snapshot(
+                self.write_snapshot(data),
+                today="2026-11-26",
+                allow_recent_snapshot=True,
+                now=datetime.fromisoformat("2026-11-26T00:15:00+00:00"),
             )
 
     def test_recent_snapshot_mode_rejects_future_fetch_time(self):
