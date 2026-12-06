@@ -1,4 +1,5 @@
 import json
+from datetime import datetime
 import tempfile
 import unittest
 from test_support import IsolatedDataTestCase
@@ -53,6 +54,13 @@ def snapshot(rows):
             "authorization_date": "2026-11-26",
             "authorized_scope": "Extract, process, and display authorized MM2 data with attribution",
             "attribution": "Supreme Values (supremevalues.com)",
+        },
+        "policy": {
+            "production": (
+                "value_source_b (Supreme) is used only for the item-value non-loss "
+                "eligibility gate alongside Chroma 7d cash profit; it is never used "
+                "to calculate cash prices or cash profit"
+            ),
         },
         "snapshot_date": "2026-11-25",
         "dataset_last_updated": "2026-11-25 12:02:35",
@@ -146,6 +154,53 @@ class RblxValueValueProfitShadowTests(IsolatedDataTestCase):
         with self.assertRaisesRegex(ValueError, "authorization and attribution metadata"):
             load_values_from_snapshot(self.write_snapshot(data), today="2026-11-25")
 
+    def test_recent_previous_day_snapshot_is_allowed_only_with_fresh_fetch_time(self):
+        data = snapshot([sample_row(i) for i in range(214)])
+        data["fetched_at_utc"] = "2026-11-26T00:10:00Z"
+        values, summary = load_values_from_snapshot(
+            self.write_snapshot(data),
+            today="2026-11-27",
+            allow_recent_snapshot=True,
+            now=datetime.fromisoformat("2026-11-27T00:15:00+00:00"),
+        )
+        self.assertEqual(summary["snapshot_date"], "2026-11-25")
+        self.assertEqual(summary["fetched_at_utc"], "2026-11-26T00:10:00Z")
+        self.assertEqual(summary["supreme_numeric"], 214)
+
+    def test_recent_snapshot_mode_rejects_archive_older_than_36_hours(self):
+        data = snapshot([sample_row(i) for i in range(214)])
+        data["fetched_at_utc"] = "2026-11-24T00:00:00Z"
+        with self.assertRaisesRegex(ValueError, "stale or future-dated"):
+            load_values_from_snapshot(
+                self.write_snapshot(data),
+                today="2026-11-26",
+                allow_recent_snapshot=True,
+                now=datetime.fromisoformat("2026-11-26T13:00:00+00:00"),
+            )
+
+    def test_recent_snapshot_mode_rejects_snapshot_date_over_two_days_old(self):
+        data = snapshot([sample_row(i) for i in range(214)])
+        data["snapshot_date"] = "2026-11-23"
+        data["fetched_at_utc"] = "2026-11-26T00:10:00Z"
+        with self.assertRaisesRegex(ValueError, "stale or future-dated"):
+            load_values_from_snapshot(
+                self.write_snapshot(data),
+                today="2026-11-26",
+                allow_recent_snapshot=True,
+                now=datetime.fromisoformat("2026-11-26T00:15:00+00:00"),
+            )
+
+    def test_recent_snapshot_mode_rejects_future_fetch_time(self):
+        data = snapshot([sample_row(i) for i in range(214)])
+        data["fetched_at_utc"] = "2026-11-26T01:00:00Z"
+        with self.assertRaisesRegex(ValueError, "stale or future-dated"):
+            load_values_from_snapshot(
+                self.write_snapshot(data),
+                today="2026-11-26",
+                allow_recent_snapshot=True,
+                now=datetime.fromisoformat("2026-11-26T00:00:00+00:00"),
+            )
+
     def test_wrong_snapshot_date_fails_closed(self):
         with self.assertRaisesRegex(ValueError, "not today's"):
             load_values_from_snapshot(self.write_snapshot(snapshot([sample_row(i) for i in range(214)])), today="2026-11-26")
@@ -168,3 +223,12 @@ class RblxValueValueProfitShadowTests(IsolatedDataTestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+    def test_obsolete_cash_only_policy_fails_closed(self):
+        data = snapshot([sample_row(i) for i in range(214)])
+        data["policy"]["production"] = (
+            "optional Telegram reference display only; never used for cash valuation"
+        )
+        with self.assertRaisesRegex(ValueError, "does not authorize the Supreme non-loss gate"):
+            load_values_from_snapshot(self.write_snapshot(data), today="2026-11-25")
+

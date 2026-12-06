@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 import unittest
-from datetime import date, datetime, timezone
+from datetime import date, datetime, timedelta, timezone
 from test_support import IsolatedDataTestCase
 
 from tools.dual_trade_gate import evaluate_dual_gate
@@ -59,6 +59,30 @@ class DualTradeGateTests(IsolatedDataTestCase):
         self.assertEqual(result["supreme_received"], 10)
         self.assertEqual(result["cash_profit"], 2.0)
 
+    def test_fractional_supreme_equality_uses_exact_decimal_sum(self):
+        prices = {
+            **self.prices,
+            "bat-two": {
+                "tier": "robase",
+                "status": "verified",
+                "price_sample_count": 3,
+                "price_window_days": 7,
+                "selected_marketplace": "chromas.gg",
+                "verified_at_utc": datetime.now(timezone.utc).isoformat(),
+            },
+        }
+        result = self.evaluate(
+            give_items=[
+                self.item("bat", "bat", 0.1, 1),
+                self.item("bat-two", "bat-two", 0.2, 1),
+            ],
+            receive_items=[self.item("laser", "laser", 0.3, 1)],
+            cash_items_by_slug=prices,
+        )
+        self.assertTrue(result["eligible"])
+        self.assertEqual(result["supreme_given"], 0.3)
+        self.assertEqual(result["supreme_received"], 0.3)
+
     def test_value_loss_rejects_even_with_positive_cash_profit(self):
         result = self.evaluate(receive_items=[self.item("laser", "laser", 9, 1)])
         self.assertFalse(result["eligible"])
@@ -99,6 +123,36 @@ class DualTradeGateTests(IsolatedDataTestCase):
         self.assertFalse(result["eligible"])
         self.assertEqual(result["reason"], "Supreme snapshot is stale")
 
+    def test_recent_snapshot_two_calendar_days_old_is_accepted_by_fetch_age(self):
+        two_days_ago = date.fromisoformat(self.today) - timedelta(days=2)
+        fetched = datetime.now(timezone.utc).isoformat()
+        result = self.evaluate(
+            snapshot_date=two_days_ago.isoformat(),
+            today=self.today,
+            snapshot_fetched_at_utc=fetched,
+        )
+        self.assertTrue(result["eligible"])
+
+    def test_snapshot_date_over_two_days_old_is_rejected_even_with_recent_fetch_time(self):
+        too_old = date.fromisoformat(self.today) - timedelta(days=3)
+        result = self.evaluate(
+            snapshot_date=too_old.isoformat(),
+            today=self.today,
+            snapshot_fetched_at_utc=datetime.now(timezone.utc).isoformat(),
+        )
+        self.assertFalse(result["eligible"])
+        self.assertIn("stale", result["reason"])
+
+    def test_previous_day_supreme_snapshot_with_stale_fetch_time_is_rejected(self):
+        yesterday = date.fromisoformat(self.today) - timedelta(days=1)
+        result = self.evaluate(
+            snapshot_date=yesterday.isoformat(),
+            today=self.today,
+            snapshot_fetched_at_utc="2000-01-01T00:00:00+00:00",
+        )
+        self.assertFalse(result["eligible"])
+        self.assertIn("stale", result["reason"])
+
     def test_invalid_snapshot_date_fails_closed(self):
         result = self.evaluate(snapshot_date="not-a-date")
         self.assertFalse(result["eligible"])
@@ -137,6 +191,26 @@ class DualTradeGateTests(IsolatedDataTestCase):
             },
         }
         result = self.evaluate(cash_items_by_slug=prices)
+        self.assertFalse(result["eligible"])
+        self.assertIn("stale", result["reason"])
+
+    def test_chroma_page_freshness_uses_the_existing_40_minute_limit(self):
+        fresh = {
+            **self.prices,
+            "bat": {
+                **self.prices["bat"],
+                "verified_at_utc": (datetime.now(timezone.utc) - timedelta(minutes=30)).isoformat(),
+            },
+        }
+        self.assertTrue(self.evaluate(cash_items_by_slug=fresh)["eligible"])
+        stale = {
+            **self.prices,
+            "bat": {
+                **self.prices["bat"],
+                "verified_at_utc": (datetime.now(timezone.utc) - timedelta(minutes=41)).isoformat(),
+            },
+        }
+        result = self.evaluate(cash_items_by_slug=stale)
         self.assertFalse(result["eligible"])
         self.assertIn("stale", result["reason"])
 

@@ -447,5 +447,18 @@ class WorkflowReliabilityTests(IsolatedDataTestCase):
         self.assertNotIn("  persist-state:", core)
         self.assertIn("persists the API safety ledger after failed scans", live)
 
+    def test_production_cash_scan_requires_offline_supreme_snapshot(self):
+        for workflow_name in ("scan.yml", "scan-core.yml"):
+            workflow = (ROOT / ".github/workflows" / workflow_name).read_text(encoding="utf-8")
+            restore = workflow.split(
+                "      - name: Restore required offline RBLXValue Supreme snapshot", 1
+            )[1].split("      - name:", 1)[0]
+            self.assertIn("git fetch --no-tags origin refs/heads/robase-daily-history", restore)
+            self.assertIn("data/rblxvalue_latest.json", restore)
+            self.assertIn("refusing to scan without the non-loss gate", restore)
+            self.assertIn("exit 1", restore)
+            self.assertIn("test -s data/rblxvalue_latest.json", restore)
+            self.assertNotIn("cash scanning and alert delivery continue without it", restore)
+
 if __name__ == "__main__":
     unittest.main()
