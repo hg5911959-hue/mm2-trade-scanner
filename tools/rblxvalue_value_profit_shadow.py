@@ -76,6 +76,14 @@ def load_values_from_snapshot(
         or not str(authorization.get("authorized_scope") or "").strip()
     ):
         raise ValueError("snapshot is missing the recorded Supreme Values authorization and attribution metadata")
+    policy = snapshot.get("policy")
+    expected_production_policy = (
+        "value_source_b (Supreme) is used only for the item-value non-loss "
+        "eligibility gate alongside Chroma 7d cash profit; it is never used "
+        "to calculate cash prices or cash profit"
+    )
+    if not isinstance(policy, dict) or policy.get("production") != expected_production_policy:
+        raise ValueError("snapshot production policy does not authorize the Supreme non-loss gate")
     if snapshot.get("expected_weapons") != expected_count:
         raise ValueError(f"snapshot must cover exactly {expected_count} ROBASE weapons")
     rows = snapshot.get("items")
