@@ -224,6 +224,28 @@ def collect_snapshot(identity_path, api_key, *, now=None):
     print("[rblxvalue-daily] coverage=" + json.dumps(snapshot["counts"], sort_keys=True))
     return snapshot
 
+def write_ad_renewal_marker(path="data/rblxvalue_ad_renewal_required.json", *, now=None):
+    """Write a secret-free marker so CI can notify the owner of required human ad renewal."""
+    marker = Path(path)
+    marker.parent.mkdir(parents=True, exist_ok=True)
+    detected_at = now or datetime.now(ZoneInfo("UTC"))
+    if detected_at.tzinfo is None or detected_at.utcoffset() is None:
+        raise ValueError("Ad-renewal marker timestamp must be timezone-aware")
+    payload = {
+        "schema_version": 1,
+        "status": "manual_ad_renewal_required",
+        "detected_at_utc": detected_at.astimezone(ZoneInfo("UTC")).isoformat(),
+        "action": "View the provider's ad in a browser, then allow the next scheduled API run",
+    }
+    temporary = marker.with_name(marker.name + ".tmp")
+    temporary.write_text(
+        json.dumps(payload, ensure_ascii=False, indent=2) + "\n",
+        encoding="utf-8",
+    )
+    temporary.replace(marker)
+    return marker
+
+
 def write_outputs(snapshot, json_path, csv_path):
     Path(json_path).parent.mkdir(parents=True, exist_ok=True); Path(csv_path).parent.mkdir(parents=True, exist_ok=True)
     Path(json_path).write_text(json.dumps(snapshot, ensure_ascii=False, indent=2)+"\n", encoding="utf-8")
@@ -235,7 +257,23 @@ def main():
     parser.add_argument("--identity-map", required=True); parser.add_argument("--json-output", required=True); parser.add_argument("--csv-output", required=True); parser.add_argument("--api-key-env", default="RBLXVALUE_API_KEY")
     args = parser.parse_args()
     try:
-        snapshot = collect_snapshot(args.identity_map, os.environ.get(args.api_key_env, ""))
+        try:
+            snapshot = collect_snapshot(args.identity_map, os.environ.get(args.api_key_env, ""))
+        except rblxvalue_guard.RblxValueAdRenewalRequired:
+            try:
+                marker = write_ad_renewal_marker()
+                print(f"[rblxvalue-ad-renewal] manual action marker written: {marker}")
+            except OSError as marker_error:
+                print(
+                    "[rblxvalue-ad-renewal] could not write notification marker: "
+                    f"{type(marker_error).__name__}"
+                )
+            print(
+                "::error title=RBLXValue ad renewal required::"
+                "View the provider's ad manually, then allow the next scheduled API run. "
+                "The credential breaker is not applied."
+            )
+            raise
     finally:
         rblxvalue_guard.log_request_count()
     write_outputs(snapshot, args.json_output, args.csv_output)
