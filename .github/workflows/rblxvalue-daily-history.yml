@@ -111,6 +111,14 @@ jobs:
           fi
           echo "::add-mask::${RBLXVALUE_API_KEY}"
           python tools/rblxvalue_daily.py --identity-map /tmp/weapon_identity_map.json --json-output /tmp/rblxvalue_latest.json --csv-output /tmp/rblxvalue_snapshot.csv
+      - name: Upload ad-renewal marker for manual-action notification
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: rblxvalue-ad-renewal-marker
+          path: data/rblxvalue_ad_renewal_required.json
+          if-no-files-found: ignore
+          retention-days: 1
       - name: Upload API safety ledger even if collection fails
         if: always() && steps.restore-budget.outcome == 'success'
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
@@ -210,6 +218,71 @@ jobs:
           done
           echo "::error::Could not persist RBLXValue API safety ledger after three attempts."
           exit 1
+
+  notify-ad-renewal:
+    name: Notify Telegram when manual RBLXValue ad renewal is required
+    needs: collect
+    if: ${{ always() && needs.collect.result == 'failure' }}
+    permissions:
+      actions: read
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Download ad-renewal marker
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        continue-on-error: true
+        with:
+          name: rblxvalue-ad-renewal-marker
+          path: /tmp/rblxvalue-ad-renewal
+      - name: Send manual ad-renewal reminder
+        env:
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+        run: |
+          python - <<'PY'
+          import json
+          import os
+          from pathlib import Path
+          from urllib.request import Request, urlopen
+
+          marker = Path("/tmp/rblxvalue-ad-renewal/rblxvalue_ad_renewal_required.json")
+          if not marker.is_file():
+              print("[rblxvalue-ad-renewal] no ad-renewal marker; no Telegram notice needed")
+              raise SystemExit(0)
+          token = os.environ.get("TELEGRAM_BOT_TOKEN", "").strip()
+          chat_id = os.environ.get("TELEGRAM_CHAT_ID", "").strip()
+          if not token or not chat_id:
+              print("::warning::RBLXValue ad renewal is required, but Telegram notification secrets are unavailable.")
+              raise SystemExit(0)
+          state = json.loads(marker.read_text(encoding="utf-8"))
+          detected = str(state.get("detected_at_utc") or "unknown")
+          message = (
+              "⚠️ <b>RBLXValue access renewal required</b>\\n\\n"
+              "The provider requires a human ad view every 12 hours. Open RBLXValue in your browser "
+              "and complete its ad/view step, then allow the next scheduled archive run. "
+              "No ad clicks are automated. The API-key breaker is not applied.\\n\\n"
+              f"<i>Detected: {detected}</i>"
+          )
+          request = Request(
+              f"https://api.telegram.org/bot{token}/sendMessage",
+              data=json.dumps({
+                  "chat_id": chat_id,
+                  "text": message,
+                  "parse_mode": "HTML",
+                  "disable_web_page_preview": True,
+              }).encode("utf-8"),
+              headers={"Content-Type": "application/json"},
+              method="POST",
+          )
+          try:
+              with urlopen(request, timeout=15) as response:
+                  result = json.loads(response.read(65536).decode("utf-8"))
+              if result.get("ok") is not True:
+                  raise RuntimeError("Telegram did not accept the reminder")
+              print("[rblxvalue-ad-renewal] Telegram manual-action reminder accepted")
+          except Exception as exc:
+              print(f"::warning::RBLXValue ad-renewal reminder could not be delivered ({type(exc).__name__}).")
+          PY
 
   archive:
     name: Archive snapshot (no API secret)
