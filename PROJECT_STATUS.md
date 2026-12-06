@@ -191,7 +191,8 @@ Measured on main commit `44d81b5f1ce78c1e18e15bacdaf8127b72257d97` on 2026-12-06
 
 | Metric | 2026-11-22 baseline | Latest measured |
 |---|---:|---:|
-| Tests in recorded baseline / latest validated PR #324 head | 491 | 1,016 (passed twice) |
+| Tests on main base (PR #331 docs-only CI) | 491 | 1,013 (passed twice) |
+| Tests on PR #324 head (includes three workflow tests) | — | 1,016 (passed twice) |
 | `scanner.py` lines | 5,878 | 6,747 |
 | `scanner.py` size | 271 KB | about 295 KB |
 | `scan_once` lines | 755 | 490 |
@@ -206,7 +207,8 @@ The configured mypy job checks three typed modules, not the entire legacy `scann
 
 ## Coordination checkpoint — 2026-12-06
 
-- PR #324 remains open/unmerged. Its fix commit is `41713e750bdb87b3927624843ef49ad503f2c915`; MM2 Scanner Tests run `47586288509` and ROBASE Pricing run `47586288571` both succeeded. The full test suite passed 1,016 tests twice, Ruff and configured mypy passed.
+- PR #324 remains open/unmerged. Its fix commit is `41713e750bdb87b3927624843ef49ad503f2c915`; MM2 Scanner Tests run `47586288509` and ROBASE Pricing run `47586288571` both succeeded. The PR head passed 1,016 tests twice, Ruff and configured mypy passed.
+- PR #331 is documentation-only and based on main; run `47586754447` passed 1,013 tests twice, dashboard JavaScript validation, Ruff, and configured mypy. Thus main's current test suite is 1,013; PR #324 adds three workflow tests for 1,016. Claude's earlier local count of 1,015 vs CI's 1,016 remains unexplained and must be reproduced with the exact invocation before it is closed.
 - PR #159 and #298 were closed unmerged with their branches retained. PR #100 remains open and untouched.
 - Follow-up issues: #326 failed-scan dedupe persistence; #327 80% RBLXValue budget warning; #328 independent scheduler fallback; #329 cross-source Pet/weapon identity; #330 Supreme/RBLXValue data-rights and public-archive scope.
 - T4 is not cleared for DUAL. The public `robase-daily-history` branch contains Supreme-derived fields through RBLXValue; written authorization scope for that intermediary and public archive requires clarification. See #330. No branch deletion or history rewrite has been performed.
@@ -223,3 +225,14 @@ The configured mypy job checks three typed modules, not the entire legacy `scann
 7. Reconcile the three historical uncertain Telegram deliveries only with authoritative delivery evidence; never resend them blindly.
 
 **Do not call the project 10/10 or final until the chained production scan, dedicated snapshot restoration, state persistence, missed-listing checks, and final code-quality review are complete.**
+
+
+
+## Production run verification — 2026-12-06
+
+- Scheduler run 47586008593: scanner completed 16/16 cycles in 480 seconds; persist-state completed successfully.
+- State branch advanced to fe0df4249351232f6c39701ec8daac649cb7e938; last_successful_scan is 2026-12-06T00:15:08Z. The three quarantined uncertain Telegram entries and their context files were byte-for-byte unchanged.
+- Five Telegram Cash send attempts were accepted. One sent trade ID was already in the pre-run alerted state; its previous watch content hash changed while values hash stayed the same. Because posted_at is included in the cash content fingerprint, this may be a substantive listing edit or a timestamp-only re-alert. Issue #332 tracks investigation; do not claim all five were first-time offers or alter delivery state.
+- RBLXValue requests_this_run=0. The rolling ledger on robase-daily-history showed 36/60 requests (60%); no API-budget breach.
+- The scan used the previous state-branch ROBASE fallback because the parallel refresh had not published at scan start. It loaded 222/222 rows, 202 verified and 20 unverified; the dedicated branch snapshot subsequently published 222/222 verified at 00:08:52Z. The next scan (#47586916280) must confirm it consumed that dedicated snapshot.
+- Duplicate raw feed records=0; identity map 214/214; non-weapon exclusions=8.
