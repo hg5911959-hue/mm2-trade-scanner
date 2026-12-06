@@ -1,5 +1,51 @@
 # MM2 Market Intelligence — Project Status
 
+Last verified: **2026-12-06 18:33 UTC**
+
+Current release state: **production is healthy in Cash-only mode; the Supreme/Chroma DUAL gate is implemented and fully tested in draft PR #336, but must not be merged until issue #330 and the snapshot-policy migration are resolved.**
+
+## 2026-12-06 verified checkpoint
+
+### Mainline changes merged
+- Main HEAD: '2846e8018f7222149933a2b05342118667fcd293'.
+- PR #324 — immutable workflow action pins and CI/workflow reliability guards: merged as '7061d37e6a4c94eda595e6657655af14931ce328'.
+- PR #331 — measured project status and documentation consistency: merged as '3b53bde6a2cbc4ecfc3ed49b9068fa42e9e952cb'.
+- PR #334 — pure Supreme non-loss gate helper: merged as '5bdc579f05526ab036c2323124b0ca12611f4201'. This helper is not yet wired into production.
+- PR #337 — RBLXValue 12-hour manual ad-renewal detection and Telegram reminder: merged as '2846e8018f7222149933a2b05342118667fcd293'.
+- PR #335 was merged only into the feature branch 'feature/dual-filter-chatgpt', not into main. Its clean main-based integration is now draft PR #336.
+
+### Latest production and market-data evidence
+- Main production remains 'mode=cash'; no Supreme non-loss filter is active in production.
+- Latest successful live scan chain before this checkpoint persisted scanner state and had complete pagination with 'complete=True' and 'seen_boundary=True'. Telegram accepted two real messages in that chain (message IDs 12696 and 12697); the preflight getMe/getChat check passed.
+- Current live scan run 47685694761 on main commit 2846e801 was still in progress at the last check; do not treat it as a completed 16-cycle run.
+- Dedicated Chroma.gg Price (7d) snapshot: fetched '2026-12-06T18:29:22Z'; **222/222 rows**, complete, zero page failures. The latest ROBASE Pricing validation on PR #336 reported **201 verified** and **190 cash-eligible** rows. Rows without a verified 7D price or required sales sample remain ineligible; no fallback price is allowed.
+- RBLXValue daily archive run 47685694800 completed successfully at '2026-12-06T18:31:11Z': **214/214 exact weapon identities**, 214 Supreme 'value_source_b' values, 212 Stability values, zero missing Supreme values. The production policy remains reference-display-only.
+- The new 'notify-ad-renewal' job ran and correctly skipped because no ad-renewal marker was present. The API collection and archive jobs succeeded; no ad-renewal requirement was detected in that run.
+
+### Ad-renewal safeguard now live
+- 'RblxValueAdRenewalRequired' is handled separately from credential blocking.
+- The daily collector writes a secret-free marker only for the explicit provider ad-renewal condition.
+- A separate job sends a Telegram manual-action reminder; it does not automate ad views/clicks and does not receive the RBLXValue API key.
+- PR #337 validation: **1,036 tests passed twice**, dashboard JavaScript validation, repository Ruff, typed-config Ruff and configured mypy passed. The post-merge daily archive run also succeeded.
+
+### DUAL integration — draft PR #336
+- Branch: 'feature/dual-filter-mainline'; PR #336 is **draft** and must remain unmerged.
+- Same-offer qualification: Supreme received total >= Supreme given total using only RBLXValue 'value_source_b', AND conservative Chroma.gg 7D cash profit >= $2 with at least 3 completed sales per required price row.
+- Exact item identity, quantity/repeated-stack handling, Decimal totals, 40-minute Chroma page freshness, offline-only RBLXValue snapshot, immediate delivery and fail-closed handling are implemented.
+- Stability, Demand and Rarity are informational only; no alternate Supreme or blended value fallback is permitted.
+- The latest clean-main integration CI passed **1,056 tests twice**, dashboard JavaScript validation, repository Ruff, explicit undefined/unused-name checks, stricter typed-config Ruff and configured mypy.
+- The fresh ROBASE Pricing test for this head passed: **222/222 exact items**, 0 failures; 201 verified and 190 cash-eligible.
+- The current public RBLXValue archive still states 'optional Telegram reference display only; never used for cash valuation, eligibility, ranking, or alert decisions'. PR #336 intentionally rejects this old policy. It will fail closed until a permitted, successful archive refresh publishes the new policy after release approval.
+
+### Release blocker — issue #330
+- The repository is public and 'robase-daily-history' is publicly readable, including Supreme-derived fields and daily history.
+- The 2026-11-26 authorization wording covers processing/display for the MM2 project, but does not expressly settle RBLXValue as intermediary/API transport or public Git archive/history publication.
+- **Do not merge or deploy PR #336 until written clarification covers both intermediary use and public archive/history retention.**
+- If public archival is not covered, private durable storage or another permitted design is required. No branch deletion, history rewrite, or production data migration without explicit owner approval and a tested rollback plan.
+- Do not scrape Supreme directly and do not weaken fail-closed authorization or snapshot-policy checks.
+
+---
+
 Last verified: **2026-12-03 12:32 UTC**
 
 Current release state: **production is running; final release is not yet approved.** PRs #299 and #305–#312 are merged. The ROBASE freshness/dispatch queue, unapproved 5% cash-margin filter, and stale RBLXValue reference archive have been addressed; live production and watchdog behavior have been verified.
