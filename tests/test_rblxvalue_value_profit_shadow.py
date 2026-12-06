@@ -55,6 +55,13 @@ def snapshot(rows):
             "authorized_scope": "Extract, process, and display authorized MM2 data with attribution",
             "attribution": "Supreme Values (supremevalues.com)",
         },
+        "policy": {
+            "production": (
+                "value_source_b (Supreme) is used only for the item-value non-loss "
+                "eligibility gate alongside Chroma 7d cash profit; it is never used "
+                "to calculate cash prices or cash profit"
+            ),
+        },
         "snapshot_date": "2026-11-25",
         "dataset_last_updated": "2026-11-25 12:02:35",
         "expected_weapons": 214,
@@ -216,3 +223,12 @@ class RblxValueValueProfitShadowTests(IsolatedDataTestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+    def test_obsolete_cash_only_policy_fails_closed(self):
+        data = snapshot([sample_row(i) for i in range(214)])
+        data["policy"]["production"] = (
+            "optional Telegram reference display only; never used for cash valuation"
+        )
+        with self.assertRaisesRegex(ValueError, "does not authorize the Supreme non-loss gate"):
+            load_values_from_snapshot(self.write_snapshot(data), today="2026-11-25")
+
