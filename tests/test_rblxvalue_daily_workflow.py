@@ -110,6 +110,11 @@ class RBLXValueDailyWorkflowBudgetTests(IsolatedDataTestCase):
         )
         self.assertIn(expected, self.workflow)
         self.assertIn(
+            "Supreme Values (exclusive item-value source; used only for the non-loss "
+            "eligibility gate, never for USD cash pricing or profit)",
+            self.workflow,
+        )
+        self.assertIn(
             '"production":"value_source_b (Supreme) is used only for the item-value '
             'non-loss eligibility gate alongside Chroma 7d cash profit; it is never '
             'used to calculate cash prices or cash profit"',
