@@ -317,8 +317,11 @@ jobs:
           if len(incoming) != 214 or latest.get("expected_weapons") != 214:
               raise SystemExit("Refusing incomplete RBLXValue snapshot")
           source_fields = latest.get("source_fields") or {}
-          if source_fields.get("value_source_b") != "Supreme Values (exclusive trade-price source)":
-              raise SystemExit("Refusing snapshot without Supreme-only trade-price attribution")
+          if source_fields.get("value_source_b") != (
+              "Supreme Values (exclusive item-value source; used only for the non-loss "
+              "eligibility gate, never for USD cash pricing or profit)"
+          ):
+              raise SystemExit("Refusing snapshot without Supreme non-loss-only item-value attribution")
           for field in ("stability", "demand", "rarity"):
               if source_fields.get(field) != "RBLXValue":
                   raise SystemExit(f"Refusing snapshot without RBLXValue-only {field} attribution")
