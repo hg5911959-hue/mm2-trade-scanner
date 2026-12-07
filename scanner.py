@@ -3730,7 +3730,7 @@ def format_trade_message(listing, give_total, give_lines, receive_total, receive
             "",
             *_format_telegram_market_info(listing, market_info),
             *(
-                [f"💎 <b>SUPREME VALUE: {format_number(dual_gate.get('supreme_given'))} → {format_number(dual_gate.get('supreme_received'))}</b>"]
+                [f"💎 <b>SUPREME VALUE (RBLXValue): {format_number(dual_gate.get('supreme_given'))} → {format_number(dual_gate.get('supreme_received'))}</b>"]
                 if isinstance(dual_gate, dict) and dual_gate.get("dual_gate_eligible") is True else []
             ),
             f"💵 <b>EST. CASH PROFIT (after marketplace fee; before extra costs): +{chr(36)}{format_number(difference)}</b>",
