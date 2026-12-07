@@ -27,7 +27,7 @@ def make_snapshot():
         "schema_version": 1,
         "source": "RBLXValue official API v2",
         "source_fields": {
-            "value_source_b": "Supreme Values (exclusive trade-price source)",
+            "value_source_b": "Supreme Values (exclusive item-value source; used only for the non-loss eligibility gate, never for USD cash pricing or profit)",
             "stability": "RBLXValue",
         },
         "snapshot_date": "2026-11-27",
@@ -44,6 +44,15 @@ class SupremeTelegramInfoTests(IsolatedDataTestCase):
         path = Path(temp.name) / "rblxvalue_latest.json"
         path.write_text(json.dumps(snapshot), encoding="utf-8")
         return path
+
+    def test_rejects_legacy_trade_price_source_label(self):
+        data = make_snapshot()
+        data["source_fields"]["value_source_b"] = "Supreme Values (exclusive trade-price source)"
+        with self.assertRaisesRegex(ValueError, "Supreme non-loss-only item-value source"):
+            load_telegram_market_info(
+                self.write_snapshot(data),
+                now=datetime(2026, 11, 27, 12, 0, tzinfo=timezone.utc),
+            )
 
     def test_loads_supreme_value_and_rblxvalue_stability_by_exact_slug(self):
         snapshot = make_snapshot()
