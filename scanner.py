@@ -3792,6 +3792,7 @@ def format_opportunity_digest(opportunities, market_info=None):
             "💎 MM2 ROBASE <b>OPPORTUNITIES</b>",
             f"<b>{len(opportunities)} verified offers · profit ${min(CASH_MIN_PROFIT_USD, CASH_MIN_PROFIT_USD_SMALL):.2f}+</b>",
             "Item prices are copied from ROBASE. Every offer is open now.",
+            "Supreme non-loss gate uses RBLXValue value_source_b only.",
             "",
         ]
     else:
