@@ -462,5 +462,23 @@ class WorkflowReliabilityTests(IsolatedDataTestCase):
             self.assertIn("test -s data/rblxvalue_latest.json", restore)
             self.assertNotIn("cash scanning and alert delivery continue without it", restore)
 
+    def test_robase_live_refresh_is_scoped_to_price_source_and_loader_changes(self):
+        workflow = (ROOT / ".github/workflows/robase-pricing-tests.yml").read_text(encoding="utf-8")
+        gate = workflow.split('if printf \'%s\\n\' "$changed_files" | grep -Fxq', 1)[1].split("; then", 1)[0]
+        for required in (
+            "tools/robase_prices.py",
+            "tools/cash_market.py",
+            "tools/robase_identity.py",
+            ".github/workflows/robase-chromas-7d-refresh.yml",
+        ):
+            self.assertIn(f'"{required}"', gate)
+        for unrelated in (
+            "scanner.py",
+            "tools/validate_state.py",
+            ".github/workflows/scan.yml",
+            ".github/workflows/scan-core.yml",
+        ):
+            self.assertNotIn(f'"{unrelated}"', gate)
+
 if __name__ == "__main__":
     unittest.main()
