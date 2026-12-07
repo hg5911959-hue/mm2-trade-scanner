@@ -6,6 +6,7 @@ test is pure: no I/O, no data writes.
 """
 import unittest
 
+from test_support import IsolatedDataTestCase
 from tools.identity_invariant import (
     ACCEPTED,
     REJECTED,
@@ -23,7 +24,7 @@ def pet():
     return {"type": "pet", "name": "Laser"}
 
 
-class ClassifyTests(unittest.TestCase):
+class ClassifyTests(IsolatedDataTestCase):
     def test_weapon_and_non_weapon_classification(self):
         self.assertEqual(classify_authoritative_type(weapon()), "weapon")
         self.assertEqual(classify_authoritative_type(weapon(kind="gun")), "weapon")
@@ -33,9 +34,8 @@ class ClassifyTests(unittest.TestCase):
         self.assertEqual(classify_authoritative_type(None), "unknown")
 
 
-class GuardTests(unittest.TestCase):
+class GuardTests(IsolatedDataTestCase):
     def test_pet_slug_collision_never_becomes_weapon(self):
-        # Pet named/slugged identically to a knife in the secondary source.
         decision = guard_cross_source_mapping(
             pet(), {"type": "knife", "category": "godly"}
         )
@@ -103,7 +103,7 @@ class GuardTests(unittest.TestCase):
         )
 
 
-class FilterCrosswalkTests(unittest.TestCase):
+class FilterCrosswalkTests(IsolatedDataTestCase):
     def test_valid_and_pet_rows_are_separated_with_reasons(self):
         rows = [
             {"authoritative": weapon(), "proposed": {"type": "knife", "category": "godly"}},
