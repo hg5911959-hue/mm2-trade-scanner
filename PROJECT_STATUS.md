@@ -6,14 +6,18 @@
 - Repository: `hg5911959-hue/mm2-trade-scanner`
 - Candidate PR: [#336](https://github.com/hg5911959-hue/mm2-trade-scanner/pull/336)
 - Candidate branch: `feature/dual-filter-mainline`
-- Candidate HEAD at 2026-12-07 verification: `1d6555db1ade2b508d5821d9069b9c9f0ffdb162`
+- Latest runtime/code commit at 2026-12-07 verification: `89b283358c74da2d86c307c09ac57b5e1a3a4043` (the subsequent test-only fixes are in `5f5fa6007c58f21412099edc9590ff3d6cdfd3b9`; the latest doc clarification is included in this code commit).
 - PR remains open; latest status check says mergeable, but it is intentionally blocked by data storage/authorization requirements.
 - Issue [#330](https://github.com/hg5911959-hue/mm2-trade-scanner/issues/330) documents that the public `robase-daily-history` branch exposes Supreme-derived RBLXValue fields and daily history. Do not publish more of those records. No branch deletion or history rewrite without a tested, owner-approved migration/rollback.
+- Additional exposure path documented in issue #330 comment `7491301882`: public Actions artifact `rblxvalue-validated-snapshot` (ID `16002538827`, 14,619 bytes) from run `47685694800` contains the raw JSON/CSV; at last check it remained `expired=false` and had expiry `2026-12-07T18:31:13Z`. The GitHub connector exposes no artifact-delete action; do not claim it was deleted.
 
-## Latest verified CI
-- Exact-head Scanner workflow run `47705036556`: success. The full isolated test suite passed twice; dashboard JS, repository Ruff, undefined/unused-name guard, stricter typed-config Ruff and configured mypy all passed.
-- Exact-head ROBASE Pricing workflow run `47705036560`, job `146257515416`: success. Parser, Chroma 7D workflow guards, archive integrity, cash valuation, API breaker/request-budget checks, full 222-item snapshot validation through free Reader transport and Ruff lint passed. Optional full 214-weapon Chroma archive dry-run was skipped by workflow scope.
-- Both workflows ran against the checkpoint commit and validate code/tests only; they do **not** authorize merge, verify private storage, or prove DUAL production operation.
+## CI verification and follow-up fix (2026-12-07)
+- Previously validated candidate commit `1d6555db1ade2b508d5821d9069b9c9f0ffdb162`: Scanner run `47705036556` and ROBASE Pricing run `47705036560` both succeeded.
+- A later contract review found the RBLXValue snapshot producer had changed the exact `source_fields.value_source_b` description, while three consumers still required the old label: the DUAL snapshot loader, Telegram reference-info loader, and daily archive workflow validator. This would reject new snapshots even though the prior CI was green.
+- Fixed all three consumers and updated both loader fixtures/regression tests; updated workflow guards in `tests/test_rblxvalue_daily_workflow.py` and `tests/test_workflow_config.py`. The current policy label is identical in the producer, loaders and archive workflow.
+- First validation on intermediate commit `1970987874068d082b4fe755c102c73d28efdf5d` ran 1,059 tests and exposed two stale test assertions only. Those assertions were corrected; no runtime-code failure was reported in that run.
+- Latest code commit `89b283358c74da2d86c307c09ac57b5e1a3a4043`: Scanner run `47886055853` is in progress and ROBASE Pricing run `47886055851` is pending at the latest check. **Do not call the current candidate fully validated until both complete successfully.**
+- The previous green CI validates the earlier code commit only; no CI result authorizes merge, verifies private storage, or proves DUAL production operation.
 
 ## Implemented DUAL policy on candidate branch
 1. On the same offer, Supreme received total must be >= Supreme given total using exclusively RBLXValue `value_source_b`.
