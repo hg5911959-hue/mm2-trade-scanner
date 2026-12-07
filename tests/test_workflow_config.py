@@ -205,7 +205,9 @@ class WorkflowReliabilityTests(IsolatedDataTestCase):
     def test_rblxvalue_archive_rejects_mixed_or_unattributed_price_sources(self):
         workflow = (ROOT / ".github/workflows/rblxvalue-daily-history.yml").read_text(encoding="utf-8")
         self.assertIn('source_fields = latest.get("source_fields") or {}', workflow)
-        self.assertIn('source_fields.get("value_source_b") != "Supreme Values (exclusive trade-price source)"', workflow)
+        self.assertIn('source_fields.get("value_source_b") != (', workflow)
+        self.assertIn('"Supreme Values (exclusive item-value source; used only for the non-loss "', workflow)
+        self.assertIn('"eligibility gate, never for USD cash pricing or profit)"', workflow)
         self.assertIn('for field in ("stability", "demand", "rarity"):', workflow)
         self.assertIn('if source_fields.get(field) != "RBLXValue":', workflow)
         self.assertIn('source_fields.get("range") != "RBLXValue metadata; not used for trade-price bounds"', workflow)
