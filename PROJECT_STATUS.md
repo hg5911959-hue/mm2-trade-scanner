@@ -1,15 +1,15 @@
 # Release checkpoint — 2026-12-06 22:36 UTC
 
-**Current state: NOT RELEASED. Production remains on the existing Cash-only path. Do not merge PR #336 or enable DUAL until private RBLXValue storage and authorization boundaries are verified.**
+**Current state: NOT RELEASED. Production remains on the existing Cash-only path. Per the owner's explicit direction, public numerical snapshots/artifacts are accepted; private storage and a rights-clarification step are not release blockers. Remaining blockers are exact-head CI, production-like integration, and first-run verification.**
 
 ## Exact continuation point
 - Repository: `hg5911959-hue/mm2-trade-scanner`
 - Candidate PR: [#336](https://github.com/hg5911959-hue/mm2-trade-scanner/pull/336)
 - Candidate branch: `feature/dual-filter-mainline`
 - Latest runtime/code commit at 2026-12-07 verification: `89b283358c74da2d86c307c09ac57b5e1a3a4043` (the subsequent test-only fixes are in `5f5fa6007c58f21412099edc9590ff3d6cdfd3b9`; the latest doc clarification is included in this code commit).
-- PR remains open; latest status check says mergeable, but it is intentionally blocked by data storage/authorization requirements.
-- Issue [#330](https://github.com/hg5911959-hue/mm2-trade-scanner/issues/330) documents that the public `robase-daily-history` branch exposes Supreme-derived RBLXValue fields and daily history. Do not publish more of those records. No branch deletion or history rewrite without a tested, owner-approved migration/rollback.
-- Additional exposure path documented in issue #330 comment `7491301882`: public Actions artifact `rblxvalue-validated-snapshot` (ID `16002538827`, 14,619 bytes) from run `47685694800` contains the raw JSON/CSV; at last check it remained `expired=false` and had expiry `2026-12-07T18:31:13Z`. The GitHub connector exposes no artifact-delete action; do not claim it was deleted.
+- PR remains open and Draft. Per the owner's explicit direction, public numeric data artifacts are accepted; continue protecting credentials and API keys.
+- Issue [#330](https://github.com/hg5911959-hue/mm2-trade-scanner/issues/330) documents the public numerical archive. The owner has explicitly accepted public storage of numerical inputs for calculations; this is no longer a release blocker. Continue to keep credentials/API keys out of all public artifacts.
+- Additional public Actions artifact `rblxvalue-validated-snapshot` (ID `16002538827`) was identified and documented in issue #330. Per the owner's direction, publishing numerical snapshot values in this artifact is accepted; do not expose API keys, tokens, or other credentials.
 
 ## CI verification and follow-up fix (2026-12-07)
 - Previously validated candidate commit `1d6555db1ade2b508d5821d9069b9c9f0ffdb162`: Scanner run `47705036556` and ROBASE Pricing run `47705036560` both succeeded.
@@ -29,12 +29,11 @@
 7. The manual 12-hour RBLXValue ad-renewal reminder is already merged from PR #337; no automated ad clicks.
 
 ## Remaining release blockers and exact next actions
-1. Provision a **private** durable storage location for RBLXValue-derived snapshots/history, plus a narrowly scoped GitHub Actions credential. The available GitHub connector in this session has no repository-creation or Actions-secret-write capability; user must create/configure this outside chat. Never paste secret values into chat.
-2. Design/test private snapshot publish and read path with least privilege, integrity/schema validation, expiry and rollback. Verify no Supreme-derived data is emitted to public artifacts, logs, caches, branch commits or dashboard.
-3. Reconcile the already-public archive only after explicit owner-approved migration and rollback; do not rewrite history/delete branches ad hoc.
-4. Re-run exact-head scanner and ROBASE CI after any code changes.
-5. Run production-like tests against the private snapshot: same-offer dual gate, all 222 catalogue rows, pagination completeness, fast Telegram acceptance, dedupe, state persistence, fail-closed stale/missing data.
-6. Merge only after all above pass. Then verify the first scheduled production DUAL scan and actual Telegram/state logs. Until that evidence exists, state remains NOT RELEASED.
+1. Complete exact-head Scanner and ROBASE Pricing CI after the provenance-contract fix.
+2. Verify the latest RBLXValue daily snapshot is accepted by both the DUAL loader and Telegram reference-info loader; verify no source-label mismatch.
+3. Run production-like tests: same-offer dual gate, all 222 catalogue identities, pagination completeness, fast Telegram acceptance, dedupe, state persistence, fail-closed stale/missing data.
+4. Review final alert output for compactness and ensure Stability/Demand/Rarity remain reference-only.
+5. Merge only after exact-head CI and production-like tests pass. Then verify the first scheduled production DUAL scan and actual Telegram/state logs. Until that evidence exists, state remains NOT RELEASED.
 
 ## Conversation handoff
 In a new chat, say: **“استأنف مشروع MM2 من PROJECT_STATUS.md”**. First fetch current main/PR #336/issue #330 and workflow runs; compare current heads with this checkpoint because SHAs and run statuses may have changed. Continue from the first unchecked release blocker; do not redo completed work, assume old CI is current, or claim background execution between chats.
