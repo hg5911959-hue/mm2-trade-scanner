@@ -71,6 +71,7 @@ from tools.alert_policy import rank_and_split
 from tools.cash_market import calculate_cash_side, cash_profit_bounds, normalize_cash_name, cash_price_is_fresh, strict_quantity
 from tools.robase_identity import build_robase_bloxswaps_map
 from tools.daily_chart_shadow import build_daily_chart_shadow_catalog
+from tools.dual_trade_gate import evaluate_dual_gate
 from tools.rblxvalue_value_profit_shadow import load_values_from_snapshot
 from tools.supreme_telegram_info import load_telegram_market_info
 from tools.scan_loop import BloxSwapsRateLimitError, run_scan_loop as _run_scan_loop
@@ -3691,13 +3692,13 @@ def _format_telegram_market_info(listing, market_info):
     if not rows:
         return []
     return [
-        "┌─ 📊 <b>REFERENCE INFO ONLY</b>",
+        "┌─ 💎 <b>SUPREME VALUE / REFERENCE INFO</b>",
         *rows,
-        "└ <i>RBLXValue · not used in cash filters or alert decisions</i>",
+        "└ <i>RBLXValue reference info only · Supreme value is used for the non-loss gate · Stability is reference only</i>",
     ]
 
 
-def format_trade_message(listing, give_total, give_lines, receive_total, receive_lines, difference, market_info=None):
+def format_trade_message(listing, give_total, give_lines, receive_total, receive_lines, difference, market_info=None, dual_gate=None):
     """Readable, clickable Telegram trade card with escaped item data."""
     result = "WIN" if difference > 0 else ("FAIR" if difference == 0 else "LOSS")
     status_icon = "🟢" if difference > 0 else ("🟡" if difference == 0 else "🔴")
@@ -3728,6 +3729,10 @@ def format_trade_message(listing, give_total, give_lines, receive_total, receive
             f"Total: <b>{chr(36)}{format_number(receive_total)}</b>",
             "",
             *_format_telegram_market_info(listing, market_info),
+            *(
+                [f"💎 <b>SUPREME VALUE (RBLXValue): {format_number(dual_gate.get('supreme_given'))} → {format_number(dual_gate.get('supreme_received'))}</b>"]
+                if isinstance(dual_gate, dict) and dual_gate.get("dual_gate_eligible") is True else []
+            ),
             f"💵 <b>EST. CASH PROFIT (after marketplace fee; before extra costs): +{chr(36)}{format_number(difference)}</b>",
             "<i>Chroma.gg Price (7d) is seller proceeds after marketplace fees; additional costs/slippage are not included.</i>",
         ])
@@ -3787,6 +3792,7 @@ def format_opportunity_digest(opportunities, market_info=None):
             "💎 MM2 ROBASE <b>OPPORTUNITIES</b>",
             f"<b>{len(opportunities)} verified offers · profit ${min(CASH_MIN_PROFIT_USD, CASH_MIN_PROFIT_USD_SMALL):.2f}+</b>",
             "Item prices are copied from ROBASE. Every offer is open now.",
+            "Supreme non-loss gate uses RBLXValue value_source_b only.",
             "",
         ]
     else:
@@ -4388,6 +4394,143 @@ def evaluate_cash_listing_robase_only(listing, cash_catalog):
             "receive_demand_score": None, "receive_stability_score": None}, []
 
 
+def _build_dual_gate_items(listing, values, cash_catalog):
+    """Resolve each offer item to one exact BloxSwaps/ROBASE/RBLXValue snapshot row."""
+    variants_by_blox_slug = {}
+    ambiguous_slugs = set()
+    for record in (values or {}).values():
+        if not isinstance(record, dict):
+            continue
+        variants = record.get("variants") or [record]
+        for variant in variants:
+            if not isinstance(variant, dict):
+                continue
+            blox_slug = normalize_slug(variant.get("slug") or "")
+            robase_slug = normalize_slug(variant.get("robase_slug") or "")
+            if not blox_slug or not robase_slug:
+                continue
+            previous = variants_by_blox_slug.get(blox_slug)
+            if previous is not None and (
+                normalize_slug(previous.get("rblxvalue_slug") or "") !=
+                normalize_slug(variant.get("rblxvalue_slug") or "")
+                or normalize_slug(previous.get("robase_slug") or "") != robase_slug
+            ):
+                ambiguous_slugs.add(blox_slug)
+            else:
+                variants_by_blox_slug[blox_slug] = variant
+
+    exact_map = (cash_catalog or {}).get("bloxswaps_exact_map")
+    if not isinstance(exact_map, dict) or not exact_map:
+        return None, None, ["BloxSwaps exact identity map is unavailable"]
+
+    prepared = {"give": [], "receive": []}
+    missing = []
+    for side, field in (("give", "give_items"), ("receive", "receive_items")):
+        for item in listing.get(field, []):
+            name = str(item.get("name") or "Unknown")
+            blox_slug = normalize_slug(item.get("catalog_slug") or "")
+            mapping = exact_map.get(blox_slug)
+            variant = variants_by_blox_slug.get(blox_slug)
+            if not blox_slug or not isinstance(mapping, dict) or variant is None:
+                missing.append(f"{name} (no exact RBLXValue snapshot identity)")
+                continue
+            if blox_slug in ambiguous_slugs:
+                missing.append(f"{name} (ambiguous RBLXValue snapshot identity)")
+                continue
+            robase_slug = normalize_slug(mapping.get("robase_slug") or "")
+            if (
+                not robase_slug
+                or normalize_slug(variant.get("robase_slug") or "") != robase_slug
+                or str(variant.get("type") or "").strip().casefold()
+                != str(mapping.get("bloxswaps_type") or "").strip().casefold()
+            ):
+                missing.append(f"{name} (RBLXValue/ROBASE identity mismatch)")
+                continue
+            rarity = str(mapping.get("bloxswaps_rarity") or "").strip().casefold()
+            expected_category = (
+                "chroma" if mapping.get("bloxswaps_chroma") is True
+                else ROBASE_CATEGORY_TO_RBLX.get(rarity, rarity)
+            )
+            if str(variant.get("category") or "").strip().casefold() != expected_category:
+                missing.append(f"{name} (RBLXValue category mismatch)")
+                continue
+            if variant.get("value_source") != "Supreme Values":
+                missing.append(f"{name} (Supreme-only source marker missing)")
+                continue
+
+            quantity = item.get("quantity")
+            qmin = item.get("quantity_min")
+            qmax = item.get("quantity_max")
+            quantity_source = item.get("quantity_source", "implicit_single")
+            try:
+                qmin = strict_quantity(
+                    qmin if qmin is not None else (quantity if quantity is not None else 1)
+                )
+                if qmax is None and quantity is not None and quantity_source != "uncertain":
+                    qmax = quantity
+                qmax = strict_quantity(qmax) if qmax is not None else None
+            except (TypeError, ValueError):
+                qmin, qmax = 1, None
+            if quantity_source == "uncertain" or qmax is None or qmax != qmin:
+                missing.append(f"{name} (quantity not confirmed exactly for Supreme value)")
+                continue
+
+            prepared[side].append({
+                "rblx_slug": normalize_slug(variant.get("rblxvalue_slug") or ""),
+                "robase_slug": robase_slug,
+                "supreme_value": variant.get("raw_source_value"),
+                "rblx_value_status": variant.get("value_status"),
+                "quantity_min": qmin,
+                "quantity_max": qmax,
+            })
+
+    if missing:
+        return None, None, missing
+    if not prepared["give"] or not prepared["receive"]:
+        return None, None, ["one trade side has no exact Supreme-valued weapon"]
+    return prepared["give"], prepared["receive"], []
+
+
+def evaluate_dual_cash_listing(listing, values, cash_catalog, snapshot_date, snapshot_fetched_at_utc=None):
+    """Apply the existing Chroma 7D cash calculation and the mandatory Supreme non-loss gate."""
+    cash_result, missing = evaluate_cash_listing_robase_only(listing, cash_catalog)
+    if cash_result is None:
+        return None, missing
+
+    give_items, receive_items, identity_errors = _build_dual_gate_items(
+        listing, values, cash_catalog
+    )
+    if identity_errors:
+        return None, identity_errors
+
+    gate = evaluate_dual_gate(
+        give_items,
+        receive_items,
+        cash_result,
+        (cash_catalog or {}).get("items_by_slug", {}),
+        snapshot_date=str(snapshot_date or ""),
+        snapshot_fetched_at_utc=snapshot_fetched_at_utc,
+        min_cash_profit=max(
+            2.0,
+            CASH_MIN_PROFIT_USD_SMALL
+            if float(cash_result.get("give_total_max", 0) or 0) < 5.0
+            else CASH_MIN_PROFIT_USD,
+        ),
+    )
+    cash_result["dual_gate_eligible"] = gate.get("eligible") is True
+    cash_result["dual_gate_reason"] = gate.get("reason") or ""
+    if "supreme_given" in gate:
+        cash_result["supreme_given"] = gate["supreme_given"]
+    if "supreme_received" in gate:
+        cash_result["supreme_received"] = gate["supreme_received"]
+    return cash_result, []
+
+
+def qualifies_dual_cash(result):
+    """Require both the established cash gate and the Supreme non-loss gate."""
+    return qualifies_cash(result) and result.get("dual_gate_eligible") is True
+
+
 def _prepare_cash_listing_item(item, values, aliases, exact_map, items_by_slug):
     """Validate one item against exact RBLXValue identity and a fresh ROBASE price."""
     raw_name = str(item.get("name") or "Unknown")
@@ -4980,6 +5123,8 @@ class ScanMarketData:
     cash_catalog: dict | None
     cash_prices_changed: bool
     telegram_market_info: dict
+    supreme_snapshot_date: str | None = None
+    supreme_snapshot_fetched_at_utc: str | None = None
 
 
 @dataclass(slots=True)
@@ -5048,12 +5193,16 @@ def _load_cash_market_catalog(daily_shadow_mode: bool) -> tuple[dict | None, boo
 
 def _load_scan_market_data(modes: ScanModes) -> ScanMarketData:
     """Load valuation inputs and optional reference data for one scan."""
+    supreme_snapshot_date = None
+    supreme_snapshot_fetched_at_utc = None
     if modes.value_profit_shadow_mode:
         archive_path = os.environ.get(
             "RBLXVALUE_DAILY_ARCHIVE_FILE",
             "rblxvalue-archive/data/rblxvalue_latest.json",
         )
         values, archive_summary = load_values_from_snapshot(archive_path)
+        supreme_snapshot_date = archive_summary.get("snapshot_date")
+        supreme_snapshot_fetched_at_utc = archive_summary.get("fetched_at_utc")
         print(
             "[value-profit-shadow] "
             + json.dumps(archive_summary, ensure_ascii=False, sort_keys=True)
@@ -5063,8 +5212,16 @@ def _load_scan_market_data(modes: ScanModes) -> ScanMarketData:
             f"minimum margin={MIN_PROFIT_PERCENT:g}%"
         )
     elif CASH_FILTER and not modes.testing_mode:
-        print("[mode] ROBASE cash-only: Supreme Values and RBLXValue are not loaded or queried")
-        values = {}
+        info_path = os.environ.get("RBLXVALUE_INFO_FILE", "data/rblxvalue_latest.json")
+        values, supreme_summary = load_values_from_snapshot(
+            info_path, allow_recent_snapshot=True
+        )
+        supreme_snapshot_date = supreme_summary.get("snapshot_date")
+        supreme_snapshot_fetched_at_utc = supreme_summary.get("fetched_at_utc")
+        print(
+            "[supreme-gate] Loaded offline RBLXValue archive; "
+            + json.dumps(supreme_summary, ensure_ascii=False, sort_keys=True)
+        )
     elif modes.testing_mode:
         values = load_supreme_values()
     else:
@@ -5097,6 +5254,8 @@ def _load_scan_market_data(modes: ScanModes) -> ScanMarketData:
         cash_catalog=cash_catalog,
         cash_prices_changed=cash_prices_changed,
         telegram_market_info=telegram_market_info,
+        supreme_snapshot_date=supreme_snapshot_date,
+        supreme_snapshot_fetched_at_utc=supreme_snapshot_fetched_at_utc,
     )
 
 
@@ -5836,6 +5995,7 @@ def _build_opportunity_telegram_message(op, market_info, values):
         listing, op["give_total"], op["give_lines"],
         op["receive_total"], op["receive_lines"], op["difference"],
         market_info=market_info,
+        dual_gate=op,
     )
     if op.get("manual_review"):
         message = (
@@ -6052,7 +6212,7 @@ def scan_once(include_backlog_rechecks=True):
     if value_profit_shadow_mode:
         print("[stage] Offline Supreme value-profit shadow from the daily RBLXValue archive; no API key or API requests")
     else:
-        print("[stage] Third-party valuation sources disabled; cash eligibility uses ROBASE + BloxSwaps only")
+        print("[stage] Cash eligibility uses Chroma 7D prices + offline RBLXValue Supreme snapshot; no live value API requests")
 
     stage_started = time.perf_counter()
     market_data = _load_scan_market_data(scan_modes)
@@ -6061,6 +6221,8 @@ def scan_once(include_backlog_rechecks=True):
     cash_catalog = market_data.cash_catalog
     cash_prices_changed = market_data.cash_prices_changed
     telegram_market_info = market_data.telegram_market_info
+    supreme_snapshot_date = market_data.supreme_snapshot_date
+    supreme_snapshot_fetched_at_utc = market_data.supreme_snapshot_fetched_at_utc
 
     stage_started = time.perf_counter()
     history_data = _open_scan_history_data(scan_modes, values)
@@ -6359,7 +6521,10 @@ def scan_once(include_backlog_rechecks=True):
             if testing_mode:
                 result, missing = evaluate_cash_listing(listing, values, aliases, cash_catalog, estimate_mode=dry_run)
             else:
-                result, missing = evaluate_cash_listing_robase_only(listing, cash_catalog)
+                result, missing = evaluate_dual_cash_listing(
+                    listing, values, cash_catalog, supreme_snapshot_date,
+                    supreme_snapshot_fetched_at_utc,
+                )
         else:
             result, missing = evaluate_listing(listing, values, aliases)
             if result is not None:
@@ -6402,7 +6567,11 @@ def scan_once(include_backlog_rechecks=True):
                 print(f"[dry-run-estimate] RECEIVE {line}")
             outcome_ledger.record(trade_id, "dry_run_estimate")
             continue
-        if not (qualifies_cash(result) if CASH_FILTER else qualifies(result)):
+        cash_qualified = (
+            (qualifies_cash(result) if testing_mode else qualifies_dual_cash(result))
+            if CASH_FILTER else qualifies(result)
+        )
+        if not cash_qualified:
             uncertain_items = result.get("uncertain_items") or []
             if uncertain_items:
                 uncertain_names = [

@@ -205,7 +205,9 @@ class WorkflowReliabilityTests(IsolatedDataTestCase):
     def test_rblxvalue_archive_rejects_mixed_or_unattributed_price_sources(self):
         workflow = (ROOT / ".github/workflows/rblxvalue-daily-history.yml").read_text(encoding="utf-8")
         self.assertIn('source_fields = latest.get("source_fields") or {}', workflow)
-        self.assertIn('source_fields.get("value_source_b") != "Supreme Values (exclusive trade-price source)"', workflow)
+        self.assertIn('source_fields.get("value_source_b") != (', workflow)
+        self.assertIn('"Supreme Values (exclusive item-value source; used only for the non-loss "', workflow)
+        self.assertIn('"eligibility gate, never for USD cash pricing or profit)"', workflow)
         self.assertIn('for field in ("stability", "demand", "rarity"):', workflow)
         self.assertIn('if source_fields.get(field) != "RBLXValue":', workflow)
         self.assertIn('source_fields.get("range") != "RBLXValue metadata; not used for trade-price bounds"', workflow)
@@ -446,6 +448,42 @@ class WorkflowReliabilityTests(IsolatedDataTestCase):
         self.assertIn("Persist API safety ledger after failed scan", live)
         self.assertNotIn("  persist-state:", core)
         self.assertIn("persists the API safety ledger after failed scans", live)
+
+    def test_production_cash_scan_requires_offline_supreme_snapshot(self):
+        for workflow_name in ("scan.yml", "scan-core.yml"):
+            workflow = (ROOT / ".github/workflows" / workflow_name).read_text(encoding="utf-8")
+            restore = workflow.split(
+                "      - name: Restore required offline RBLXValue Supreme snapshot", 1
+            )[1].split("      - name:", 1)[0]
+            self.assertIn("git fetch --no-tags origin refs/heads/robase-daily-history", restore)
+            self.assertIn("data/rblxvalue_latest.json", restore)
+            self.assertIn("refusing to scan without the non-loss gate", restore)
+            self.assertIn("exit 1", restore)
+            self.assertIn("test -s data/rblxvalue_latest.json", restore)
+            self.assertNotIn("cash scanning and alert delivery continue without it", restore)
+
+    def test_robase_pricing_ci_cancels_superseded_runs_per_pull_request(self):
+        workflow = (ROOT / ".github/workflows/robase-pricing-tests.yml").read_text(encoding="utf-8")
+        self.assertIn("group: robase-pricing-tests-${{ github.event.pull_request.number || github.ref }}", workflow)
+        self.assertIn("cancel-in-progress: ${{ github.event_name == 'pull_request' }}", workflow)
+
+    def test_robase_live_refresh_is_scoped_to_price_source_and_loader_changes(self):
+        workflow = (ROOT / ".github/workflows/robase-pricing-tests.yml").read_text(encoding="utf-8")
+        gate = workflow.split('if printf \'%s\\n\' "$changed_files" | grep -Fxq', 1)[1].split("; then", 1)[0]
+        for required in (
+            "tools/robase_prices.py",
+            "tools/cash_market.py",
+            "tools/robase_identity.py",
+            ".github/workflows/robase-chromas-7d-refresh.yml",
+        ):
+            self.assertIn(f'"{required}"', gate)
+        for unrelated in (
+            "scanner.py",
+            "tools/validate_state.py",
+            ".github/workflows/scan.yml",
+            ".github/workflows/scan-core.yml",
+        ):
+            self.assertNotIn(f'"{unrelated}"', gate)
 
 if __name__ == "__main__":
     unittest.main()

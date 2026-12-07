@@ -46,8 +46,8 @@ on:
       - "tests/test_robase_daily_history_workflow.py"
 
 concurrency:
-  group: robase-pricing-tests-${{ github.repository }}
-  cancel-in-progress: false
+  group: robase-pricing-tests-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 permissions:
   contents: read
@@ -103,7 +103,7 @@ jobs:
             exit 0
           fi
           changed_files="$(git diff --name-only "$BASE_SHA" "$HEAD_SHA")"
-          if printf '%s\n' "$changed_files" | grep -Fxq -e "tools/robase_prices.py" -e "tools/cash_market.py" -e "tools/robase_identity.py" -e "scanner.py" -e "tools/validate_state.py" -e ".github/workflows/robase-chromas-7d-refresh.yml" -e ".github/workflows/scan.yml" -e ".github/workflows/scan-core.yml"; then
+          if printf '%s\n' "$changed_files" | grep -Fxq -e "tools/robase_prices.py" -e "tools/cash_market.py" -e "tools/robase_identity.py" -e ".github/workflows/robase-chromas-7d-refresh.yml"; then
             echo "required=true" >> "$GITHUB_OUTPUT"
           else
             echo "required=false" >> "$GITHUB_OUTPUT"

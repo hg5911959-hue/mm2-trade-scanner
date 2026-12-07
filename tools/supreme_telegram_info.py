@@ -47,8 +47,11 @@ def load_telegram_market_info(
     if snapshot.get("source") != SOURCE:
         raise ValueError("optional display snapshot source is not the official RBLXValue API archive")
     fields = snapshot.get("source_fields") or {}
-    if fields.get("value_source_b") != "Supreme Values (exclusive trade-price source)":
-        raise ValueError("optional display snapshot does not identify Supreme as value_source_b")
+    if fields.get("value_source_b") != (
+        "Supreme Values (exclusive item-value source; used only for the non-loss "
+        "eligibility gate, never for USD cash pricing or profit)"
+    ):
+        raise ValueError("optional display snapshot does not identify the Supreme non-loss-only item-value source")
     if fields.get("stability") != "RBLXValue":
         raise ValueError("optional display snapshot does not identify the Stability field source")
     if snapshot.get("expected_weapons") != expected_count:

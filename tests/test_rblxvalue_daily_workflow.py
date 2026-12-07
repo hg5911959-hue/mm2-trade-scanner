@@ -70,6 +70,22 @@ class RBLXValueDailyWorkflowBudgetTests(IsolatedDataTestCase):
         self.assertIn("needs: [collect, persist-budget]", block)
         self.assertIn("needs.persist-budget.result == 'success'", block)
 
+    def test_archive_job_rejects_obsolete_supreme_production_policy(self):
+        archive = self.workflow.split("  archive:", 1)[1]
+        self.assertIn('policy = latest.get("policy") or {}', archive)
+        self.assertIn("expected_production_policy = (", archive)
+        self.assertIn(
+            '"value_source_b (Supreme) is used only for the item-value non-loss "',
+            archive,
+        )
+        self.assertIn(
+            '"eligibility gate alongside Chroma 7d cash profit; it is never used "',
+            archive,
+        )
+        self.assertIn('"to calculate cash prices or cash profit"', archive)
+        self.assertIn("policy.get(\"production\") != expected_production_policy", archive)
+        self.assertIn("Refusing snapshot without the Supreme non-loss gate policy", archive)
+
     def test_ad_renewal_gate_sends_manual_telegram_notice_without_automating_ads(self):
         upload = self.workflow.index("- name: Upload ad-renewal marker for manual-action notification")
         self.assertIn("if: always()", self.workflow[upload:upload + 500])
@@ -86,3 +102,28 @@ class RBLXValueDailyWorkflowBudgetTests(IsolatedDataTestCase):
         self.assertIn("No ad clicks are automated", block)
         self.assertNotIn("RBLXVALUE_API_KEY", block)
 
+    def test_public_manifest_matches_the_supreme_non_loss_gate_policy(self):
+        expected = (
+            "Supreme via RBLXValue: value_source_b is used only for the item-value "
+            "non-loss eligibility gate alongside Chroma.gg 7D cash profit; it never "
+            "determines USD cash prices or profit; source attribution required"
+        )
+        self.assertIn(expected, self.workflow)
+        self.assertIn(
+            '"Supreme Values (exclusive item-value source; used only for the non-loss "',
+            self.workflow,
+        )
+        self.assertIn(
+            '"eligibility gate, never for USD cash pricing or profit)"',
+            self.workflow,
+        )
+        self.assertIn(
+            '"production":"value_source_b (Supreme) is used only for the item-value '
+            'non-loss eligibility gate alongside Chroma 7d cash profit; it is never '
+            'used to calculate cash prices or cash profit"',
+            self.collector,
+        )
+        self.assertNotIn(
+            "optional Telegram reference display only; no cash valuation or alert decisions",
+            self.workflow,
+        )

@@ -1,3 +1,45 @@
+# Release checkpoint — 2026-12-06 22:36 UTC
+
+**Current state: NOT RELEASED. Production remains on the existing Cash-only path. Per the owner's explicit direction, public numerical snapshots/artifacts are accepted; private storage and a rights-clarification step are not release blockers. Remaining blockers are exact-head CI, production-like integration, and first-run verification.**
+
+## Exact continuation point
+- Repository: `hg5911959-hue/mm2-trade-scanner`
+- Candidate PR: [#336](https://github.com/hg5911959-hue/mm2-trade-scanner/pull/336)
+- Candidate branch: `feature/dual-filter-mainline`
+- Latest runtime/code commit at 2026-12-07 verification: `89b283358c74da2d86c307c09ac57b5e1a3a4043` (the subsequent test-only fixes are in `5f5fa6007c58f21412099edc9590ff3d6cdfd3b9`; the latest doc clarification is included in this code commit).
+- PR remains open and Draft. Per the owner's explicit direction, public numeric data artifacts are accepted; continue protecting credentials and API keys.
+- Issue [#330](https://github.com/hg5911959-hue/mm2-trade-scanner/issues/330) documents the public numerical archive. The owner has explicitly accepted public storage of numerical inputs for calculations; this is no longer a release blocker. Continue to keep credentials/API keys out of all public artifacts.
+- Additional public Actions artifact `rblxvalue-validated-snapshot` (ID `16002538827`) was identified and documented in issue #330. Per the owner's direction, publishing numerical snapshot values in this artifact is accepted; do not expose API keys, tokens, or other credentials.
+
+## CI verification and follow-up fix (2026-12-07)
+- Previously validated candidate commit `1d6555db1ade2b508d5821d9069b9c9f0ffdb162`: Scanner run `47705036556` and ROBASE Pricing run `47705036560` both succeeded.
+- A later contract review found the RBLXValue snapshot producer had changed the exact `source_fields.value_source_b` description, while three consumers still required the old label: the DUAL snapshot loader, Telegram reference-info loader, and daily archive workflow validator. This would reject new snapshots even though the prior CI was green.
+- Fixed all three consumers and updated both loader fixtures/regression tests; updated workflow guards in `tests/test_rblxvalue_daily_workflow.py` and `tests/test_workflow_config.py`. The current policy label is identical in the producer, loaders and archive workflow.
+- First validation on intermediate commit `1970987874068d082b4fe755c102c73d28efdf5d` ran 1,059 tests and exposed two stale test assertions only. Those assertions were corrected; no runtime-code failure was reported in that run.
+- Latest code commit `89b283358c74da2d86c307c09ac57b5e1a3a4043`: Scanner run `47886055853` is in progress and ROBASE Pricing run `47886055851` is pending at the latest check. **Do not call the current candidate fully validated until both complete successfully.**
+- The previous green CI validates the earlier code commit only; no CI result authorizes merge, verifies private storage, or proves DUAL production operation.
+
+## Implemented DUAL policy on candidate branch
+1. On the same offer, Supreme received total must be >= Supreme given total using exclusively RBLXValue `value_source_b`.
+2. Chroma.gg 7D cash profit must be >= $2 with >=3 completed sales per required price row.
+3. Exact item identity, confirmed quantities and duplicate stacks; Decimal totals.
+4. Chroma price row freshness <=40 minutes; missing/stale/future/malformed/obsolete policy snapshots fail closed.
+5. No live RBLXValue API calls in scan cycles. Stability/Demand/Rarity are informational only.
+6. Preserve Telegram dedupe/quarantine and durable scan-state behavior.
+7. The manual 12-hour RBLXValue ad-renewal reminder is already merged from PR #337; no automated ad clicks.
+
+## Remaining release blockers and exact next actions
+1. Complete exact-head Scanner and ROBASE Pricing CI after the provenance-contract fix.
+2. Verify the latest RBLXValue daily snapshot is accepted by both the DUAL loader and Telegram reference-info loader; verify no source-label mismatch.
+3. Run production-like tests: same-offer dual gate, all 222 catalogue identities, pagination completeness, fast Telegram acceptance, dedupe, state persistence, fail-closed stale/missing data.
+4. Review final alert output for compactness and ensure Stability/Demand/Rarity remain reference-only.
+5. Merge only after exact-head CI and production-like tests pass. Then verify the first scheduled production DUAL scan and actual Telegram/state logs. Until that evidence exists, state remains NOT RELEASED.
+
+## Conversation handoff
+In a new chat, say: **“استأنف مشروع MM2 من PROJECT_STATUS.md”**. First fetch current main/PR #336/issue #330 and workflow runs; compare current heads with this checkpoint because SHAs and run statuses may have changed. Continue from the first unchecked release blocker; do not redo completed work, assume old CI is current, or claim background execution between chats.
+
+---
+
 # MM2 Market Intelligence — Project Status
 
 Last verified: **2026-12-06 18:33 UTC**

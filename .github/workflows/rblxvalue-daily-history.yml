@@ -317,13 +317,24 @@ jobs:
           if len(incoming) != 214 or latest.get("expected_weapons") != 214:
               raise SystemExit("Refusing incomplete RBLXValue snapshot")
           source_fields = latest.get("source_fields") or {}
-          if source_fields.get("value_source_b") != "Supreme Values (exclusive trade-price source)":
-              raise SystemExit("Refusing snapshot without Supreme-only trade-price attribution")
+          if source_fields.get("value_source_b") != (
+              "Supreme Values (exclusive item-value source; used only for the non-loss "
+              "eligibility gate, never for USD cash pricing or profit)"
+          ):
+              raise SystemExit("Refusing snapshot without Supreme non-loss-only item-value attribution")
           for field in ("stability", "demand", "rarity"):
               if source_fields.get(field) != "RBLXValue":
                   raise SystemExit(f"Refusing snapshot without RBLXValue-only {field} attribution")
           if source_fields.get("range") != "RBLXValue metadata; not used for trade-price bounds":
               raise SystemExit("Refusing snapshot that does not explicitly exclude provider ranges from Supreme pricing")
+          policy = latest.get("policy") or {}
+          expected_production_policy = (
+              "value_source_b (Supreme) is used only for the item-value non-loss "
+              "eligibility gate alongside Chroma 7d cash profit; it is never used "
+              "to calculate cash prices or cash profit"
+          )
+          if policy.get("production") != expected_production_policy:
+              raise SystemExit("Refusing snapshot without the Supreme non-loss gate policy")
           authorization = latest.get("third_party_authorization") or {}
           if authorization.get("source") != "Supreme Values" or authorization.get("authorization_date") != "2026-11-26":
               raise SystemExit("Refusing snapshot without the recorded Supreme Values authorization metadata")
@@ -355,7 +366,7 @@ jobs:
               writer = csv.DictWriter(handle, fieldnames=fields); writer.writeheader(); writer.writerows(combined)
           temp.replace(history_path)
           latest_path.write_text(json.dumps(latest, ensure_ascii=False, indent=2)+"\n", encoding="utf-8")
-          manifest = {"schema_version":1,"source":latest["source"],"source_url":latest["source_url"],"third_party_authorization":authorization,"source_attribution":"Supreme Values (supremevalues.com)","dataset_last_updated":latest["dataset_last_updated"],"last_snapshot_date":day,"last_fetched_at_utc":fetched_at,"scheduled_runs_per_day":2,"scheduled_utc_times":["11:30","23:30"],"scheduled_algeria_times":["12:30","00:30 (next day)"],"expected_weapons":latest["expected_weapons"],"history_rows":len(combined),"snapshot_counts":latest["counts"],"usage":"Supreme via RBLXValue for research and optional Telegram reference display only; no cash valuation or alert decisions; source attribution required"}
+          manifest = {"schema_version":1,"source":latest["source"],"source_url":latest["source_url"],"third_party_authorization":authorization,"source_attribution":"Supreme Values (supremevalues.com)","dataset_last_updated":latest["dataset_last_updated"],"last_snapshot_date":day,"last_fetched_at_utc":fetched_at,"scheduled_runs_per_day":2,"scheduled_utc_times":["11:30","23:30"],"scheduled_algeria_times":["12:30","00:30 (next day)"],"expected_weapons":latest["expected_weapons"],"history_rows":len(combined),"snapshot_counts":latest["counts"],"usage":"Supreme via RBLXValue: value_source_b is used only for the item-value non-loss eligibility gate alongside Chroma.gg 7D cash profit; it never determines USD cash prices or profit; source attribution required"}
           manifest_path.write_text(json.dumps(manifest, ensure_ascii=False, indent=2)+"\n", encoding="utf-8")
           print(json.dumps(manifest, ensure_ascii=False, sort_keys=True))
           PY
