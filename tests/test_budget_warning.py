@@ -4,6 +4,7 @@ The module under test is pure: no API calls, no ledger I/O, no data writes.
 """
 import unittest
 
+from test_support import IsolatedDataTestCase
 from tools.budget_warning import (
     DEFAULT_LIMIT,
     DEFAULT_RESERVE,
@@ -12,7 +13,7 @@ from tools.budget_warning import (
 )
 
 
-class BudgetStateTests(unittest.TestCase):
+class BudgetStateTests(IsolatedDataTestCase):
     def test_ok_below_threshold(self):
         info = budget_state(47, limit=60, reserve=30)
         self.assertEqual(info["state"], "ok")
@@ -50,7 +51,7 @@ class BudgetStateTests(unittest.TestCase):
         self.assertEqual(budget_state(10, limit=60, reserve=-1)["state"], "invalid")
 
 
-class WarnDecisionTests(unittest.TestCase):
+class WarnDecisionTests(IsolatedDataTestCase):
     def test_no_warning_below_threshold(self):
         decision = warn_decision(47, utc_date="2026-12-07")
         self.assertFalse(decision["send"])
