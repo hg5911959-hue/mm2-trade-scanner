@@ -462,6 +462,11 @@ class WorkflowReliabilityTests(IsolatedDataTestCase):
             self.assertIn("test -s data/rblxvalue_latest.json", restore)
             self.assertNotIn("cash scanning and alert delivery continue without it", restore)
 
+    def test_robase_pricing_ci_cancels_superseded_runs_per_pull_request(self):
+        workflow = (ROOT / ".github/workflows/robase-pricing-tests.yml").read_text(encoding="utf-8")
+        self.assertIn("group: robase-pricing-tests-${{ github.event.pull_request.number || github.ref }}", workflow)
+        self.assertIn("cancel-in-progress: ${{ github.event_name == 'pull_request' }}", workflow)
+
     def test_robase_live_refresh_is_scoped_to_price_source_and_loader_changes(self):
         workflow = (ROOT / ".github/workflows/robase-pricing-tests.yml").read_text(encoding="utf-8")
         gate = workflow.split('if printf \'%s\\n\' "$changed_files" | grep -Fxq', 1)[1].split("; then", 1)[0]
