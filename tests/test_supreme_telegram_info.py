@@ -155,6 +155,7 @@ class SupremeTelegramInfoTests(IsolatedDataTestCase):
         self.assertEqual(message.count("Stability <code>Stable</code>"), 1)
         self.assertNotIn("Supreme: 160", message)
         self.assertNotIn("Stability: Stable", message)
+        self.assertIn("Supreme non-loss gate uses RBLXValue value_source_b only.", message)
         self.assertIn("SUPREME VALUE / REFERENCE INFO", message)
         self.assertIn("Supreme value is used for the non-loss gate", message)
 
