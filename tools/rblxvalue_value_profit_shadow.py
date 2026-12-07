@@ -62,8 +62,11 @@ def load_values_from_snapshot(
     if snapshot.get("source") != SOURCE:
         raise ValueError("RBLXValue snapshot source is not the official API archive")
     fields = snapshot.get("source_fields") or {}
-    if fields.get("value_source_b") != "Supreme Values (exclusive trade-price source)":
-        raise ValueError("snapshot does not identify value_source_b as the exclusive Supreme Values price source")
+    if fields.get("value_source_b") != (
+        "Supreme Values (exclusive item-value source; used only for the non-loss "
+        "eligibility gate, never for USD cash pricing or profit)"
+    ):
+        raise ValueError("snapshot does not identify value_source_b as the Supreme non-loss-only item-value source")
     for field in ("stability", "demand", "rarity"):
         if fields.get(field) != "RBLXValue":
             raise ValueError(f"snapshot does not identify {field} as an RBLXValue-only quality field")
