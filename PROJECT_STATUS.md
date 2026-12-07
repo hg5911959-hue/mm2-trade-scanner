@@ -6,14 +6,14 @@
 - Repository: `hg5911959-hue/mm2-trade-scanner`
 - Candidate PR: [#336](https://github.com/hg5911959-hue/mm2-trade-scanner/pull/336)
 - Candidate branch: `feature/dual-filter-mainline`
-- Candidate HEAD at checkpoint: `a0fd6a3ed8455ff90cb98c334513600504b0eb7c`
+- Candidate HEAD at 2026-12-07 verification: `1d6555db1ade2b508d5821d9069b9c9f0ffdb162`
 - PR remains open; latest status check says mergeable, but it is intentionally blocked by data storage/authorization requirements.
 - Issue [#330](https://github.com/hg5911959-hue/mm2-trade-scanner/issues/330) documents that the public `robase-daily-history` branch exposes Supreme-derived RBLXValue fields and daily history. Do not publish more of those records. No branch deletion or history rewrite without a tested, owner-approved migration/rollback.
 
 ## Latest verified CI
-- Scanner workflow run `47691939749`: success. All job steps passed, including full isolated tests twice, dashboard JS validation, Ruff, undefined/unused-name guard, typed-config Ruff and configured mypy.
-- ROBASE Pricing workflow run `47691939451`, job `146217978520`: success. Full 222-item snapshot validation through free Reader transport succeeded; Ruff installation and ROBASE lint succeeded; all earlier parser, Chroma 7D, archive, cash valuation, request-budget and breaker checks passed.
-- These CI results validate code/tests; they do **not** authorize merge or prove DUAL production operation.
+- Exact-head Scanner workflow run `47705036556`: success. The full isolated test suite passed twice; dashboard JS, repository Ruff, undefined/unused-name guard, stricter typed-config Ruff and configured mypy all passed.
+- Exact-head ROBASE Pricing workflow run `47705036560`, job `146257515416`: success. Parser, Chroma 7D workflow guards, archive integrity, cash valuation, API breaker/request-budget checks, full 222-item snapshot validation through free Reader transport and Ruff lint passed. Optional full 214-weapon Chroma archive dry-run was skipped by workflow scope.
+- Both workflows ran against the checkpoint commit and validate code/tests only; they do **not** authorize merge, verify private storage, or prove DUAL production operation.
 
 ## Implemented DUAL policy on candidate branch
 1. On the same offer, Supreme received total must be >= Supreme given total using exclusively RBLXValue `value_source_b`.
