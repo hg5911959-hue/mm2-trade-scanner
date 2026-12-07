@@ -1,7 +1,7 @@
 """Load a daily, exact-identity RBLXValue snapshot for value-profit shadow scans.
 
 This loader is deliberately offline: it never reads an API key or calls RBLXValue.
-Only value_source_b (Supreme Values) is used for trade-value calculations.
+Only value_source_b (Supreme Values) is used for item-value non-loss eligibility; it never determines USD cash prices or cash profit.
 """
 from __future__ import annotations
 
