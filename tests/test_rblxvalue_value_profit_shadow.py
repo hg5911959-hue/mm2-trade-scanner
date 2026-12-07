@@ -43,7 +43,7 @@ def snapshot(rows):
         "source_fields": {
             "value": "RBLXValue blended estimate (not used for trade pricing)",
             "value_source_a": "MM2Values (not used for trade pricing)",
-            "value_source_b": "Supreme Values (exclusive trade-price source)",
+            "value_source_b": "Supreme Values (exclusive item-value source; used only for the non-loss eligibility gate, never for USD cash pricing or profit)",
             "stability": "RBLXValue",
             "demand": "RBLXValue",
             "rarity": "RBLXValue",
@@ -90,6 +90,12 @@ class RblxValueValueProfitShadowTests(IsolatedDataTestCase):
         self.assertEqual(summary["supreme_numeric"], 214)
         self.assertEqual(summary["api_requests"], 0)
         self.assertEqual(summary["explicit_verified_aliases"], 1)
+
+    def test_legacy_trade_price_source_label_is_rejected(self):
+        data = snapshot([sample_row(i) for i in range(214)])
+        data["source_fields"]["value_source_b"] = "Supreme Values (exclusive trade-price source)"
+        with self.assertRaisesRegex(ValueError, "Supreme non-loss-only item-value source"):
+            load_values_from_snapshot(self.write_snapshot(data), today="2026-11-25")
 
     def test_missing_supreme_value_never_falls_back_to_other_sources(self):
         rows = [sample_row(i) for i in range(214)]
