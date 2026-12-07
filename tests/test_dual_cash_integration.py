@@ -192,7 +192,7 @@ class DualCashIntegrationTests(IsolatedDataTestCase):
                 "supreme_received": 12,
             },
         )
-        self.assertIn("SUPREME VALUE: 10 → 12", message)
+        self.assertIn("SUPREME VALUE (RBLXValue): 10 → 12", message)
 
     def test_dual_qualification_cannot_pass_without_supreme_gate(self):
         with patch.object(scanner, "qualifies_cash", return_value=True):
