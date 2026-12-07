@@ -324,3 +324,16 @@ The configured mypy job checks three typed modules, not the entire legacy `scann
 - RBLXValue requests_this_run=0. The rolling ledger on robase-daily-history showed 36/60 requests (60%); no API-budget breach.
 - The scan used the previous state-branch ROBASE fallback because the parallel refresh had not published at scan start. It loaded 222/222 rows, 202 verified and 20 unverified; the dedicated branch snapshot subsequently published 222/222 verified at 00:08:52Z. The next scan (#47586916280) must confirm it consumed that dedicated snapshot.
 - Duplicate raw feed records=0; identity map 214/214; non-weapon exclusions=8.
+
+## Live production verification — 2026-12-07 (authoritative latest checkpoint)
+
+- PR #336 is merged to `main`; merge commit: `d917fab80433b205d14f21e88bb9f5a74543e9d6`.
+- Main CI run `47893036363`, ROBASE pricing run `47893036452`, and RBLXValue daily run `47893036489` completed successfully.
+- Live scheduler run `47893036549` completed successfully. Its reusable scanner job `146888098614` completed 16/16 scan cycles and uploaded scanner state, diagnostics, and API safety ledger. The state-persistence job `146899724166` validated and persisted the state and verified the successful-scan timestamp.
+- Production scan environment had `CASH_FILTER=true`. The production code path calls `evaluate_dual_cash_listing` and `qualifies_dual_cash`: both the Chroma 7D cash-profit gate and the same-offer Supreme non-loss gate are required. The Supreme values are loaded offline from RBLXValue `value_source_b`; snapshot contained 214/214 numeric Supreme weapon values, with 212 Stability values. No live RBLXValue requests were made by scan cycles.
+- Cash catalogue loaded 222/222 rows; 200 currently verified and 22 unverified. Unverified rows remain ineligible. Feed pagination was complete on all sampled cycles, with seen-boundary lookahead; cycle 16 reached 560 API posts, and duplicate raw feed records were zero.
+- First scan cycle: 2 opportunities qualified; Telegram accepted one alert (`message_id=12958`). The second listing's delivery result was uncertain and was quarantined; do not resend unless Telegram history independently confirms it was not delivered.
+- Cycles 2–16 had zero new qualified opportunities, so zero new trade alerts were expected. This explains a 15-minute quiet period; it is not evidence of a stopped scanner.
+- The maintenance notice `unknown-item-id-catalogue` was sent during cycle 12 at `2026-12-07T18:53:03Z`. Unknown BloxSwaps ID `cmazobvft0044nu70bs6aukrr` was rejected from the affected listing without guessing an identity; it was not allowed to contaminate valuation. Scanning continued, with the later cycles successful.
+- RBLXValue request budget at end of run: 0 scan-cycle requests; daily cap remains 60. Telegram preflight `getMe/getChat` passed before scanning.
+- This supersedes earlier status statements in this document that described PR #336 as unmerged or production DUAL as unverified. Do not interpret the old historical sections below as the current release state.
