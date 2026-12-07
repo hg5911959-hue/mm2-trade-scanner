@@ -46,8 +46,8 @@ on:
       - "tests/test_robase_daily_history_workflow.py"
 
 concurrency:
-  group: robase-pricing-tests-${{ github.repository }}
-  cancel-in-progress: false
+  group: robase-pricing-tests-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 permissions:
   contents: read
