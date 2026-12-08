@@ -11,7 +11,7 @@ class RobaseRefreshSchedulerWatchdogTests(IsolatedDataTestCase):
         scheduler = (ROOT / ".github/workflows/scan-scheduler.yml").read_text(encoding="utf-8")
         refresh = (ROOT / ".github/workflows/robase-chromas-7d-refresh.yml").read_text(encoding="utf-8")
 
-        scan_job = scheduler.split("  scan:\\n", 1)[1].split("  refresh-robase-prices:", 1)[0]
+        scan_job = scheduler.split("  scan:\n", 1)[1].split("  refresh-robase-prices:", 1)[0]
         refresh_job = scheduler.split("  refresh-robase-prices:", 1)[1].split("  continue-scan-loop:", 1)[0]
         self.assertIn("needs: refresh-robase-prices", scan_job)
         self.assertIn("needs.refresh-robase-prices.result == 'success'", scan_job)
