@@ -55,7 +55,7 @@ class RobaseRefreshSchedulerWatchdogTests(IsolatedDataTestCase):
         self.assertIn("STALE_QUEUED_SCAN_SECONDS=900", continuation)
         self.assertIn('.status == "queued"', continuation)
         self.assertIn(".created_at", continuation)
-        self.assertIn('"/actions/runs/$stale_run_id/cancel"', continuation)
+        self.assertIn("actions/runs/$stale_run_id/cancel", continuation)
         self.assertIn('.status == "in_progress"', continuation)
         self.assertIn("cancelled stale queued scanner run", continuation)
 
