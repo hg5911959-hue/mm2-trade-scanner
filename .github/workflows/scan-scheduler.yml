@@ -70,6 +70,42 @@ jobs:
       actions: write
       contents: read
     steps:
+      - name: Cancel stale queued scanner runs before acquiring scanner concurrency
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          STALE_QUEUED_SCAN_SECONDS=900
+          now_epoch="$(date +%s)"
+          for workflow in scan-scheduler.yml scan.yml; do
+            workflow_id="$(gh api "/repos/$GITHUB_REPOSITORY/actions/workflows" --jq --arg path ".github/workflows/$workflow" '.workflows[] | select(.path == $path) | .id' 2>/dev/null || true)"
+            if [ -z "$workflow_id" ]; then
+              echo "::warning::Could not resolve scanner workflow id for $workflow; continuing to the next workflow."
+              continue
+            fi
+            runs_url="/repos/$GITHUB_REPOSITORY/actions/workflows/$workflow_id/runs?per_page=100"
+            response="$(gh api "$runs_url")"
+            stale_queued_ids="$(printf '%s' "$response" | jq -r --argjson now "$now_epoch" --argjson stale "$STALE_QUEUED_SCAN_SECONDS" '
+              [.workflow_runs[]
+                | select(.head_branch == "main"
+                  and .status == "queued"
+                  and ($now - ((.created_at // "") | try fromdateiso8601 catch 0)) > $stale)
+                | .id] | .[]')"
+            while IFS= read -r stale_run_id; do
+              [ -n "$stale_run_id" ] || continue
+              if gh api --method POST "/repos/$GITHUB_REPOSITORY/actions/runs/$stale_run_id/cancel" >/dev/null 2>&1; then
+                echo "[queue-recovery] cancelled stale queued scanner run $stale_run_id (older than $STALE_QUEUED_SCAN_SECONDS seconds)."
+              else
+                status="$(gh api "/repos/$GITHUB_REPOSITORY/actions/runs/$stale_run_id" --jq '.status' 2>/dev/null || echo unknown)"
+                if [ "$status" = "queued" ]; then
+                  echo "::error::Could not cancel stale queued scanner run $stale_run_id; refusing to queue behind it."
+                  exit 1
+                fi
+                echo "[queue-recovery] stale scanner run $stale_run_id transitioned to '$status'; no longer a queued blocker."
+              fi
+            done <<< "$stale_queued_ids"
+          done
+
       - name: Ensure a fresh published chromas.gg 7D snapshot is available
         env:
           GH_TOKEN: ${{ github.token }}
