@@ -52,10 +52,10 @@ jobs:
       TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
       HEALTHCHECKS_PING_URL: ${{ secrets.HEALTHCHECKS_PING_URL }}
 
-  # Dispatch price refresh independently from the scanner job. A stale or
-  # slow feed scan must never delay ROBASE price refresh.
+  # Live scans must not evaluate listings against a stale or unpublished Chroma 7D snapshot.
+  # The refresh remains an independent workflow; only the scan waits for its verified result.
   refresh-robase-prices:
-    name: Dispatch independent ROBASE price refresh
+    name: Ensure fresh Chroma 7D prices before scan
     if: >-
       ${{
         github.event_name != 'workflow_dispatch' ||
