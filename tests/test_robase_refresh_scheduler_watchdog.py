@@ -88,3 +88,4 @@ class RobaseRefreshSchedulerWatchdogTests(IsolatedDataTestCase):
         self.assertIn("STALE_QUEUED_SCAN_SECONDS=900", refresh_job)
         self.assertIn("actions/runs/$stale_run_id/cancel", refresh_job)
         self.assertIn("cancelled stale queued scanner run", refresh_job)
+        self.assertNotIn("--jq --arg path", refresh_job)
