@@ -7,26 +7,34 @@ ROOT = Path(__file__).resolve().parents[1]
 
 
 class RobaseRefreshSchedulerWatchdogTests(IsolatedDataTestCase):
-    def test_automated_scheduler_dispatches_price_refresh_independently(self):
+    def test_automated_scheduler_gates_live_scans_on_fresh_chroma_prices(self):
         scheduler = (ROOT / ".github/workflows/scan-scheduler.yml").read_text(encoding="utf-8")
         refresh = (ROOT / ".github/workflows/robase-chromas-7d-refresh.yml").read_text(encoding="utf-8")
 
+        scan_job = scheduler.split("  scan:\n", 1)[1].split(
+            "  refresh-robase-prices:", 1
+        )[0]
         refresh_job = scheduler.split("  refresh-robase-prices:", 1)[1].split(
             "  continue-scan-loop:", 1
         )[0]
+        self.assertIn("needs: refresh-robase-prices", scan_job)
+        self.assertIn("needs.refresh-robase-prices.result == 'success'", scan_job)
         self.assertIn("actions: write", refresh_job)
-        self.assertIn("timeout-minutes: 2", refresh_job)
+        self.assertIn("contents: read", refresh_job)
+        self.assertIn("timeout-minutes: 18", refresh_job)
         self.assertIn("group: robase-refresh-dispatch", refresh_job)
         self.assertIn("cancel-in-progress: false", refresh_job)
         self.assertIn("actions/workflows/$workflow_id/runs?per_page=20", refresh_job)
-        self.assertIn("active_refreshes=", refresh_job)
-        self.assertIn("already queued or active; skipping duplicate dispatch", refresh_job)
-        self.assertIn("Could not verify active ROBASE refresh runs", refresh_job)
+        self.assertIn("check_snapshot 1800", refresh_job)
+        self.assertIn("check_snapshot 900", refresh_job)
+        self.assertIn("chromas_gg_7d_price", refresh_job)
+        self.assertIn("last_checked_at_utc", refresh_job)
+        self.assertIn("waiting for Chroma 7D refresh run", refresh_job)
         self.assertIn("github.event_name != 'workflow_dispatch'", refresh_job)
-        self.assertIn("inputs.auto_chain && !inputs.dry_run", refresh_job)
+        self.assertIn("!inputs.dry_run", refresh_job)
         self.assertIn(".github/workflows/robase-chromas-7d-refresh.yml", refresh_job)
         self.assertIn("gh api --method POST", refresh_job)
-        self.assertIn("independent ROBASE 222-item refresh dispatched in parallel", refresh_job)
+        self.assertIn("live scan withheld", refresh_job)
         self.assertNotIn("needs:", refresh_job)
 
         continuation = scheduler.split("  continue-scan-loop:", 1)[1]
@@ -49,10 +57,10 @@ class RobaseRefreshSchedulerWatchdogTests(IsolatedDataTestCase):
         scheduler = (ROOT / ".github/workflows/scan-scheduler.yml").read_text(encoding="utf-8")
         continuation = scheduler.split("  continue-scan-loop:", 1)[1]
         self.assertIn("STALE_QUEUED_SCAN_SECONDS=900", continuation)
-        self.assertIn('select(.status == "queued")', continuation)
+        self.assertIn('.status == "queued"', continuation)
         self.assertIn(".created_at", continuation)
         self.assertIn('"/actions/runs/$stale_run_id/cancel"', continuation)
-        self.assertIn('select(.status == "in_progress")', continuation)
+        self.assertIn('.status == "in_progress"', continuation)
         self.assertIn("cancelled stale queued scanner run", continuation)
 
 
@@ -62,6 +70,6 @@ class RobaseRefreshSchedulerWatchdogTests(IsolatedDataTestCase):
         refresh_job = scheduler.split("  refresh-robase-prices:", 1)[1].split("  continue-scan-loop:", 1)[0]
         self.assertIn("needs: refresh-robase-prices", scan_job)
         self.assertIn("needs.refresh-robase-prices.result == 'success'", scan_job)
-        self.assertIn("wait for the published chromas.gg 7D snapshot", refresh_job)
+        self.assertIn("Ensure a fresh published chromas.gg 7D snapshot is available", refresh_job)
         self.assertIn("last_checked_at_utc", refresh_job)
         self.assertIn("timeout-minutes: 18", refresh_job)
