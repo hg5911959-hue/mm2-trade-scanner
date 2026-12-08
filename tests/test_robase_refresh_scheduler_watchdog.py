@@ -54,3 +54,14 @@ class RobaseRefreshSchedulerWatchdogTests(IsolatedDataTestCase):
         self.assertIn('"/actions/runs/$stale_run_id/cancel"', continuation)
         self.assertIn('select(.status == "in_progress")', continuation)
         self.assertIn("cancelled stale queued scanner run", continuation)
+
+
+    def test_live_scan_waits_for_fresh_chroma_7d_snapshot(self):
+        scheduler = (ROOT / ".github/workflows/scan-scheduler.yml").read_text(encoding="utf-8")
+        scan_job = scheduler.split("  scan:\\n", 1)[1].split("  refresh-robase-prices:", 1)[0]
+        refresh_job = scheduler.split("  refresh-robase-prices:", 1)[1].split("  continue-scan-loop:", 1)[0]
+        self.assertIn("needs: refresh-robase-prices", scan_job)
+        self.assertIn("needs.refresh-robase-prices.result == 'success'", scan_job)
+        self.assertIn("wait for the published chromas.gg 7D snapshot", refresh_job)
+        self.assertIn("last_checked_at_utc", refresh_job)
+        self.assertIn("timeout-minutes: 18", refresh_job)
