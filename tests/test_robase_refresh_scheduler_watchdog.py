@@ -78,3 +78,13 @@ class RobaseRefreshSchedulerWatchdogTests(IsolatedDataTestCase):
                 "      - name: Restore dedicated chromas.gg 7d price snapshot", 1
             )[1].split("      - name:", 1)[0]
             self.assertIn('raise SystemExit("stale Chroma 7D snapshot; scan withheld")', restore)
+
+
+    def test_stale_scanner_queue_is_cleared_before_scan_job_acquires_concurrency(self):
+        scheduler = (ROOT / ".github/workflows/scan-scheduler.yml").read_text(encoding="utf-8")
+        refresh_job = scheduler.split("  refresh-robase-prices:", 1)[1].split("  continue-scan-loop:", 1)[0]
+        self.assertIn("Cancel stale queued scanner runs before acquiring scanner concurrency", refresh_job)
+        self.assertIn("scan-scheduler.yml scan.yml", refresh_job)
+        self.assertIn("STALE_QUEUED_SCAN_SECONDS=900", refresh_job)
+        self.assertIn("actions/runs/$stale_run_id/cancel", refresh_job)
+        self.assertIn("cancelled stale queued scanner run", refresh_job)
