@@ -35,6 +35,12 @@ permissions:
 jobs:
   scan:
     name: Run the reusable MM2 scanner
+    needs: refresh-robase-prices
+    if: >-
+      ${{ always() && (
+        needs.refresh-robase-prices.result == 'success' ||
+        (github.event_name == 'workflow_dispatch' && inputs.dry_run && needs.refresh-robase-prices.result == 'skipped')
+      ) }}
     permissions:
       actions: read
       contents: write
@@ -53,48 +59,147 @@ jobs:
     if: >-
       ${{
         github.event_name != 'workflow_dispatch' ||
-        (inputs.auto_chain && !inputs.dry_run)
+        !inputs.dry_run
       }}
     runs-on: ubuntu-latest
-    timeout-minutes: 2
+    timeout-minutes: 18
     concurrency:
       group: robase-refresh-dispatch
       cancel-in-progress: false
     permissions:
       actions: write
+      contents: read
     steps:
-      - name: Dispatch the dedicated 222-item ROBASE refresh
+      - name: Ensure a fresh published chromas.gg 7D snapshot is available
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
           workflow_id="$(gh api "/repos/$GITHUB_REPOSITORY/actions/workflows" --jq '.workflows[] | select(.path == ".github/workflows/robase-chromas-7d-refresh.yml") | .id' 2>/dev/null || true)"
           if [ -z "$workflow_id" ]; then
-            echo "::warning::Could not resolve ROBASE refresh workflow id; price refresh dispatch skipped."
-            exit 0
+            echo "::error::Could not resolve the Chroma 7D refresh workflow; refusing to scan with an unverified price snapshot."
+            exit 1
           fi
 
           workflow_state="$(gh api "/repos/$GITHUB_REPOSITORY/actions/workflows/$workflow_id" --jq '.state' 2>/dev/null || echo unknown)"
           if [ "$workflow_state" != "active" ]; then
-            echo "[chain] ROBASE refresh workflow state is '$workflow_state'; respecting disabled or unknown state."
-            exit 0
+            echo "::error::Chroma 7D refresh workflow state is '$workflow_state'; refusing a live scan with potentially stale prices."
+            exit 1
           fi
 
-          active_refreshes="$(gh api "/repos/$GITHUB_REPOSITORY/actions/workflows/$workflow_id/runs?per_page=20" --jq '[.workflow_runs[] | select(.status != "completed")] | length' 2>/dev/null || echo unknown)"
-          if ! [[ "$active_refreshes" =~ ^[0-9]+$ ]]; then
-            echo "::warning::Could not verify active ROBASE refresh runs; skipping duplicate dispatch and leaving the scheduled fallback enabled."
+          check_snapshot() {
+            local max_age_seconds="$1"
+            local encoded
+            encoded="$(gh api "/repos/$GITHUB_REPOSITORY/contents/data/robase_prices.json?ref=robase-prices" --jq '.content' 2>/dev/null || true)"
+            [ -n "$encoded" ] || return 1
+            printf '%s' "$encoded" | base64 --decode > "$RUNNER_TEMP/robase_prices.json" || return 1
+            python - "$RUNNER_TEMP/robase_prices.json" "$max_age_seconds" <<'PY'
+          import json
+          import sys
+          from datetime import datetime, timezone
+          from pathlib import Path
+
+          path = Path(sys.argv[1])
+          max_age = int(sys.argv[2])
+          try:
+              data = json.loads(path.read_text(encoding="utf-8"))
+              rows = data.get("items")
+              if (
+                  data.get("schema_version") != 6
+                  or data.get("price_basis") != "chromas_gg_7d_price"
+                  or data.get("catalog_complete") is not True
+                  or data.get("catalog_expected_count") != 222
+                  or not isinstance(rows, list)
+                  or len(rows) != 222
+              ):
+                  raise ValueError("snapshot schema or 222-item catalogue is invalid")
+              now = datetime.now(timezone.utc).timestamp()
+              for row in rows:
+                  if row.get("status") != "verified" or row.get("price_basis") != "chromas_gg_7d_price":
+                      raise ValueError("snapshot contains an unverified or wrong-basis item")
+                  checked = datetime.fromisoformat(str(row.get("last_checked_at_utc") or "").replace("Z", "+00:00"))
+                  if checked.tzinfo is None or checked.utcoffset() is None:
+                      raise ValueError("item verification timestamp is not timezone-aware")
+                  age = now - checked.astimezone(timezone.utc).timestamp()
+                  if not 0 <= age <= max_age:
+                      raise ValueError(f"item page is stale or future-dated ({age:.0f}s)")
+          except (OSError, UnicodeDecodeError, json.JSONDecodeError, TypeError, ValueError) as exc:
+              print(f"[price-gate] snapshot not fresh: {exc}")
+              raise SystemExit(1)
+          print(f"[price-gate] PASS: 222/222 Chroma.gg 7D item pages are within {max_age}s")
+          PY
+          }
+
+          if check_snapshot 1800; then
+            echo "[price-gate] published Chroma.gg 7D snapshot is fresh; no refresh wait needed."
             exit 0
           fi
-          if [ "$active_refreshes" -gt 0 ]; then
-            echo "[chain] $active_refreshes ROBASE refresh run(s) already queued or active; skipping duplicate dispatch."
-            exit 0
+          echo "[price-gate] snapshot is older than 30 minutes or invalid; waiting for a verified refresh before scanning."
+
+          runs_url="/repos/$GITHUB_REPOSITORY/actions/workflows/$workflow_id/runs?per_page=20"
+          runs_json="$(gh api "$runs_url")"
+          now_epoch="$(date +%s)"
+          stale_refresh_ids="$(printf '%s' "$runs_json" | jq -r --argjson now "$now_epoch" '
+            [.workflow_runs[]
+              | select(.status == "queued"
+                and ($now - ((.created_at // "") | try fromdateiso8601 catch 0)) > 900)
+              | .id] | .[]')"
+          while IFS= read -r stale_run_id; do
+            [ -n "$stale_run_id" ] || continue
+            gh api --method POST "/repos/$GITHUB_REPOSITORY/actions/runs/$stale_run_id/cancel" >/dev/null
+            echo "[price-gate] cancelled stale queued Chroma refresh run $stale_run_id."
+          done <<< "$stale_refresh_ids"
+
+          runs_json="$(gh api "$runs_url")"
+          refresh_run_id="$(printf '%s' "$runs_json" | jq -r --argjson now "$now_epoch" '
+            [.workflow_runs[]
+              | select(.status == "in_progress"
+                or (.status == "queued"
+                  and ($now - ((.created_at // "") | try fromdateiso8601 catch 0)) <= 900))]
+            | sort_by(.created_at) | last | .id // empty')"
+
+          if [ -z "$refresh_run_id" ]; then
+            dispatch_started_epoch="$(date +%s)"
+            gh api --method POST "/repos/$GITHUB_REPOSITORY/actions/workflows/$workflow_id/dispatches" -f ref=main
+            for attempt in $(seq 1 30); do
+              runs_json="$(gh api "$runs_url")"
+              refresh_run_id="$(printf '%s' "$runs_json" | jq -r --argjson started "$dispatch_started_epoch" '
+                [.workflow_runs[]
+                  | select(.event == "workflow_dispatch"
+                    and ((.created_at // "") | try fromdateiso8601 catch 0) >= $started)]
+                | sort_by(.created_at) | last | .id // empty')"
+              [ -n "$refresh_run_id" ] && break
+              sleep 2
+            done
           fi
 
-          if gh api --method POST "/repos/$GITHUB_REPOSITORY/actions/workflows/$workflow_id/dispatches" -f ref=main; then
-            echo "[chain] independent ROBASE 222-item refresh dispatched in parallel with the scanner."
-          else
-            echo "::warning::ROBASE refresh dispatch failed; the scheduled refresh remains enabled as fallback."
+          if [ -z "$refresh_run_id" ]; then
+            echo "::error::Could not identify the Chroma 7D refresh run after dispatch."
+            exit 1
           fi
+          echo "[price-gate] waiting for Chroma 7D refresh run $refresh_run_id."
+
+          for attempt in $(seq 1 90); do
+            run_json="$(gh api "/repos/$GITHUB_REPOSITORY/actions/runs/$refresh_run_id")"
+            status="$(printf '%s' "$run_json" | jq -r '.status // "unknown"')"
+            conclusion="$(printf '%s' "$run_json" | jq -r '.conclusion // empty')"
+            if [ "$status" = "completed" ]; then
+              if [ "$conclusion" != "success" ]; then
+                echo "::error::Chroma 7D refresh run $refresh_run_id completed with '$conclusion'; live scan withheld to avoid consuming listings with stale prices."
+                exit 1
+              fi
+              if check_snapshot 900; then
+                echo "[price-gate] refreshed 222-item Chroma.gg 7D snapshot verified and published."
+                exit 0
+              fi
+              echo "::error::Refresh succeeded but its published snapshot failed independent freshness validation."
+              exit 1
+            fi
+            sleep 10
+          done
+
+          echo "::error::Timed out waiting for the Chroma 7D snapshot; live scan withheld rather than marking unpriced listings as processed."
+
 
   continue-scan-loop:
     name: Continue the ten-minute scan loop
@@ -156,11 +261,34 @@ jobs:
             exit 0
           fi
 
+          STALE_QUEUED_SCAN_SECONDS=900
+          now_epoch="$(date +%s)"
           active_count=0
           for workflow in scan-scheduler.yml scan.yml; do
-            response="$(gh api "/repos/$GITHUB_REPOSITORY/actions/workflows/$workflow/runs?per_page=100")"
-            count="$(printf '%s' "$response" | jq --arg current "$CURRENT_RUN_ID" \
-              '[.workflow_runs[] | select(.head_branch == "main" and .status != "completed" and ((.id | tostring) != $current))] | length')"
+            runs_url="/repos/$GITHUB_REPOSITORY/actions/workflows/$workflow/runs?per_page=100"
+            response="$(gh api "$runs_url")"
+            stale_queued_ids="$(printf '%s' "$response" | jq -r --arg current "$CURRENT_RUN_ID" --argjson now "$now_epoch" --argjson stale "$STALE_QUEUED_SCAN_SECONDS" '
+              [.workflow_runs[]
+                | select(.head_branch == "main"
+                  and .status == "queued"
+                  and ((.id | tostring) != $current)
+                  and ($now - ((.created_at // "") | try fromdateiso8601 catch 0)) > $stale)
+                | .id] | .[]')"
+            while IFS= read -r stale_run_id; do
+              [ -n "$stale_run_id" ] || continue
+              gh api --method POST "/repos/$GITHUB_REPOSITORY/actions/runs/$stale_run_id/cancel" >/dev/null
+              echo "[chain] cancelled stale queued scanner run $stale_run_id (older than $STALE_QUEUED_SCAN_SECONDS seconds)."
+            done <<< "$stale_queued_ids"
+
+            response="$(gh api "$runs_url")"
+            count="$(printf '%s' "$response" | jq --arg current "$CURRENT_RUN_ID" --argjson now "$now_epoch" --argjson stale "$STALE_QUEUED_SCAN_SECONDS" '
+              [.workflow_runs[]
+                | select(.head_branch == "main"
+                  and ((.id | tostring) != $current)
+                  and (.status == "in_progress"
+                    or (.status == "queued"
+                      and ($now - ((.created_at // "") | try fromdateiso8601 catch 0)) <= $stale))]
+              ] | length')"
             active_count=$((active_count + count))
           done
           if [ "$active_count" -gt 0 ]; then
