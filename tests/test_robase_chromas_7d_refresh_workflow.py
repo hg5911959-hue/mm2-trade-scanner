@@ -28,7 +28,7 @@ class RobaseChromas7DRefreshWorkflowTests(IsolatedDataTestCase):
         self.assertIn("chromas_gg_7d_price", workflow)
         self.assertIn('catalog["cash_eligible_count"] >= 8', workflow)
 
-    def test_scanner_uses_state_fallback_and_keeps_feed_scanning_when_dedicated_snapshot_is_missing_or_stale(self):
+    def test_scanner_uses_state_fallback_and_withholds_feed_processing_when_snapshot_is_missing_or_stale(self):
         workflow = (ROOT / ".github/workflows/scan.yml").read_text(encoding="utf-8")
         self.assertIn("Restore dedicated chromas.gg 7d price snapshot", workflow)
         self.assertIn("refs/remotes/origin/robase-prices:data/robase_prices.json", workflow)
@@ -36,6 +36,7 @@ class RobaseChromas7DRefreshWorkflowTests(IsolatedDataTestCase):
         self.assertIn('snapshot["last_refresh_status"] = "failed"', workflow)
         self.assertIn("age > 30 * 60", workflow)
         self.assertIn("stale rows are ineligible", workflow)
+        self.assertIn("stale Chroma 7D snapshot; scan withheld", workflow)
         self.assertIn("Daily ROBASE history skipped", workflow)
         self.assertNotIn("python -m tools.robase_prices --output data/robase_prices.json", workflow)
         cleanup = workflow.split("      - name: Prepare state artifact", 1)[1].split("      - name:", 1)[0]

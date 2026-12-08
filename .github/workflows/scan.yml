@@ -159,7 +159,8 @@ jobs:
                   json.dumps(snapshot, ensure_ascii=False, sort_keys=True, separators=(",", ":")) + "\n",
                   encoding="utf-8",
               )
-              print("::warning::ROBASE snapshot is near or past the per-page freshness boundary; stale rows are ineligible, but BloxSwaps scanning will continue.")
+              print("::error::ROBASE snapshot is near or past the per-page freshness boundary; stale rows are ineligible, refusing to process listings with stale Chroma 7D prices.")
+              raise SystemExit("stale Chroma 7D snapshot; scan withheld")
           PY
 
       - name: Archive one daily ROBASE rolling-sales snapshot
