@@ -78,7 +78,7 @@ jobs:
           STALE_QUEUED_SCAN_SECONDS=900
           now_epoch="$(date +%s)"
           for workflow in scan-scheduler.yml scan.yml; do
-            workflow_id="$(gh api "/repos/$GITHUB_REPOSITORY/actions/workflows" --jq --arg path ".github/workflows/$workflow" '.workflows[] | select(.path == $path) | .id' 2>/dev/null || true)"
+            workflow_id="$(gh api "/repos/$GITHUB_REPOSITORY/actions/workflows" --jq ".workflows[] | select(.path == \".github/workflows/$workflow\") | .id" 2>/dev/null || true)"
             if [ -z "$workflow_id" ]; then
               echo "::warning::Could not resolve scanner workflow id for $workflow; continuing to the next workflow."
               continue
