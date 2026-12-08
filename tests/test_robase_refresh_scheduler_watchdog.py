@@ -89,3 +89,13 @@ class RobaseRefreshSchedulerWatchdogTests(IsolatedDataTestCase):
         self.assertIn("actions/runs/$stale_run_id/cancel", refresh_job)
         self.assertIn("cancelled stale queued scanner run", refresh_job)
         self.assertNotIn("--jq --arg path", refresh_job)
+
+
+    def test_stale_scan_recovery_uses_force_cancel_when_normal_cancel_fails(self):
+        scheduler = (ROOT / ".github/workflows/scan-scheduler.yml").read_text(encoding="utf-8")
+        refresh_job = scheduler.split("  refresh-robase-prices:", 1)[1].split("  continue-scan-loop:", 1)[0]
+        continuation = scheduler.split("  continue-scan-loop:", 1)[1]
+        self.assertIn("force-cancel", refresh_job)
+        self.assertIn("force-cancel", continuation)
+        self.assertIn("cancel endpoint failed; trying force-cancel", refresh_job)
+        self.assertIn("cancel endpoint failed; trying force-cancel", continuation)
