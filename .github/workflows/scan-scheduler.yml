@@ -96,12 +96,17 @@ jobs:
               if gh api --method POST "/repos/$GITHUB_REPOSITORY/actions/runs/$stale_run_id/cancel" >/dev/null 2>&1; then
                 echo "[queue-recovery] cancelled stale queued scanner run $stale_run_id (older than $STALE_QUEUED_SCAN_SECONDS seconds)."
               else
-                status="$(gh api "/repos/$GITHUB_REPOSITORY/actions/runs/$stale_run_id" --jq '.status' 2>/dev/null || echo unknown)"
-                if [ "$status" = "queued" ]; then
-                  echo "::error::Could not cancel stale queued scanner run $stale_run_id; refusing to queue behind it."
-                  exit 1
+                echo "[queue-recovery] cancel endpoint failed; trying force-cancel for stale queued scanner run $stale_run_id."
+                if gh api --method POST "/repos/$GITHUB_REPOSITORY/actions/runs/$stale_run_id/force-cancel" >/dev/null 2>&1; then
+                  echo "[queue-recovery] force-cancelled stale queued scanner run $stale_run_id."
+                else
+                  status="$(gh api "/repos/$GITHUB_REPOSITORY/actions/runs/$stale_run_id" --jq '.status' 2>/dev/null || echo unknown)"
+                  if [ "$status" = "queued" ]; then
+                    echo "::error::Could not cancel or force-cancel stale queued scanner run $stale_run_id; refusing to queue behind it."
+                    exit 1
+                  fi
+                  echo "[queue-recovery] stale scanner run $stale_run_id transitioned to '$status'; no longer a queued blocker."
                 fi
-                echo "[queue-recovery] stale scanner run $stale_run_id transitioned to '$status'; no longer a queued blocker."
               fi
             done <<< "$stale_queued_ids"
           done
@@ -312,8 +317,21 @@ jobs:
                 | .id] | .[]')"
             while IFS= read -r stale_run_id; do
               [ -n "$stale_run_id" ] || continue
-              gh api --method POST "/repos/$GITHUB_REPOSITORY/actions/runs/$stale_run_id/cancel" >/dev/null
-              echo "[chain] cancelled stale queued scanner run $stale_run_id (older than $STALE_QUEUED_SCAN_SECONDS seconds)."
+              if gh api --method POST "/repos/$GITHUB_REPOSITORY/actions/runs/$stale_run_id/cancel" >/dev/null 2>&1; then
+                echo "[chain] cancelled stale queued scanner run $stale_run_id (older than $STALE_QUEUED_SCAN_SECONDS seconds)."
+              else
+                echo "[chain] cancel endpoint failed; trying force-cancel for stale queued scanner run $stale_run_id."
+                if gh api --method POST "/repos/$GITHUB_REPOSITORY/actions/runs/$stale_run_id/force-cancel" >/dev/null 2>&1; then
+                  echo "[chain] force-cancelled stale queued scanner run $stale_run_id."
+                else
+                  status="$(gh api "/repos/$GITHUB_REPOSITORY/actions/runs/$stale_run_id" --jq '.status' 2>/dev/null || echo unknown)"
+                  if [ "$status" = "queued" ]; then
+                    echo "::error::Could not cancel or force-cancel stale queued scanner run $stale_run_id; refusing to dispatch another scan."
+                    exit 1
+                  fi
+                  echo "[chain] stale scanner run $stale_run_id transitioned to '$status'; no longer a queued blocker."
+                fi
+              fi
             done <<< "$stale_queued_ids"
 
             response="$(gh api "$runs_url")"
