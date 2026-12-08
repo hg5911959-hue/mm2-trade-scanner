@@ -43,3 +43,14 @@ class RobaseRefreshSchedulerWatchdogTests(IsolatedDataTestCase):
         self.assertIn("until a fresh, verified ROBASE price snapshot is available.", scanner)
         self.assertNotIn("until prices are manually verified.", scanner)
         self.assertNotIn("RBLXVALUE_API_KEY", scheduler)
+
+
+    def test_stale_queued_scan_run_does_not_block_scheduler_continuation(self):
+        scheduler = (ROOT / ".github/workflows/scan-scheduler.yml").read_text(encoding="utf-8")
+        continuation = scheduler.split("  continue-scan-loop:", 1)[1]
+        self.assertIn("STALE_QUEUED_SCAN_SECONDS=900", continuation)
+        self.assertIn('select(.status == "queued")', continuation)
+        self.assertIn(".created_at", continuation)
+        self.assertIn('"/actions/runs/$stale_run_id/cancel"', continuation)
+        self.assertIn('select(.status == "in_progress")', continuation)
+        self.assertIn("cancelled stale queued scanner run", continuation)
