@@ -69,3 +69,12 @@ class RobaseRefreshSchedulerWatchdogTests(IsolatedDataTestCase):
         self.assertIn("Ensure a fresh published chromas.gg 7D snapshot is available", refresh_job)
         self.assertIn("last_checked_at_utc", refresh_job)
         self.assertIn("timeout-minutes: 18", refresh_job)
+
+
+    def test_live_scan_withholds_feed_processing_if_snapshot_ages_while_queued(self):
+        for name in ("scan.yml", "scan-core.yml"):
+            workflow = (ROOT / ".github/workflows" / name).read_text(encoding="utf-8")
+            restore = workflow.split(
+                "      - name: Restore dedicated chromas.gg 7d price snapshot", 1
+            )[1].split("      - name:", 1)[0]
+            self.assertIn('raise SystemExit("stale Chroma 7D snapshot; scan withheld")', restore)
