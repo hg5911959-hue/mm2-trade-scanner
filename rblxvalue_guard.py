@@ -467,7 +467,8 @@ def is_ad_renewal_required(status: int, detail: str) -> bool:
     has_ad_reference = any(term in text for term in (" ad ", " ads ", "advert", "advertising"))
     has_renewal_action = any(term in text for term in (
         "renew", "renewal", "12 hour", "12-hour", "12h", "watch", "view",
-        "continue access", "restore access",
+        "continue access", "restore access", "required", "complete", "verification",
+        "activate", "reactivate", "unlock", "enable",
     ))
     challenge_response = any(term in text for term in (
         "cloudflare", "captcha", "challenge-platform", "cf-chl-", "cf-mitigated",
