@@ -110,10 +110,16 @@ jobs:
           PY
           )"
                 if [ "$queued_age_seconds" -gt "$STALE_QUEUED_SCAN_SECONDS" ]; then
-                  jobs_count="$(gh api "/repos/$GITHUB_REPOSITORY/actions/runs/$run_id/jobs?per_page=1" --jq '.total_count // (.jobs | length)' 2>/dev/null || echo unknown)"
-                  if [ "$jobs_count" = "0" ]; then
-                    echo "[recovery] ignoring orphaned queued run $run_id: age=$queued_age_seconds seconds and zero jobs."
+                  current_status="$(gh api "/repos/$GITHUB_REPOSITORY/actions/runs/$run_id" --jq '.status' 2>/dev/null || echo unknown)"
+                  if [ "$current_status" = "completed" ]; then
                     continue
+                  fi
+                  if [ "$current_status" = "queued" ]; then
+                    jobs_count="$(gh api "/repos/$GITHUB_REPOSITORY/actions/runs/$run_id/jobs?per_page=1" --jq '.total_count // (.jobs | length)' 2>/dev/null || echo unknown)"
+                    if [ "$jobs_count" = "0" ]; then
+                      echo "[recovery] ignoring orphaned queued run $run_id: age=$queued_age_seconds seconds and zero jobs."
+                      continue
+                    fi
                   fi
                 fi
               fi
