@@ -489,6 +489,12 @@ class RblxValueGuardTests(IsolatedDataTestCase):
         self.assertTrue(guard.is_ad_renewal_required(
             403, "Advertisement verification is required to continue access."
         ))
+        self.assertTrue(guard.is_ad_renewal_required(
+            403, "API key inactive until ad verification is completed."
+        ))
+        self.assertTrue(guard.is_ad_renewal_required(
+            403, "API key temporarily disabled; complete an advertisement to reactivate."
+        ))
         self.assertFalse(guard.is_ad_renewal_required(
             403, "API key invalid and revoked"
         ))
