@@ -324,6 +324,8 @@ class WorkflowReliabilityTests(IsolatedDataTestCase):
         self.assertEqual(scheduler.count('select(.head_branch == "main" and .status != "completed")'), 1)
         self.assertIn("STALE_QUEUED_SCAN_SECONDS=900", scheduler)
         self.assertIn('actions/runs/$run_id/jobs?per_page=1', scheduler)
+        self.assertIn('actions/runs/$run_id" --jq \'.status\'', scheduler)
+        self.assertIn('if [ "$current_status" = "queued" ]; then', scheduler)
         self.assertIn("ignoring orphaned queued run", scheduler)
         self.assertIn("zero jobs", scheduler)
         self.assertNotIn("continue-scan-loop:", scheduler)
