@@ -426,7 +426,7 @@ This section supersedes the earlier 07:37 checkpoint above. Keep the older text 
 
 ## Main branch and deduplication fix
 
-- Current main commit: `83f3eb436367c83f675e417e71c6222334650740`.
+- Runtime code commit after PR #347: `83f3eb436367c83f675e417e71c6222334650740`. A documentation-only follow-up PR #348 then advanced `main` to `7441f010726e1ca53dbd8e9134035a6411944a6b`; runtime scanner code is unchanged.
 - PR [#347](https://github.com/hg5911959-hue/mm2-trade-scanner/pull/347) merged: timestamp-only BloxSwaps feed refreshes no longer change the offer-content fingerprint. Item identity and quantity changes still change the fingerprint; the independent listing-freshness gate still uses `posted_at`.
 - Post-merge test run [48288799172](https://github.com/hg5911959-hue/mm2-trade-scanner/actions/runs/48288799172) succeeded: 1,072 tests passed twice; repository-wide Ruff checks, stricter typed-module Ruff checks, and mypy passed.
 - PR #347 does not change pricing, the $2 cash threshold, the Supreme non-loss gate, Telegram delivery semantics, or scan cadence.
