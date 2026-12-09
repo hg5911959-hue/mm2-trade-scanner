@@ -86,6 +86,21 @@ class RBLXValueDailyWorkflowBudgetTests(IsolatedDataTestCase):
         self.assertIn("policy.get(\"production\") != expected_production_policy", archive)
         self.assertIn("Refusing snapshot without the Supreme non-loss gate policy", archive)
 
+    def test_persisted_http_403_reemits_manual_reminder_until_owner_confirms_ad_view(self):
+        reminder = self.workflow.split(
+            "- name: Re-emit manual renewal reminder for a persisted HTTP 403 breaker", 1
+        )[1].split("- name:", 1)[0]
+        clear = self.workflow.index("- name: Clear HTTP 403 breaker after confirmed manual ad renewal")
+        reemit = self.workflow.index("- name: Re-emit manual renewal reminder for a persisted HTTP 403 breaker")
+        fetch = self.workflow.index("- name: Fetch RBLXValue API dataset")
+        self.assertLess(clear, reemit)
+        self.assertLess(reemit, fetch)
+        self.assertIn("inputs.confirm_ad_renewal", reminder)
+        self.assertIn('state.get("reason") != "HTTP 403"', reminder)
+        self.assertIn("write_ad_renewal_marker()", reminder)
+        self.assertIn("data/api_key_blocked.json", self.workflow)
+        self.assertIn("data/rblxvalue_ad_renewal_required.json", self.workflow)
+
     def test_manual_ad_confirmation_clears_only_http_403_breaker_before_collection(self):
         dispatch = self.workflow.split("  workflow_dispatch:", 1)[1].split("  # Run once", 1)[0]
         self.assertIn("confirm_ad_renewal:", dispatch)
