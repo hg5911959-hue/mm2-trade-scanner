@@ -1,4 +1,34 @@
-# Release checkpoint — 2026-12-06 22:36 UTC
+# Release checkpoint — 2026-12-09 07:26 UTC
+
+**Current state: NOT RELEASED.** DUAL mode is merged on main, but production scanning is blocked by an orphaned GitHub Actions queued run and stale source snapshots. PR #345 contains the recovery patch and is awaiting exact-head CI.
+
+## Verified production state on 2026-12-09
+
+- Main HEAD: `5cbf0f1977002449555134ab3df97a784c783840`.
+- PR #336 (DUAL Supreme non-loss + Chroma cash gate) merged on 2026-12-07. DUAL is the production policy on main; do not describe production as Cash-only.
+- Latest scheduled scanner attempt: run [48210390674](https://github.com/hg5911959-hue/mm2-trade-scanner/actions/runs/48210390674), failed before the scanner job started. The failure is in the stale queued-run recovery step, not BloxSwaps parsing or trade qualification.
+- Orphaned run [47899829537](https://github.com/hg5911959-hue/mm2-trade-scanner/actions/runs/47899829537) has remained `queued` since 2026-12-07 19:16 UTC; GitHub reports **zero jobs**. Normal cancel and force-cancel both failed. This matches the GitHub Actions stuck-queued / zero-job backend incident pattern; do not delete the run or assume a normal workflow fix can clear its old concurrency lock.
+- The production scan workflow's old concurrency group is `mm2-trade-scanner`. PR #345 rotates the production group to `mm2-trade-scanner-v2`, aligns scan-core, and allows recovery to ignore only a queued run older than 15 minutes whose jobs endpoint confirms zero jobs. If jobs exist or the query is uncertain, it remains fail-closed. This avoids overlapping real scans while bypassing the orphaned legacy lock.
+- Latest published Chroma.gg 7D snapshot on `robase-prices`: fetched `2026-12-09T00:12:32Z`; **222 catalogue rows**, complete, Chroma.gg 7D basis. 197 rows have a cash price and 192 meet the >=3 completed-sale sample. 25 rows have no cash price and must remain ineligible. At this checkpoint the snapshot is over 7 hours old, so live scans must wait for a fresh verified snapshot.
+- Important catalogue count distinction: the 222 Chroma/ROBASE catalogue rows are **not 222 weapons**. The RBLXValue crosswalk contains 214 exact weapon identities. The other 8 rows are pets (`<3` plus the seven Chroma Fire pets) and are intentionally not treated as weapons in the weapon-only identity map. Never inflate the weapon count to 222 by counting pets.
+- Latest RBLXValue archive snapshot: fetched `2026-12-08T00:39:29Z`; 214/214 exact weapon identities, 214 Supreme `value_source_b` values, 212 Stability values. Latest collector run [48235235562](https://github.com/hg5911959-hue/mm2-trade-scanner/actions/runs/48235235562) failed at the first `/meta` request with HTTP 403. The previous implementation classified this response as a credential rejection and wrote a 12-hour breaker. The owner has confirmed this is a human ad-renewal gate that requires viewing the provider's ad about every 12 hours, not a permanently broken API key.
+- PR #345 expands ad-renewal wording detection, preserves the key when the provider asks for an ad view, and adds an HTTP-client regression test proving the 403 does not write the credential breaker. No ad automation is introduced.
+- Telegram reminder job succeeded on the failed RBLXValue run, but no ad marker was uploaded because the old wording detector did not recognize the response. The PR fixes that classification path.
+- PR #345 branch: `fix/rblx-ad-gate-and-stale-queue-recovery`; current head at this checkpoint: `963d9bb0cccb3f2ffa11d905ab7f17fa487a029a`.
+- Exact-head checks: Scanner Tests run `48251963114` pending; ROBASE Pricing Tests run `48251963225` in progress. Earlier PR-head checks are superseded and do not authorize merge.
+- Do not merge PR #345 until exact-head Scanner Tests and ROBASE Pricing Tests pass. After merge, verify the old zero-job queue is ignored, the fresh Chroma 7D snapshot publishes, the scanner completes pagination and durable state persistence, and Telegram accepts actual qualified alerts.
+
+## Immediate next steps
+
+1. Complete exact-head CI for PR #345; fix any failures and re-run on the new head.
+2. Merge only after both test workflows pass.
+3. Verify the first scheduled/manual live run on the new concurrency group; require fresh 222-row Chroma snapshot and confirm the scan job actually starts.
+4. The owner must manually view the RBLXValue provider ad in a browser when renewal is requested; no automated ad viewing/clicking. Then run the daily collector and verify a fresh 214-weapon snapshot with Supreme values and Stability.
+5. Verify same-offer DUAL qualification, exact item quantities, complete BloxSwaps pagination, $2 cash-profit floor, Supreme non-loss, dedupe, state persistence, and Telegram delivery.
+6. Update this checkpoint with exact run IDs, current main SHA, and evidence. Keep release state NOT RELEASED until first live DUAL scan and Telegram/state evidence succeed.
+
+---
+
 
 **Current state: NOT RELEASED. Production remains on the existing Cash-only path. Per the owner's explicit direction, public numerical snapshots/artifacts are accepted; private storage and a rights-clarification step are not release blockers. Remaining blockers are exact-head CI, production-like integration, and first-run verification.**
 
