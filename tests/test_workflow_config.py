@@ -494,5 +494,15 @@ class WorkflowReliabilityTests(IsolatedDataTestCase):
         ):
             self.assertNotIn(f'"{unrelated}"', gate)
 
+    def test_scan_loop_active_run_jq_filter_has_balanced_select_and_array_closures(self):
+        scheduler = (ROOT / ".github/workflows/scan-scheduler.yml").read_text(encoding="utf-8")
+        self.assertIn(
+            '''and (.status == "in_progress"
+                    or (.status == "queued"
+                      and ($now - ((.created_at // "") | try fromdateiso8601 catch 0)) <= $stale)))
+              ] | length')''',
+            scheduler,
+        )
+
 if __name__ == "__main__":
     unittest.main()

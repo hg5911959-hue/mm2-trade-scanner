@@ -359,7 +359,7 @@ jobs:
                   and ((.id | tostring) != $current)
                   and (.status == "in_progress"
                     or (.status == "queued"
-                      and ($now - ((.created_at // "") | try fromdateiso8601 catch 0)) <= $stale))]
+                      and ($now - ((.created_at // "") | try fromdateiso8601 catch 0)) <= $stale)))
               ] | length')"
             active_count=$((active_count + count))
           done
