@@ -463,3 +463,11 @@ This section supersedes the earlier 07:37 checkpoint above. Keep the older text 
 3. Confirm automatic continuation launches the next scan without overlap.
 4. Manually inspect the three quarantined listings in Telegram before clearing or reprocessing them.
 5. Keep the release non-final until the above production checks and public data-rights scope are resolved.
+
+
+## Addendum — 2026-12-09 11:32 UTC
+
+- PR [#349](https://github.com/hg5911959-hue/mm2-trade-scanner/pull/349) merged as `f6ed95864dbef74e1d00b7f1740fbe4610066636`.
+- It corrects diagnostic drift: after the live exact BloxSwaps-to-ROBASE map is built, old unmatched-name entries are removed only when the exact map confirms a tradable knife/gun and its ROBASE row exists. Pets, non-tradable entries, unknown names, and malformed registry rows remain conservative. No offer-selection or pricing behavior changes.
+- PR and post-merge test runs both passed: 1,073 tests twice, repository-wide Ruff checks, stricter typed-module checks, and mypy.
+- Post-PR #349 production run [48291229741](https://github.com/hg5911959-hue/mm2-trade-scanner/actions/runs/48291229741) started on this commit and is still running at this checkpoint. Verify its final scan and persisted `data/unmatched_names.json` before claiming the two old mapped entries were cleared.
