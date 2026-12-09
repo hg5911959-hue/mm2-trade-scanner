@@ -97,5 +97,9 @@ class RobaseRefreshSchedulerWatchdogTests(IsolatedDataTestCase):
         continuation = scheduler.split("  continue-scan-loop:", 1)[1]
         self.assertIn("force-cancel", refresh_job)
         self.assertIn("force-cancel", continuation)
+        self.assertIn('gh api --method DELETE "/repos/$GITHUB_REPOSITORY/actions/runs/$stale_run_id"', refresh_job)
+        self.assertIn('gh api --method DELETE "/repos/$GITHUB_REPOSITORY/actions/runs/$stale_run_id"', continuation)
+        self.assertIn("deleted stale queued Actions run", refresh_job)
+        self.assertIn("deleted stale queued Actions run", continuation)
         self.assertIn("cancel endpoint failed; trying force-cancel", refresh_job)
         self.assertIn("cancel endpoint failed; trying force-cancel", continuation)
