@@ -24,8 +24,9 @@
 2. Merge only after both test workflows pass.
 3. Verify the first scheduled/manual live run on the new concurrency group; require fresh 222-row Chroma snapshot and confirm the scan job actually starts.
 4. The owner must manually view the RBLXValue provider ad in a browser when renewal is requested; no automated ad viewing/clicking. Then run the daily collector and verify a fresh 214-weapon snapshot with Supreme values and Stability.
-5. Verify same-offer DUAL qualification, exact item quantities, complete BloxSwaps pagination, $2 cash-profit floor, Supreme non-loss, dedupe, state persistence, and Telegram delivery.
-6. Update this checkpoint with exact run IDs, current main SHA, and evidence. Keep release state NOT RELEASED until first live DUAL scan and Telegram/state evidence succeed.
+5. After manually viewing the RBLXValue ad, manually dispatch the daily-history workflow with `confirm_ad_renewal=true`; verify only the HTTP 403 breaker clears and the rolling budget remains intact. Then verify a fresh 214-weapon snapshot with Supreme values and Stability.
+6. Verify same-offer DUAL qualification, exact item quantities, complete BloxSwaps pagination, $2 cash-profit floor, Supreme non-loss, dedupe, state persistence, and Telegram delivery.
+7. Update this checkpoint with exact run IDs, current main SHA, and evidence. Keep release state NOT RELEASED until first live DUAL scan and Telegram/state evidence succeed.
 
 ---
 
