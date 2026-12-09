@@ -294,7 +294,7 @@ jobs:
               "The provider requires a human ad view every 12 hours. Open RBLXValue in your browser "
               "and complete its ad/view step. Then manually run this workflow with "
               "confirm_ad_renewal=true to clear only the stale HTTP 403 breaker and retry. "
-              "The rolling request budget is preserved; no ad clicks are automated.\n\n"
+              "The rolling request budget is preserved. No ad clicks are automated.\n\n"
               f"<i>Detected: {detected}</i>"
           )
           request = Request(
