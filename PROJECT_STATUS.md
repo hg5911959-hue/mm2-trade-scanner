@@ -471,3 +471,17 @@ This section supersedes the earlier 07:37 checkpoint above. Keep the older text 
 - It corrects diagnostic drift: after the live exact BloxSwaps-to-ROBASE map is built, old unmatched-name entries are removed only when the exact map confirms a tradable knife/gun and its ROBASE row exists. Pets, non-tradable entries, unknown names, and malformed registry rows remain conservative. No offer-selection or pricing behavior changes.
 - PR and post-merge test runs both passed: 1,073 tests twice, repository-wide Ruff checks, stricter typed-module checks, and mypy.
 - Post-PR #349 production run [48291229741](https://github.com/hg5911959-hue/mm2-trade-scanner/actions/runs/48291229741) started on this commit and is still running at this checkpoint. Verify its final scan and persisted `data/unmatched_names.json` before claiming the two old mapped entries were cleared.
+
+
+## Superseding production verification — 2026-12-09 11:35 UTC
+
+This section supersedes the earlier 11:32 addendum's statement that run 48291229741 was still in progress.
+
+- Post-PR #349 production run [48291229741](https://github.com/hg5911959-hue/mm2-trade-scanner/actions/runs/48291229741) completed successfully on runtime commit `f6ed95864dbef74e1d00b7f1740fbe4610066636`.
+- Scanner job `148259035195` completed **16/16 scan cycles** over 480 seconds. All **16/16** pagination passes reported `complete=True` and `seen_boundary=True`; duplicate raw feed records remained zero.
+- Durable-state job `148264620690` validated and persisted scanner state, verified the successful-scan timestamp, and verified that legacy valuation data was absent from durable state. Continuation job `148264829678` succeeded and dispatched the next live scan.
+- Telegram preflight `getMe/getChat` passed. This run sent no qualifying trade alert because no listing passed the complete qualification gates. One separate maintenance notice was accepted by Telegram (`message_id=12982`); it was not a trade alert.
+- The three pre-existing uncertain trade-delivery records remain quarantined to prevent duplicates. No new uncertain trade delivery was created by this run. Do not resend or clear the three older records without manual inspection of the Telegram chat.
+- Production loaded the dedicated chromas.gg 7D snapshot and the offline RBLXValue Supreme snapshot. The scanner log reported 222/222 catalogue rows, 197 verified and 25 unverified; unverified or insufficient-sample rows remain ineligible. The RBLXValue snapshot covered 214/214 numeric Supreme weapon values and 212/214 Stability values; scan-cycle API requests=0.
+- Exact identity coverage remained 214/214 weapons, with 8 non-weapons excluded. The diagnostic unmatched-name registry reported zero stale entries. Unknown/unpriced listing items continued to be rejected rather than guessed. Feed filtering explicitly excluded 3 `ajout(s)` and 13 `offres` cards; 42/42 direct owner profiles were parsed in the recorded deep cycle.
+- This run verifies a healthy production scan and continuation chain, but it does not prove that every upstream offer can never be missed. The three historical Telegram uncertainties remain the only known delivery reconciliation task in this checkpoint.
