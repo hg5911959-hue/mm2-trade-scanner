@@ -14,7 +14,7 @@ from urllib.error import HTTPError
 from test_support import IsolatedDataTestCase
 
 import tools.rblxvalue_daily as daily
-from rblxvalue_guard import RblxValueBudgetExceeded, RblxValueKeyBlocked, reserve_request
+from rblxvalue_guard import RblxValueAdRenewalRequired, RblxValueBudgetExceeded, RblxValueKeyBlocked, reserve_request
 from tools.rblxvalue_daily import RBLXValueClient, candidate_matches, build_snapshot, normalize_name, parse_number, EXACT_IDENTITY_ALIASES, write_ad_renewal_marker
 
 class RBLXValueDailyTests(IsolatedDataTestCase):
@@ -149,6 +149,32 @@ class RBLXValueDailyTests(IsolatedDataTestCase):
             self.assertEqual(ledger["request_counts_by_workflow"], {
                 "RBLXValue Daily Weapon History": 2,
             })
+
+    def test_403_ad_view_gate_is_not_persisted_as_a_dead_api_key(self):
+        with tempfile.TemporaryDirectory() as directory:
+            budget = Path(directory) / "rblxvalue_request_budget.json"
+            blocked = Path(directory) / "api_key_blocked.json"
+            error = HTTPError(
+                "https://api.rblxvalue.com/v2/meta",
+                403,
+                "Forbidden",
+                Message(),
+                io.BytesIO(b"Your API key has expired. Complete an ad view to renew access."),
+            )
+            client = RBLXValueClient("rbx_test_key", sleep=lambda _seconds: None)
+            with (
+                patch.object(daily.rblxvalue_guard, "BUDGET_FILE", budget),
+                patch.object(daily.rblxvalue_guard, "BLOCK_FILE", blocked),
+                patch.object(daily.API_OPENER, "open", side_effect=error) as request,
+            ):
+                with self.assertRaises(RblxValueAdRenewalRequired):
+                    client._get_json("/meta")
+            request.assert_called_once()
+            self.assertFalse(blocked.exists())
+            self.assertEqual(
+                len(json.loads(budget.read_text(encoding="utf-8"))["request_timestamps_epoch"]),
+                1,
+            )
 
     def test_401_opens_persistent_key_breaker_without_retry(self):
         with tempfile.TemporaryDirectory() as directory:
