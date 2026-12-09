@@ -99,109 +99,27 @@ jobs:
               .workflow_runs[]
               | select(.head_branch == "main" and .status != "completed")
               | [.id, .status, .created_at] | @tsv')"
-            while IFS=
-            echo "[recovery] $active_count active scanner workflow(s); no duplicate dispatch."
-            exit 0
-          fi
-
-          latest_success=""
-          for workflow in scan-scheduler.yml scan.yml; do
-            value="$(gh api "/repos/$GITHUB_REPOSITORY/actions/workflows/$workflow/runs?status=completed&per_page=100" \
-              --jq '[.workflow_runs[] | select(.conclusion == "success") | (.completed_at // .updated_at)] | map(select(. != null)) | max // empty')"
-            if [ -n "$value" ] && { [ -z "$latest_success" ] || [[ "$value" > "$latest_success" ]]; }; then
-              latest_success="$value"
-            fi
-          done
-
-          age_minutes="$(python - "$latest_success" <<'PY'
+            while read -r run_id run_status created_at; do
+              [ -n "$run_id" ] || continue
+              if [ "$run_status" = "queued" ]; then
+                queued_age_seconds="$(python - "$created_at" <<'PY'
           import sys
           from datetime import datetime, timezone
-          value = sys.argv[1].strip()
-          if not value:
-              print(999999)
-          else:
-              completed = datetime.fromisoformat(value.replace("Z", "+00:00"))
-              print(max(0, int((datetime.now(timezone.utc) - completed).total_seconds() / 60)))
+          created = datetime.fromisoformat(sys.argv[1].replace("Z", "+00:00"))
+          print(max(0, int((datetime.now(timezone.utc) - created).total_seconds())))
           PY
           )"
-
-          echo "[recovery] latest successful scan age: $age_minutes minutes"
-          if [ "$age_minutes" -lt 25 ]; then
-            echo "[recovery] last successful scan is still within the recovery window."
-            exit 0
-          fi
-
-          echo "::warning::No successful scan for $age_minutes minutes; checking the recovery cooldown."
-          last_chain_dispatch="$(gh api "/repos/$GITHUB_REPOSITORY/actions/workflows/$workflow_id/runs?event=workflow_dispatch&per_page=20" \
-            --jq '[.workflow_runs[] | select(.head_branch == "main" and ((.display_title // "") | contains("chain"))) | .created_at] | map(select(. != null)) | max // empty')"
-          chain_age_minutes="$(python - "$last_chain_dispatch" <<'PY'
-          import sys
-          from datetime import datetime, timezone
-          value = sys.argv[1].strip()
-          if not value:
-              print(999999)
-          else:
-              created = datetime.fromisoformat(value.replace("Z", "+00:00"))
-              print(max(0, int((datetime.now(timezone.utc) - created).total_seconds() / 60)))
-          PY
-          )"
-          if [ "$chain_age_minutes" -lt 20 ]; then
-            echo "[recovery] a chained recovery scan was dispatched $chain_age_minutes minutes ago; respecting the 20-minute cooldown."
-            exit 0
-          fi
-
-          # Use the REST dispatch endpoint: unlike `gh workflow run`, this
-          # does not require a checked-out local git repository in the runner.
-          gh api --method POST \
-            "/repos/$GITHUB_REPOSITORY/actions/workflows/$workflow_id/dispatches" \
-            -f ref=main \
-            -f 'inputs[dry_run]=false' \
-            -f 'inputs[auto_chain]=true'
-          echo "[recovery] live recovery scan dispatched; successful completion will resume the 10-minute chain."
-  recover-stale-rblxvalue-history:
-    needs: enable-schedules
-    runs-on: ubuntu-latest
-    timeout-minutes: 3
-    permissions:
-      actions: write
-      contents: read
-    steps:
-      - name: Refresh optional RBLXValue reference data only when stale and budget allows
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          set -euo pipefail
-
-          workflow_id="$(gh api "/repos/$GITHUB_REPOSITORY/actions/workflows" \
-            --jq '.workflows[] | select(.path == ".github/workflows/rblxvalue-daily-history.yml") | .id' 2>/dev/null || true)"
-          if [ -z "$workflow_id" ]; then
-            echo "::warning::Could not resolve RBLXValue history workflow; reference refresh recovery skipped."
-            exit 0
-          fi
-
-          workflow_state="$(gh api "/repos/$GITHUB_REPOSITORY/actions/workflows/$workflow_id" --jq '.state' 2>/dev/null || echo unknown)"
-          case "$workflow_state" in
-            active)
-              ;;
-            disabled_inactivity)
-              if ! gh api --method PUT "/repos/$GITHUB_REPOSITORY/actions/workflows/$workflow_id/enable" >/dev/null 2>&1; then
-                echo "::warning::Could not re-enable RBLXValue history after inactivity; recovery skipped."
-                exit 0
+                if [ "$queued_age_seconds" -gt "$STALE_QUEUED_SCAN_SECONDS" ]; then
+                  jobs_count="$(gh api "/repos/$GITHUB_REPOSITORY/actions/runs/$run_id/jobs?per_page=1" --jq '.total_count // (.jobs | length)' 2>/dev/null || echo unknown)"
+                  if [ "$jobs_count" = "0" ]; then
+                    echo "[recovery] ignoring orphaned queued run $run_id: age=$queued_age_seconds seconds and zero jobs."
+                    continue
+                  fi
+                fi
               fi
-              echo "[rblxvalue-watchdog] re-enabled workflow after inactivity disablement"
-              ;;
-            disabled_manually)
-              echo "[rblxvalue-watchdog] respecting manual disable for RBLXValue history"
-              exit 0
-              ;;
-            *)
-              echo "[rblxvalue-watchdog] workflow state '$workflow_state' is unknown; skipping dispatch"
-              exit 0
-              ;;
-          esac
-
-          runs_url="/repos/$GITHUB_REPOSITORY/actions/workflows/$workflow_id/runs"
-          active_count="$(gh api "$runs_url?per_page=100" --jq '[.workflow_runs[] | select(.status != "completed")] | length')"
+              active_count=$((active_count + 1))
+            done <<< "$active_runs"
+          done
           if [ "$active_count" -gt 0 ]; then
             echo "[rblxvalue-watchdog] $active_count RBLXValue run(s) already queued or active; no duplicate dispatch."
             exit 0
