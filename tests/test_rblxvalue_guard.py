@@ -480,8 +480,26 @@ class RblxValueGuardTests(IsolatedDataTestCase):
         self.assertTrue(guard.is_ad_renewal_required(
             200, "Please view an ad every 12 hours to renew access"
         ))
+        self.assertTrue(guard.is_ad_renewal_required(
+            403, "API access expired. View ads to renew your access every 12h."
+        ))
+        self.assertTrue(guard.is_ad_renewal_required(
+            403, "Your API session expired; watching the ads will restore access."
+        ))
+        self.assertTrue(guard.is_ad_renewal_required(
+            403, "Advertisement verification is required to continue access."
+        ))
+        self.assertTrue(guard.is_ad_renewal_required(
+            403, "API key inactive until ad verification is completed."
+        ))
+        self.assertTrue(guard.is_ad_renewal_required(
+            403, "API key temporarily disabled; complete an advertisement to reactivate."
+        ))
         self.assertFalse(guard.is_ad_renewal_required(
             403, "API key invalid and revoked"
+        ))
+        self.assertFalse(guard.is_ad_renewal_required(
+            403, "Cloudflare challenge: view this page to continue"
         ))
 
 

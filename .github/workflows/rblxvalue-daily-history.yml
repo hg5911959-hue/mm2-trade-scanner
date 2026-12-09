@@ -7,6 +7,12 @@ on:
     # UTC scheduling is fixed; during CEST the capture is about 90m after refresh.
     - cron: "30 11,23 * * *"
   workflow_dispatch:
+    inputs:
+      confirm_ad_renewal:
+        description: "Confirm you manually viewed the required RBLXValue ad; clear only a stale HTTP 403 breaker and retry once"
+        required: false
+        type: boolean
+        default: false
   # Run once when this workflow is repaired/updated on main; future routine code changes do not retrigger collection.
   push:
     branches: [main]
@@ -84,6 +90,58 @@ jobs:
           git fetch origin refs/heads/main:refs/remotes/origin/main
           git show refs/remotes/origin/main:tools/validate_state.py > /tmp/mm2_validate_state.py
           python /tmp/mm2_validate_state.py --directory /tmp/rblxvalue-budget-check --api-safety-only
+      - name: Clear HTTP 403 breaker after confirmed manual ad renewal
+        if: ${{ github.event_name == 'workflow_dispatch' && inputs.confirm_ad_renewal }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          python - <<'PY'
+          import json
+          from pathlib import Path
+
+          path = Path("data/api_key_blocked.json")
+          if not path.exists():
+              print("[rblxvalue-ad-renewal] no persisted breaker to clear")
+              raise SystemExit(0)
+          state = json.loads(path.read_text(encoding="utf-8"))
+          if not isinstance(state, dict) or state.get("schema_version") not in (2, 3):
+              raise SystemExit("Refusing to clear an invalid RBLXValue breaker state.")
+          if state.get("reason") != "HTTP 403":
+              raise SystemExit(
+                  "Refusing ad-renewal confirmation: the persisted breaker is not an HTTP 403."
+              )
+          path.unlink()
+          print(
+              "[rblxvalue-ad-renewal] owner-confirmed manual ad view; "
+              "cleared HTTP 403 breaker only. Rolling request budget is preserved."
+          )
+          PY
+
+      - name: Re-emit manual renewal reminder for a persisted HTTP 403 breaker
+        if: ${{ !(github.event_name == 'workflow_dispatch' && inputs.confirm_ad_renewal) }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          from tools.rblxvalue_daily import write_ad_renewal_marker
+
+          breaker = Path("data/api_key_blocked.json")
+          if not breaker.is_file():
+              print("[rblxvalue-ad-renewal] no persisted breaker; no reminder marker needed")
+              raise SystemExit(0)
+          state = json.loads(breaker.read_text(encoding="utf-8"))
+          if not isinstance(state, dict) or state.get("reason") != "HTTP 403":
+              print("[rblxvalue-ad-renewal] persisted breaker is not HTTP 403; no ad reminder emitted")
+              raise SystemExit(0)
+          marker = write_ad_renewal_marker()
+          print(
+              "[rblxvalue-ad-renewal] restored HTTP 403 breaker; "
+              f"manual renewal reminder marker written: {marker}"
+          )
+          PY
+
       - name: Load exact ROBASE weapon crosswalk
         shell: bash
         run: |
@@ -259,8 +317,9 @@ jobs:
           message = (
               "⚠️ <b>RBLXValue access renewal required</b>\n\n"
               "The provider requires a human ad view every 12 hours. Open RBLXValue in your browser "
-              "and complete its ad/view step, then allow the next scheduled archive run. "
-              "No ad clicks are automated. The API-key breaker is not applied.\n\n"
+              "and complete its ad/view step. Then manually run this workflow with "
+              "confirm_ad_renewal=true to clear only the stale HTTP 403 breaker and retry. "
+              "The rolling request budget is preserved. No ad clicks are automated.\n\n"
               f"<i>Detected: {detected}</i>"
           )
           request = Request(

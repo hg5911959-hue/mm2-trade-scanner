@@ -235,7 +235,7 @@ def write_ad_renewal_marker(path="data/rblxvalue_ad_renewal_required.json", *, n
         "schema_version": 1,
         "status": "manual_ad_renewal_required",
         "detected_at_utc": detected_at.astimezone(ZoneInfo("UTC")).isoformat(),
-        "action": "View the provider's ad in a browser, then allow the next scheduled API run",
+        "action": "View the provider's ad in a browser, then manually dispatch this workflow with confirm_ad_renewal=true",
     }
     temporary = marker.with_name(marker.name + ".tmp")
     temporary.write_text(

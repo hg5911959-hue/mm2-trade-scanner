@@ -36,7 +36,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: mm2-trade-scanner
+  group: mm2-trade-scanner-v2
   cancel-in-progress: false
 
 # Keep this production entrypoint separate from scan-core: this workflow owns

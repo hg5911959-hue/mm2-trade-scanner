@@ -101,8 +101,17 @@ jobs:
                   echo "[queue-recovery] force-cancelled stale queued scanner run $stale_run_id."
                 else
                   status="$(gh api "/repos/$GITHUB_REPOSITORY/actions/runs/$stale_run_id" --jq '.status' 2>/dev/null || echo unknown)"
+                  if [ "$status" != "queued" ] && [ "$status" != "completed" ]; then
+                    echo "::error::Could not prove stale scanner run $stale_run_id is inactive (status=$status); refusing to overlap scans."
+                    exit 1
+                  fi
                   if [ "$status" = "queued" ]; then
-                    echo "::error::Could not cancel or force-cancel stale queued scanner run $stale_run_id; refusing to queue behind it."
+                    jobs_count="$(gh api "/repos/$GITHUB_REPOSITORY/actions/runs/$stale_run_id/jobs?per_page=1" --jq '.total_count // (.jobs | length)' 2>/dev/null || echo unknown)"
+                    if [ "$jobs_count" = "0" ]; then
+                      echo "::warning::Ignoring orphaned queued Actions run $stale_run_id: older than $STALE_QUEUED_SCAN_SECONDS seconds, still queued, and has zero jobs. The production concurrency group was rotated to release new scans."
+                      continue
+                    fi
+                    echo "::error::Stale queued scanner run $stale_run_id remains a blocker (jobs_count=$jobs_count); refusing to overlap scans."
                     exit 1
                   fi
                   echo "[queue-recovery] stale scanner run $stale_run_id transitioned to '$status'; no longer a queued blocker."
@@ -325,8 +334,17 @@ jobs:
                   echo "[chain] force-cancelled stale queued scanner run $stale_run_id."
                 else
                   status="$(gh api "/repos/$GITHUB_REPOSITORY/actions/runs/$stale_run_id" --jq '.status' 2>/dev/null || echo unknown)"
+                  if [ "$status" != "queued" ] && [ "$status" != "completed" ]; then
+                    echo "::error::Could not prove stale scanner run $stale_run_id is inactive (status=$status); refusing to dispatch another scan."
+                    exit 1
+                  fi
                   if [ "$status" = "queued" ]; then
-                    echo "::error::Could not cancel or force-cancel stale queued scanner run $stale_run_id; refusing to dispatch another scan."
+                    jobs_count="$(gh api "/repos/$GITHUB_REPOSITORY/actions/runs/$stale_run_id/jobs?per_page=1" --jq '.total_count // (.jobs | length)' 2>/dev/null || echo unknown)"
+                    if [ "$jobs_count" = "0" ]; then
+                      echo "[chain] ignoring orphaned queued Actions run $stale_run_id: older than $STALE_QUEUED_SCAN_SECONDS seconds and has zero jobs; concurrency is isolated to the new scanner group."
+                      continue
+                    fi
+                    echo "::error::Stale queued scanner run $stale_run_id remains a blocker (jobs_count=$jobs_count); refusing to dispatch another scan."
                     exit 1
                   fi
                   echo "[chain] stale scanner run $stale_run_id transitioned to '$status'; no longer a queued blocker."

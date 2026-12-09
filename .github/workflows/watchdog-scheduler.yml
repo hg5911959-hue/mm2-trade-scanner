@@ -92,10 +92,39 @@ jobs:
           fi
 
           active_count=0
+          STALE_QUEUED_SCAN_SECONDS=900
           for workflow in scan-scheduler.yml scan.yml; do
-            count="$(gh api "/repos/$GITHUB_REPOSITORY/actions/workflows/$workflow/runs?per_page=100" \
-              --jq '[.workflow_runs[] | select(.head_branch == "main" and .status != "completed")] | length')"
-            active_count=$((active_count + count))
+            response="$(gh api "/repos/$GITHUB_REPOSITORY/actions/workflows/$workflow/runs?per_page=100")"
+            active_runs="$(printf '%s' "$response" | jq -r '
+              .workflow_runs[]
+              | select(.head_branch == "main" and .status != "completed")
+              | [.id, .status, .created_at] | @tsv')"
+            while read -r run_id run_status created_at; do
+              [ -n "$run_id" ] || continue
+              if [ "$run_status" = "queued" ]; then
+                queued_age_seconds="$(python - "$created_at" <<'PY'
+          import sys
+          from datetime import datetime, timezone
+          created = datetime.fromisoformat(sys.argv[1].replace("Z", "+00:00"))
+          print(max(0, int((datetime.now(timezone.utc) - created).total_seconds())))
+          PY
+          )"
+                if [ "$queued_age_seconds" -gt "$STALE_QUEUED_SCAN_SECONDS" ]; then
+                  current_status="$(gh api "/repos/$GITHUB_REPOSITORY/actions/runs/$run_id" --jq '.status' 2>/dev/null || echo unknown)"
+                  if [ "$current_status" = "completed" ]; then
+                    continue
+                  fi
+                  if [ "$current_status" = "queued" ]; then
+                    jobs_count="$(gh api "/repos/$GITHUB_REPOSITORY/actions/runs/$run_id/jobs?per_page=1" --jq '.total_count // (.jobs | length)' 2>/dev/null || echo unknown)"
+                    if [ "$jobs_count" = "0" ]; then
+                      echo "[recovery] ignoring orphaned queued run $run_id: age=$queued_age_seconds seconds and zero jobs."
+                      continue
+                    fi
+                  fi
+                fi
+              fi
+              active_count=$((active_count + 1))
+            done <<< "$active_runs"
           done
           if [ "$active_count" -gt 0 ]; then
             echo "[recovery] $active_count active scanner workflow(s); no duplicate dispatch."

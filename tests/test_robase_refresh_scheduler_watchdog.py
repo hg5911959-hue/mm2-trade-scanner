@@ -91,11 +91,29 @@ class RobaseRefreshSchedulerWatchdogTests(IsolatedDataTestCase):
         self.assertNotIn("--jq --arg path", refresh_job)
 
 
+
+    def test_scanner_concurrency_generation_bypasses_orphaned_legacy_group(self):
+        live = (ROOT / ".github/workflows/scan.yml").read_text(encoding="utf-8")
+        core = (ROOT / ".github/workflows/scan-core.yml").read_text(encoding="utf-8")
+        self.assertIn("group: mm2-trade-scanner-v2", live)
+        self.assertIn("'mm2-trade-scanner-v2'", core)
+        self.assertNotIn("group: mm2-trade-scanner\n", live)
+
     def test_stale_scan_recovery_uses_force_cancel_when_normal_cancel_fails(self):
         scheduler = (ROOT / ".github/workflows/scan-scheduler.yml").read_text(encoding="utf-8")
         refresh_job = scheduler.split("  refresh-robase-prices:", 1)[1].split("  continue-scan-loop:", 1)[0]
         continuation = scheduler.split("  continue-scan-loop:", 1)[1]
         self.assertIn("force-cancel", refresh_job)
         self.assertIn("force-cancel", continuation)
+        self.assertIn('actions/runs/$stale_run_id/jobs?per_page=1', refresh_job)
+        self.assertIn('actions/runs/$stale_run_id/jobs?per_page=1', continuation)
+        self.assertIn('jobs_count" = "0"', refresh_job)
+        self.assertIn('jobs_count" = "0"', continuation)
+        self.assertIn("orphaned queued Actions run", refresh_job)
+        self.assertIn("orphaned queued Actions run", continuation)
+        self.assertIn('if [ "$status" != "queued" ] && [ "$status" != "completed" ]; then', refresh_job)
+        self.assertIn('if [ "$status" != "queued" ] && [ "$status" != "completed" ]; then', continuation)
+        self.assertIn("refusing to overlap scans", refresh_job)
+        self.assertIn("refusing to dispatch another scan", continuation)
         self.assertIn("cancel endpoint failed; trying force-cancel", refresh_job)
         self.assertIn("cancel endpoint failed; trying force-cancel", continuation)

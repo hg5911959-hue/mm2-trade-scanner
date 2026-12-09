@@ -447,14 +447,33 @@ def is_ad_renewal_required(status: int, detail: str) -> bool:
         return False
     text = str(detail or "").casefold()
     markers = (
-        "watch an ad", "watch ad", "view an ad", "view ad",
-        "watch advertisement", "view advertisement",
-        "advertisement required", "ad required", "ad verification required",
-        "watch a video", "watch video ad", "ad renewal",
+        "watch an ad", "watch ad", "watch the ad", "watch the ads", "watching an ad",
+        "watching ads", "watching the ad", "watching the ads",
+        "view an ad", "view ad", "view the ad", "view the ads", "viewing an ad",
+        "viewing ads", "viewing the ad", "viewing the ads",
+        "watch advertisement", "watch advertisements", "view advertisement",
+        "view advertisements", "advertisement required", "advertising required",
+        "ad required", "ads required", "ad verification required",
+        "watch a video", "watch video ad", "ad renewal", "ad-view",
+        "ad view", "ad-supported access", "advertisement to continue",
+        "advertisements to continue", "ads to continue",
         "renew access by watching", "access expires after 12 hours",
-        "12 hour ad", "12-hour ad", "every 12 hours",
+        "12 hour ad", "12-hour ad", "12h ad", "every 12 hours",
     )
-    return any(marker in text for marker in markers)
+    if any(marker in text for marker in markers):
+        return True
+    # Providers sometimes phrase the gate as an expired API/session that can
+    # be renewed by viewing ads, without using the exact "watch an ad" wording.
+    has_ad_reference = any(term in text for term in (" ad ", " ads ", "advert", "advertising"))
+    has_renewal_action = any(term in text for term in (
+        "renew", "renewal", "12 hour", "12-hour", "12h", "watch", "view",
+        "continue access", "restore access", "required", "complete", "verification",
+        "activate", "reactivate", "unlock", "enable",
+    ))
+    challenge_response = any(term in text for term in (
+        "cloudflare", "captcha", "challenge-platform", "cf-chl-", "cf-mitigated",
+    ))
+    return has_ad_reference and has_renewal_action and not challenge_response
 
 
 def is_key_error(status: int, detail: str) -> bool:
