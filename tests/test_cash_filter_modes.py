@@ -62,7 +62,7 @@ class CashListingFreshnessTests(IsolatedDataTestCase):
             below_threshold = dict(result, cash_profit_worst=1.99, margin=1.99)
             self.assertFalse(scanner.qualifies_cash(below_threshold))
 
-    def test_watch_fingerprint_changes_when_listing_is_refreshed(self):
+    def test_watch_fingerprint_ignores_timestamp_only_refresh(self):
         listing = {
             "give_items": [{"name": "Knife A", "quantity": 1}],
             "receive_items": [{"name": "Knife B", "quantity": 1}],
@@ -72,6 +72,23 @@ class CashListingFreshnessTests(IsolatedDataTestCase):
         before = scanner.listing_watch_fingerprints(listing, {}, cash_catalog=cash_catalog)[0]
         refreshed = dict(listing, posted_at="2026-11-25T09:30:00Z")
         after = scanner.listing_watch_fingerprints(refreshed, {}, cash_catalog=cash_catalog)[0]
+        self.assertEqual(before, after)
+
+    def test_watch_fingerprint_still_changes_when_offer_quantity_changes(self):
+        listing = {
+            "give_items": [{"name": "Knife A", "quantity": 1}],
+            "receive_items": [{"name": "Knife B", "quantity": 1}],
+            "posted_at": "2026-11-25T09:00:00Z",
+        }
+        cash_catalog = {"items_by_slug": {}}
+        before = scanner.listing_watch_fingerprints(listing, {}, cash_catalog=cash_catalog)[0]
+        materially_changed = {
+            **listing,
+            "give_items": [{"name": "Knife A", "quantity": 2}],
+        }
+        after = scanner.listing_watch_fingerprints(
+            materially_changed, {}, cash_catalog=cash_catalog
+        )[0]
         self.assertNotEqual(before, after)
 
 
