@@ -101,7 +101,7 @@ class RBLXValueDailyWorkflowBudgetTests(IsolatedDataTestCase):
         self.assertIn('path.unlink()', step)
         self.assertIn("Rolling request budget is preserved", step)
         self.assertIn("confirm_ad_renewal=true", self.workflow)
-        self.assertIn("no ad clicks are automated", self.workflow)
+        self.assertIn("No ad clicks are automated", self.workflow)
 
     def test_ad_renewal_gate_sends_manual_telegram_notice_without_automating_ads(self):
         upload = self.workflow.index("- name: Upload ad-renewal marker for manual-action notification")
