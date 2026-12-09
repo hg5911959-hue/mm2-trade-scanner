@@ -3540,8 +3540,8 @@ def unmatched_names_from_missing(missing, cash_mode=False):
     return names
 
 
-def prune_unmatched_name_registry():
-    """Prune stale diagnostic names without allowing registry faults to stop scanning."""
+def prune_unmatched_name_registry(cash_catalog=None):
+    """Prune stale names and names now covered by an exact tradable weapon mapping."""
     try:
         state = _load_json_state(UNMATCHED_FILE, {}, "unmatched-name state")
         if not isinstance(state, dict):
@@ -3551,13 +3551,38 @@ def prune_unmatched_name_registry():
             now=datetime.now(timezone.utc),
             retention_days=UNMATCHED_NAME_RETENTION_DAYS,
         )
-        if stale_keys:
+        exact_map = (cash_catalog or {}).get("bloxswaps_exact_map")
+        items_by_slug = (cash_catalog or {}).get("items_by_slug")
+        resolved_keys = []
+        if isinstance(exact_map, dict) and isinstance(items_by_slug, dict):
+            for key, record in list(retained.items()):
+                name = record.get("name") if isinstance(record, dict) else key
+                slug = normalize_slug(name)
+                mapping = exact_map.get(slug)
+                if not isinstance(mapping, dict):
+                    continue
+                robase_slug = str(mapping.get("robase_slug") or "")
+                item_type = str(mapping.get("bloxswaps_type") or "").strip().casefold()
+                if (
+                    robase_slug in items_by_slug
+                    and item_type in {"knife", "gun"}
+                    and mapping.get("bloxswaps_tradable") is True
+                ):
+                    retained.pop(key, None)
+                    resolved_keys.append(key)
+        if stale_keys or resolved_keys:
             atomic_write_text(UNMATCHED_FILE, json.dumps(retained, ensure_ascii=False, indent=2) + "\n")
+        if stale_keys:
             print(
                 f"[unmatched] Pruned {len(stale_keys)} stale diagnostic entr(y/ies) "
                 f"older than {UNMATCHED_NAME_RETENTION_DAYS} days."
             )
-        return len(stale_keys)
+        if resolved_keys:
+            print(
+                f"[unmatched] Cleared {len(resolved_keys)} diagnostic entr(y/ies) "
+                "now covered by exact, tradable weapon mappings."
+            )
+        return len(stale_keys) + len(resolved_keys)
     except Exception as exc:
         # This registry is diagnostic only; a damaged file must not block offer scanning.
         print(
@@ -6231,7 +6256,6 @@ def scan_once(include_backlog_rechecks=True):
     public_history_store = history_data.public_history_store
 
     stage_started = time.perf_counter()
-    prune_unmatched_name_registry()
     persistent_state = _load_scan_persistent_state(
         include_backlog_rechecks,
         values_snapshot_changed,
@@ -6252,6 +6276,7 @@ def scan_once(include_backlog_rechecks=True):
     stats = feed_result.stats
     discovered_ids = feed_result.discovered_ids
     mapping_audit = feed_result.mapping_audit
+    prune_unmatched_name_registry(cash_catalog)
 
     if daily_shadow_mode:
         return _run_daily_chart_shadow(listings, cash_catalog)
