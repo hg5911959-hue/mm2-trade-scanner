@@ -315,6 +315,7 @@ class RBLXValueDailyTests(IsolatedDataTestCase):
             payload = json.loads(marker.read_text(encoding="utf-8"))
             self.assertEqual(payload["status"], "manual_ad_renewal_required")
             self.assertEqual(payload["detected_at_utc"], "2026-12-06T12:00:00+00:00")
+            self.assertIn("confirm_ad_renewal=true", payload["action"])
             self.assertIn("View the provider's ad in a browser", payload["action"])
             self.assertNotIn("api_key", payload)
             self.assertNotIn("token", payload)
