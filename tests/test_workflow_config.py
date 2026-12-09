@@ -52,7 +52,7 @@ class WorkflowReliabilityTests(IsolatedDataTestCase):
         self.assertIn("  workflow_dispatch:", workflow)
         self.assertNotIn("  schedule:", workflow)
         self.assertNotIn("repository_dispatch:", workflow)
-        self.assertIn("group: mm2-trade-scanner", workflow)
+        self.assertIn("group: mm2-trade-scanner-v2", workflow)
         self.assertIn("cancel-in-progress: false", workflow)
         self.assertIn('          BLOXSWAPS_URL: "https://bloxswaps.com/trade-mm2?trade-type=P2P"\n', workflow)
         self.assertIn('          BLOXSWAPS_API_ONLY: "true"\n', workflow)
