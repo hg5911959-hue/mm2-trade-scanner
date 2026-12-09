@@ -1,4 +1,39 @@
-# Release checkpoint — 2026-12-09 07:26 UTC
+# Release checkpoint — 2026-12-09 07:37 UTC
+
+**Release state: RECOVERY PATCH MERGED; LIVE SCAN VERIFICATION IN PROGRESS.** Do not mark the project final until a live scan completes on the new concurrency group and the owner completes the RBLXValue ad-renewal action.
+
+## Main branch and verified changes
+
+- Main HEAD: `aca8df81cede43280271ea6a4bfb51bc47dd0e2c` (squash merge of PR #345).
+- PR #345 merged: orphaned queued-run recovery, scanner concurrency rotation, watchdog alignment, RBLXValue ad-gate recognition, manual renewal confirmation, reminder recovery, and regression tests.
+- Orphaned run [47899829537](https://github.com/hg5911959-hue/mm2-trade-scanner/actions/runs/47899829537) remains a GitHub-side queued record with zero jobs. It was **successfully ignored** by the new scheduler's stale-run recovery step; it was not deleted. Production concurrency is now `mm2-trade-scanner-v2`.
+- Watchdog active-run detection also ignores only a queued run older than 15 minutes after rechecking that it remains queued and has zero jobs. It counts real queued/in-progress runs as active and fails safe if status/jobs cannot be verified.
+- Main push scanner run [48253291795](https://github.com/hg5911959-hue/mm2-trade-scanner/actions/runs/48253291795) passed the stale-queue recovery step and is currently waiting at the fresh Chroma 7D price gate.
+- Its dispatched Chroma refresh run [48253339683](https://github.com/hg5911959-hue/mm2-trade-scanner/actions/runs/48253339683) is refreshing all 222 catalogue pages. Snapshot validation and publication have not yet completed at this checkpoint.
+- Main push test run [48253292374](https://github.com/hg5911959-hue/mm2-trade-scanner/actions/runs/48253292374) succeeded: **1,070 tests passed twice**, repository-wide Ruff checks passed, stricter typed-module Ruff checks passed, and mypy reported no issues in the three typed configuration modules.
+- Telegram is currently reachable: RBLXValue manual-renewal reminder job [48253292347](https://github.com/hg5911959-hue/mm2-trade-scanner/actions/runs/48253292347) completed its Telegram send successfully. This confirms the current bot token and target chat accepted a real message; the Dec 4 preflight warning is not currently reproduced.
+
+## Market data and remaining owner action
+
+- Chroma.gg 7D catalogue: 222 complete rows, all marked verified. This is **214 weapons plus 8 pets**, not 222 weapons. The eight non-weapons are `<3` and the seven Chroma Fire pets; keep them out of the weapon identity map.
+- Weapon-only price coverage: 214 weapons; 192 currently have a Chroma.gg 7D cash price; 187 meet the minimum 3 completed-sales sample and are cash-eligible. 22 weapons have no cash price and 5 have fewer than 3 sales. Never substitute another marketplace or display unknown prices; offers containing ineligible weapon prices must be withheld.
+- The RBLXValue snapshot is dated 2026-12-08 00:39:29 UTC: 214/214 exact weapon identities have Supreme `value_source_b`; Stability exists for 212/214 (Seer and Xmas are null). Preserve nulls; do not infer missing Stability.
+- Persisted RBLXValue breaker: reason `HTTP 403`, 12-hour block ending `2026-12-09T17:20:26Z`, consecutive blocks 2. Rolling 24-hour request budget: 2/60 used, 58 remaining.
+- RBLXValue collector run [48253292347](https://github.com/hg5911959-hue/mm2-trade-scanner/actions/runs/48253292347) did not call the API because the persisted HTTP 403 breaker was active. The workflow re-emitted the manual renewal marker and Telegram accepted the reminder.
+- **Owner action required:** open RBLXValue in a browser and complete its required human ad view. Then GitHub Actions → **RBLXValue Daily Weapon History** → Run workflow → enable `confirm_ad_renewal` → Run workflow. This clears only the persisted HTTP 403 breaker; it does not reset the rolling request budget. Do not use the confirmation before completing the ad view.
+- The scanner's required offline RBLXValue snapshot has a 36-hour freshness window. At this checkpoint it is still inside that window, but it must be refreshed before expiry for continued DUAL eligibility.
+
+## Release acceptance still outstanding
+
+1. Confirm Chroma refresh [48253339683](https://github.com/hg5911959-hue/mm2-trade-scanner/actions/runs/48253339683) validates and publishes a complete fresh 222-row Chroma.gg 7D snapshot.
+2. Confirm scanner run [48253291795](https://github.com/hg5911959-hue/mm2-trade-scanner/actions/runs/48253291795) proceeds past the price gate, starts the reusable scan, completes BloxSwaps pagination, and persists state.
+3. Verify a live qualified alert is delivered to Telegram with exact item quantities, Chroma.gg 7D cash prices, >=$2 cash profit, and the same-offer Supreme non-loss gate.
+4. Owner completes the manual RBLXValue ad renewal and dispatches with `confirm_ad_renewal=true`; verify a fresh 214-weapon snapshot and Stability coverage.
+5. Confirm the next scheduled and watchdog recovery cycles continue on `mm2-trade-scanner-v2`.
+6. Only then mark final release. Until all evidence is recorded, keep status **NOT FINAL**.
+
+---
+
 
 **Current state: NOT RELEASED.** DUAL mode is merged on main, but production scanning is blocked by an orphaned GitHub Actions queued run and stale source snapshots. PR #345 contains the recovery patch and is awaiting exact-head CI.
 
