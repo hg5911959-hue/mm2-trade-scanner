@@ -114,6 +114,57 @@ class UnmatchedNameRegistryTests(IsolatedDataTestCase):
         self.assertEqual(removed, 1)
         self.assertEqual(set(persisted), {"active"})
 
+    def test_scan_maintenance_clears_names_now_resolved_by_exact_tradable_weapon_mapping(self):
+        data_dir = Path("data")
+        data_dir.mkdir(parents=True, exist_ok=True)
+        registry = {
+            "gingerscope": {"name": "Gingerscope", "last_seen_at": "2026-12-09T07:00:00+00:00"},
+            "orange-seer": {"name": "Orange Seer", "last_seen_at": "2026-12-09T07:00:00+00:00"},
+            "pet-name": {"name": "Pet Name", "last_seen_at": "2026-12-09T07:00:00+00:00"},
+            "not-tradable": {"name": "Not Tradable", "last_seen_at": "2026-12-09T07:00:00+00:00"},
+            "still-unknown": {"name": "Still Unknown", "last_seen_at": "2026-12-09T07:00:00+00:00"},
+        }
+        scanner.atomic_write_text(
+            scanner.UNMATCHED_FILE,
+            json.dumps(registry, ensure_ascii=False, indent=2) + "\n",
+        )
+        cash_catalog = {
+            "items_by_slug": {
+                "gingerscope": {"name": "Gingerscope"},
+                "orange-seer": {"name": "Orange Seer"},
+                "pet-name": {"name": "Pet Name"},
+                "not-tradable": {"name": "Not Tradable"},
+            },
+            "bloxswaps_exact_map": {
+                "gingerscope": {
+                    "robase_slug": "gingerscope",
+                    "bloxswaps_type": "gun",
+                    "bloxswaps_tradable": True,
+                },
+                "orange-seer": {
+                    "robase_slug": "orange-seer",
+                    "bloxswaps_type": "knife",
+                    "bloxswaps_tradable": True,
+                },
+                "pet-name": {
+                    "robase_slug": "pet-name",
+                    "bloxswaps_type": "pet",
+                    "bloxswaps_tradable": True,
+                },
+                "not-tradable": {
+                    "robase_slug": "not-tradable",
+                    "bloxswaps_type": "knife",
+                    "bloxswaps_tradable": False,
+                },
+            },
+        }
+
+        removed = scanner.prune_unmatched_name_registry(cash_catalog)
+
+        persisted = json.loads(Path(scanner.UNMATCHED_FILE).read_text(encoding="utf-8"))
+        self.assertEqual(removed, 2)
+        self.assertEqual(set(persisted), {"pet-name", "not-tradable", "still-unknown"})
+
     def test_corrupt_diagnostic_registry_does_not_block_scan_maintenance(self):
         data_dir = Path("data")
         data_dir.mkdir(parents=True, exist_ok=True)
