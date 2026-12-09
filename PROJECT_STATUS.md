@@ -416,3 +416,50 @@ The configured mypy job checks three typed modules, not the entire legacy `scann
 - No new qualifying opportunities were found in the other 15 cycles. Two old uncertain Telegram deliveries remain quarantined and were not resent.
 - The next continuation run `47899829537` was created but remained queued at the time of this checkpoint (no jobs allocated yet); verify it starts and completes before asserting uninterrupted future cadence.
 - Acceptance status: identity/quantity safeguards, same-offer dual gate, current data provenance, complete sampled pagination, immediate send path, and durable state are verified. Remaining hard limits: 31 Chroma 7D rows lack the required 3-sale sample; one upstream BloxSwaps ID remains unavailable; and no external feed consumer can prove absolute zero missed offers during upstream gaps/reordering. Keep these exclusions visible and fail-closed.
+
+
+---
+
+# Superseding operational checkpoint — 2026-12-09 11:14 UTC
+
+This section supersedes the earlier 07:37 checkpoint above. Keep the older text as historical context; use this section as the current source of truth.
+
+## Main branch and deduplication fix
+
+- Current main commit: `83f3eb436367c83f675e417e71c6222334650740`.
+- PR [#347](https://github.com/hg5911959-hue/mm2-trade-scanner/pull/347) merged: timestamp-only BloxSwaps feed refreshes no longer change the offer-content fingerprint. Item identity and quantity changes still change the fingerprint; the independent listing-freshness gate still uses `posted_at`.
+- Post-merge test run [48288799172](https://github.com/hg5911959-hue/mm2-trade-scanner/actions/runs/48288799172) succeeded: 1,072 tests passed twice; repository-wide Ruff checks, stricter typed-module Ruff checks, and mypy passed.
+- PR #347 does not change pricing, the $2 cash threshold, the Supreme non-loss gate, Telegram delivery semantics, or scan cadence.
+
+## Production evidence before the PR #347 merge
+
+- Completed production scan [48284828453](https://github.com/hg5911959-hue/mm2-trade-scanner/actions/runs/48284828453) succeeded and persisted state.
+- Scanner loop: 16/16 successful cycles over 480 seconds. Feed pagination was complete in the recorded cycles; observed pages were 6–7 with 120–140 API posts, zero duplicate raw feed records, and no pending recheck backlog.
+- Identity audit: 214/214 weapon identities mapped; 8 non-weapons excluded. Unknown or unsupported names and items without a verified Chroma 7D price remained excluded; no guessed aliases were introduced.
+- Two individual trade alerts were explicitly accepted by Telegram Bot API in this run: cash profits +$2.05 (message_id 12979) and +$2.34 (message_id 12980). Scanner first-seen-to-accepted-alert latency was 3.69 seconds and 0.63 seconds respectively.
+- Three older uncertain Telegram delivery records remain quarantined. They must not be automatically resent or cleared: the Bot API provides no reliable way to query whether a timed-out `sendMessage` was accepted. Resolve only after manual inspection of the target Telegram chat.
+- RBLXValue API requests during this production scan: 0; production uses the offline snapshot.
+
+## Market-data checkpoint
+
+- Chroma 7D refresh [48287208515](https://github.com/hg5911959-hue/mm2-trade-scanner/actions/runs/48287208515) succeeded: 222/222 exact item pages, zero failures, complete snapshot, all item pages within the 15-minute freshness bound. The refresh used the bounded Jina Reader fallback at its 20-requests/minute cap because the ROBASE catalogue index returned an HTTP error.
+- The refresh reported 192 cash-eligible catalogue rows overall. This includes non-weapon catalogue entries; the weapon-only eligible count remains 187/214. Never describe 192 as the weapon count.
+- Price input remains exclusively chromas.gg Price (7d), with a minimum of 3 completed sales. Missing/low-sample prices remain ineligible; no alternative marketplace or unknown price is substituted.
+- RBLXValue snapshot dated 2026-12-09: Supreme `value_source_b` present for 214/214 weapon identities; Stability present for 212/214. Preserve the two null Stability values; do not infer them.
+- Production DUAL qualification remains active: Chroma 7D cash profit at least $2 plus no Supreme-value loss on the same offer. Stability is reference information only.
+
+## Current in-flight verification and remaining blockers
+
+- The chain run [48288471903](https://github.com/hg5911959-hue/mm2-trade-scanner/actions/runs/48288471903) is still running on the pre-#347 main SHA; do not report it complete until GitHub confirms success.
+- The post-merge production scan [48288799187](https://github.com/hg5911959-hue/mm2-trade-scanner/actions/runs/48288799187) is queued behind scanner concurrency. Verify its actual production result after it starts and completes.
+- Three unresolved Telegram quarantines remain. Manual inspection is required before any state reconciliation; never retry blindly.
+- Unmapped BloxSwaps names remain fail-closed until exact authoritative identity evidence supports a mapping.
+- Public data-rights scope remains unresolved under issue [#330](https://github.com/hg5911959-hue/mm2-trade-scanner/issues/330). Do not rewrite history, remove archives, or change repository visibility without explicit owner approval.
+
+## Next verification steps
+
+1. Poll run 48288471903 to completion and confirm state persistence.
+2. Confirm run 48288799187 starts on commit 83f3eb4 and completes with full pagination, successful state persistence, and no unexpected Telegram uncertainty.
+3. Confirm automatic continuation launches the next scan without overlap.
+4. Manually inspect the three quarantined listings in Telegram before clearing or reprocessing them.
+5. Keep the release non-final until the above production checks and public data-rights scope are resolved.
