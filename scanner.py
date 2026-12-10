@@ -4073,14 +4073,11 @@ def _match_robase_row_to_bloxswaps(row, item_map):
     expected_rarity = ROBASE_CATEGORY_TO_RBLX.get(category, category)
     image_slug, image_type, image_year = _robase_image_hints(row)
     direct_slugs = {slug for slug in (image_slug, normalize_slug(row.get("robase_slug") or "")) if slug}
+    direct_non_weapons = []
     for details in (item_map or {}).values():
         if not isinstance(details, dict) or normalize_slug(details.get("slug") or "") not in direct_slugs:
             continue
         direct_type = str(details.get("type") or "").strip().casefold()
-        # A matching slug/name is not enough: Pet/non-weapon rows can collide
-        # with weapon slugs. Never let one short-circuit the weapon candidates.
-        if direct_type not in {"knife", "gun"}:
-            continue
         direct_name = normalize_name(details.get("displayName") or "")
         direct_rarity = str(details.get("rarity") or "").strip().casefold()
         direct_chroma = details.get("chroma")
@@ -4088,6 +4085,11 @@ def _match_robase_row_to_bloxswaps(row, item_map):
             direct_name == base_name
             and ((chroma and direct_chroma is True) or (not chroma and direct_chroma is not True and direct_rarity == expected_rarity))
         ):
+            if direct_type not in {"knife", "gun"}:
+                # Remember an exact non-weapon match for the audit, but keep
+                # looking in case a valid weapon shares the same slug.
+                direct_non_weapons.append(details)
+                continue
             source = "robase_og_image_slug" if normalize_slug(details.get("slug") or "") == image_slug else "robase_item_slug"
             return details, source
     candidates = []
@@ -4133,6 +4135,10 @@ def _match_robase_row_to_bloxswaps(row, item_map):
         return direct_slug[0], "robase_item_slug"
     if len(candidates) == 1:
         return candidates[0], "unique_name_rarity_type"
+    if not candidates and len(direct_non_weapons) == 1:
+        return direct_non_weapons[0], "non_weapon"
+    if not candidates and len(direct_non_weapons) > 1:
+        return None, "ambiguous"
     return None, "ambiguous" if candidates else "missing"
 
 
@@ -4319,6 +4325,9 @@ def audit_robase_rblxvalue_mapping(values, aliases, cash_catalog, item_map):
             "category": selected.get("category"),
             "type": selected.get("type"),
         }
+        resolved_label = f"{row.get('name')} [{robase_slug}]"
+        rblx_missing = [name for name in rblx_missing if name != resolved_label]
+        rblx_ambiguous = [name for name in rblx_ambiguous if name != resolved_label]
         missing_robase = [
             name for name in missing_robase
             if normalize_name(name) != normalize_name(row.get("name") or "")
