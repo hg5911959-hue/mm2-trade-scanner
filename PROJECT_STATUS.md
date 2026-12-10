@@ -485,3 +485,29 @@ This section supersedes the earlier 11:32 addendum's statement that run 48291229
 - Production loaded the dedicated chromas.gg 7D snapshot and the offline RBLXValue Supreme snapshot. The scanner log reported 222/222 catalogue rows, 197 verified and 25 unverified; unverified or insufficient-sample rows remain ineligible. The RBLXValue snapshot covered 214/214 numeric Supreme weapon values and 212/214 Stability values; scan-cycle API requests=0.
 - Exact identity coverage remained 214/214 weapons, with 8 non-weapons excluded. The diagnostic unmatched-name registry reported zero stale entries. Unknown/unpriced listing items continued to be rejected rather than guessed. Feed filtering explicitly excluded 3 `ajout(s)` and 13 `offres` cards; 42/42 direct owner profiles were parsed in the recorded deep cycle.
 - This run verifies a healthy production scan and continuation chain, but it does not prove that every upstream offer can never be missed. The three historical Telegram uncertainties remain the only known delivery reconciliation task in this checkpoint.
+
+
+## Superseding checkpoint — 2026-12-10 23:44 UTC
+
+### PR #350 — authoritative BloxSwaps identity guard
+- PR [#350](https://github.com/hg5911959-hue/mm2-trade-scanner/pull/350) merged to main as `8cdedb52fbbce94b00a46a9f82fc1ee88d6198a4`.
+- Direct ROBASE→BloxSwaps slug matching now requires Knife/Gun type before accepting a row. Exact Pet/non-weapon matches are preserved as non-weapons and cannot be replaced by a fuzzy same-name weapon candidate; if a valid weapon shares the same exact slug, the weapon is still selected.
+- The ROBASE→RBLXValue exact-slug fallback now requires one independently confirmed authoritative BloxSwaps row with exact slug, normalized display name, matching weapon type and matching rarity/Chroma identity. Missing, ambiguous, Pet/non-weapon or conflicting authoritative records fail closed.
+- Fallback success now clears its corresponding stale missing/ambiguous diagnostic label.
+- Added regression coverage for Pet-first exact-slug collisions, exact Pet identity versus fuzzy same-name weapon, Pet-only fallback rejection, conflicting secondary type rejection, and preservation of a verified matching weapon fallback.
+- PR CI passed **1,078 tests twice**, repository-wide Ruff checks, stricter typed-module Ruff checks, and mypy. The dedicated ROBASE pricing workflow also passed. The suite additionally verifies that tests leave `data/` unchanged.
+- The change does not alter Chroma 7D cash pricing, the $2 minimum, the 3-sale sample minimum, Supreme non-loss arithmetic, Stability informational display, Telegram send behavior, or scan cadence.
+
+### Latest completed production scan before PR #350 deployment
+- Run [48672851957](https://github.com/hg5911959-hue/mm2-trade-scanner/actions/runs/48672851957) completed successfully on the prior main commit, before PR #350 was merged.
+- Scanner completed **16/16 cycles**; all **16/16 pagination passes** reported complete and reached the seen boundary. Each pass read 43 pages / 860 feed posts in the recorded deep cycles; duplicate raw feed records remained zero.
+- Identity diagnostics: 214/214 weapons mapped, 8 non-weapons excluded, no stale unmatched registry entries, no pending recheck backlog. Watch index remained below its configured capacity.
+- Chroma 7D pre-scan freshness gate passed for all 222/222 catalogue item pages. Scanner loaded 222/222 rows: 196 verified and 26 unverified; unverified rows remained ineligible rather than being guessed.
+- RBLXValue offline snapshot covered 214/214 numeric Supreme values and 212/214 Stability values; scan-cycle API requests remained zero.
+- No listing passed the complete dual cash + Supreme gate in this run, so no trade alert was sent. Telegram preflight passed. Five pre-existing uncertain delivery records remained quarantined with matching context records; no blind resend occurred.
+- State persistence and successful-scan timestamp verification passed. The continuation job completed its wait and initiated the next live scan chain.
+
+### Post-merge verification in progress
+- Main now points to `8cdedb52fbbce94b00a46a9f82fc1ee88d6198a4`.
+- Post-merge scanner CI, pricing CI, and the push-triggered live scan have been launched. Do not treat the pre-merge production run above as proof that PR #350 is deployed; record the post-merge scan result here once its scanner and state-persistence jobs complete.
+- The five uncertain Telegram deliveries remain the known manual reconciliation item. Do not retry them without checking the target Telegram chat.
