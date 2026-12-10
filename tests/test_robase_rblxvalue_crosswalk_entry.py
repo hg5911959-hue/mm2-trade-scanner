@@ -91,5 +91,69 @@ class RobaseRblxvalueCrosswalkEntryTests(IsolatedDataTestCase):
         self.assertEqual(label, "Bat [bat: metadata mismatch]")
 
 
+    def test_direct_slug_collision_skips_pet_and_selects_weapon(self):
+        pet = {
+            "displayName": "Bat",
+            "slug": "bat",
+            "rarity": "legendary",
+            "type": "pet",
+            "chroma": False,
+        }
+        weapon = {**self.details, "type": "knife"}
+        matched, source = scanner._match_robase_row_to_bloxswaps(
+            self.row, {"pet": pet, "weapon": weapon}
+        )
+        self.assertIs(matched, weapon)
+        self.assertEqual(source, "robase_item_slug")
+
+    def test_exact_rblx_slug_fallback_rejects_authoritative_pet_collision(self):
+        pet = {
+            "displayName": "Bat",
+            "slug": "bat",
+            "rarity": "legendary",
+            "type": "pet",
+            "chroma": False,
+        }
+        values = {"bat": {"variants": [self.selected]}}
+        result = scanner.audit_robase_rblxvalue_mapping(
+            values,
+            {},
+            {"items_by_slug": {"bat": self.row}},
+            {"pet": pet},
+        )
+        self.assertEqual(result["exact"], 0)
+        self.assertEqual(result["numeric"], 0)
+        self.assertIn("Bat", result["missing"])
+
+    def test_exact_rblx_slug_fallback_requires_matching_authoritative_weapon_type(self):
+        wrong_type = {**self.selected, "type": "gun"}
+        values = {"bat": {"variants": [wrong_type]}}
+        with patch.object(scanner, "resolve_value_record", return_value=(None, "missing", [])):
+            result = scanner.audit_robase_rblxvalue_mapping(
+                values,
+                {},
+                {"items_by_slug": {"bat": self.row}},
+                {"weapon": self.details},
+            )
+        self.assertEqual(result["exact"], 0)
+        self.assertIn("Bat", result["missing"])
+
+    def test_exact_rblx_slug_fallback_keeps_verified_matching_weapon(self):
+        values = {"bat": {"variants": [self.selected]}}
+        with patch.object(scanner, "resolve_value_record", return_value=(None, "missing", [])):
+            result = scanner.audit_robase_rblxvalue_mapping(
+                values,
+                {},
+                {"items_by_slug": {"bat": self.row}},
+                {"weapon": self.details},
+            )
+        self.assertEqual(result["exact"], 1)
+        self.assertEqual(result["numeric"], 1)
+        self.assertEqual(
+            result["missing"],
+            [],
+        )
+
+
 if __name__ == "__main__":
     unittest.main()
