@@ -4092,6 +4092,12 @@ def _match_robase_row_to_bloxswaps(row, item_map):
                 continue
             source = "robase_og_image_slug" if normalize_slug(details.get("slug") or "") == image_slug else "robase_item_slug"
             return details, source
+    # An exact direct non-weapon identity must not be replaced by a fuzzy
+    # same-name weapon candidate with a different slug.
+    if direct_non_weapons:
+        if len(direct_non_weapons) == 1:
+            return direct_non_weapons[0], "non_weapon"
+        return None, "ambiguous"
     candidates = []
     for details in (item_map or {}).values():
         if not isinstance(details, dict):
@@ -4135,10 +4141,6 @@ def _match_robase_row_to_bloxswaps(row, item_map):
         return direct_slug[0], "robase_item_slug"
     if len(candidates) == 1:
         return candidates[0], "unique_name_rarity_type"
-    if not candidates and len(direct_non_weapons) == 1:
-        return direct_non_weapons[0], "non_weapon"
-    if not candidates and len(direct_non_weapons) > 1:
-        return None, "ambiguous"
     return None, "ambiguous" if candidates else "missing"
 
 
