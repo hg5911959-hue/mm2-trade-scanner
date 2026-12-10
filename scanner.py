@@ -4076,6 +4076,11 @@ def _match_robase_row_to_bloxswaps(row, item_map):
     for details in (item_map or {}).values():
         if not isinstance(details, dict) or normalize_slug(details.get("slug") or "") not in direct_slugs:
             continue
+        direct_type = str(details.get("type") or "").strip().casefold()
+        # A matching slug/name is not enough: Pet/non-weapon rows can collide
+        # with weapon slugs. Never let one short-circuit the weapon candidates.
+        if direct_type not in {"knife", "gun"}:
+            continue
         direct_name = normalize_name(details.get("displayName") or "")
         direct_rarity = str(details.get("rarity") or "").strip().casefold()
         direct_chroma = details.get("chroma")
@@ -4263,8 +4268,37 @@ def audit_robase_rblxvalue_mapping(values, aliases, cash_catalog, item_map):
         selected_name = normalize_name(selected.get("name") or "")
         selected_slug = normalize_slug(selected.get("slug") or "")
         selected_chroma = selected_name.startswith("chroma ") or selected_slug.startswith("chroma-")
+
+        # This direct ROBASE->RBLXValue fallback is allowed only when the
+        # authoritative BloxSwaps catalogue independently confirms the same
+        # exact slug, display name, weapon type and rarity/chroma identity.
+        # If the catalogue row is absent, ambiguous, or a Pet/non-weapon,
+        # there is no safe way to infer a weapon from the secondary source.
+        base_name, is_chroma = _robase_base_identity(row)
+        authoritative = [
+            details for details in (item_map or {}).values()
+            if isinstance(details, dict)
+            and normalize_slug(details.get("slug") or "") == robase_slug
+        ]
+        if len(authoritative) != 1:
+            continue
+        authoritative = authoritative[0]
+        authoritative_type = str(authoritative.get("type") or "").strip().casefold()
+        authoritative_name = normalize_name(authoritative.get("displayName") or "")
+        authoritative_rarity = str(authoritative.get("rarity") or "").strip().casefold()
+        authoritative_chroma = authoritative.get("chroma")
+        authoritative_matches_row = (
+            authoritative_name == base_name
+            and (
+                authoritative_chroma is True
+                if is_chroma
+                else authoritative_chroma is not True and authoritative_rarity == expected_category
+            )
+        )
         if (
-            selected_type not in {"knife", "gun"}
+            authoritative_type not in {"knife", "gun"}
+            or not authoritative_matches_row
+            or selected_type != authoritative_type
             or selected_category != expected_category
             or selected_chroma != (row_category == "chroma")
         ):
