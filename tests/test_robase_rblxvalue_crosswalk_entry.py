@@ -106,6 +106,25 @@ class RobaseRblxvalueCrosswalkEntryTests(IsolatedDataTestCase):
         self.assertIs(matched, weapon)
         self.assertEqual(source, "robase_item_slug")
 
+    def test_direct_pet_identity_is_not_replaced_by_fuzzy_weapon_name_match(self):
+        pet = {
+            "displayName": "Bat",
+            "slug": "bat",
+            "rarity": "legendary",
+            "type": "pet",
+            "chroma": False,
+        }
+        similarly_named_weapon = {
+            **self.details,
+            "slug": "bat-weapon",
+            "type": "knife",
+        }
+        matched, source = scanner._match_robase_row_to_bloxswaps(
+            self.row, {"pet": pet, "weapon": similarly_named_weapon}
+        )
+        self.assertIs(matched, pet)
+        self.assertEqual(source, "non_weapon")
+
     def test_exact_rblx_slug_fallback_rejects_authoritative_pet_collision(self):
         pet = {
             "displayName": "Bat",
