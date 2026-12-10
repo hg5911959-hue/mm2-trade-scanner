@@ -123,7 +123,7 @@ class RobaseRblxvalueCrosswalkEntryTests(IsolatedDataTestCase):
         )
         self.assertEqual(result["exact"], 0)
         self.assertEqual(result["numeric"], 0)
-        self.assertIn("Bat", result["missing"])
+        self.assertIn("Bat [bat]", result["missing"])
 
     def test_exact_rblx_slug_fallback_requires_matching_authoritative_weapon_type(self):
         wrong_type = {**self.selected, "type": "gun"}
