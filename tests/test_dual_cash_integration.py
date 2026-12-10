@@ -1,6 +1,7 @@
 from __future__ import annotations
 
-from datetime import date, datetime, timezone
+from datetime import datetime, timezone
+from zoneinfo import ZoneInfo
 from unittest.mock import patch
 
 from test_support import IsolatedDataTestCase
@@ -146,7 +147,7 @@ class DualCashIntegrationTests(IsolatedDataTestCase):
         }
         with patch.object(scanner, "evaluate_cash_listing_robase_only", return_value=(self._cash_result(2.0), [])):
             result, missing = scanner.evaluate_dual_cash_listing(
-                listing, values, cash_catalog, date.today().isoformat()
+                listing, values, cash_catalog, datetime.now(ZoneInfo("Africa/Algiers")).date().isoformat()
             )
         self.assertEqual(missing, [])
         self.assertTrue(result["dual_gate_eligible"])
@@ -171,7 +172,7 @@ class DualCashIntegrationTests(IsolatedDataTestCase):
         }
         with patch.object(scanner, "evaluate_cash_listing_robase_only", return_value=(self._cash_result(5.0), [])):
             result, missing = scanner.evaluate_dual_cash_listing(
-                listing, values, cash_catalog, date.today().isoformat()
+                listing, values, cash_catalog, datetime.now(ZoneInfo("Africa/Algiers")).date().isoformat()
             )
         self.assertEqual(missing, [])
         self.assertFalse(result["dual_gate_eligible"])

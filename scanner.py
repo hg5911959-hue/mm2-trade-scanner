@@ -4073,9 +4073,11 @@ def _match_robase_row_to_bloxswaps(row, item_map):
     expected_rarity = ROBASE_CATEGORY_TO_RBLX.get(category, category)
     image_slug, image_type, image_year = _robase_image_hints(row)
     direct_slugs = {slug for slug in (image_slug, normalize_slug(row.get("robase_slug") or "")) if slug}
+    direct_non_weapons = []
     for details in (item_map or {}).values():
         if not isinstance(details, dict) or normalize_slug(details.get("slug") or "") not in direct_slugs:
             continue
+        direct_type = str(details.get("type") or "").strip().casefold()
         direct_name = normalize_name(details.get("displayName") or "")
         direct_rarity = str(details.get("rarity") or "").strip().casefold()
         direct_chroma = details.get("chroma")
@@ -4083,8 +4085,19 @@ def _match_robase_row_to_bloxswaps(row, item_map):
             direct_name == base_name
             and ((chroma and direct_chroma is True) or (not chroma and direct_chroma is not True and direct_rarity == expected_rarity))
         ):
+            if direct_type not in {"knife", "gun"}:
+                # Remember an exact non-weapon match for the audit, but keep
+                # looking in case a valid weapon shares the same slug.
+                direct_non_weapons.append(details)
+                continue
             source = "robase_og_image_slug" if normalize_slug(details.get("slug") or "") == image_slug else "robase_item_slug"
             return details, source
+    # An exact direct non-weapon identity must not be replaced by a fuzzy
+    # same-name weapon candidate with a different slug.
+    if direct_non_weapons:
+        if len(direct_non_weapons) == 1:
+            return direct_non_weapons[0], "non_weapon"
+        return None, "ambiguous"
     candidates = []
     for details in (item_map or {}).values():
         if not isinstance(details, dict):
@@ -4241,9 +4254,10 @@ def audit_robase_rblxvalue_mapping(values, aliases, cash_catalog, item_map):
             continue
         exact_map[catalog_slug] = entry
 
-    # A matching immutable ROBASE/RBLXValue slug is itself a safe direct
-    # crosswalk when the BloxSwaps metadata cache is temporarily unavailable.
-    # This fallback is deliberately exact-slug only; it never uses fuzzy names.
+    # A ROBASE/RBLXValue exact slug is only a fallback candidate: the
+    # authoritative BloxSwaps catalogue must independently confirm the same
+    # exact weapon slug, display name, type and rarity/Chroma identity below.
+    # Missing or ambiguous BloxSwaps identity is not enough to infer a weapon.
     value_variants = list(_iter_value_variants(values))
     for row in robase_rows:
         robase_slug = normalize_slug(row.get("robase_slug") or "")
@@ -4263,8 +4277,37 @@ def audit_robase_rblxvalue_mapping(values, aliases, cash_catalog, item_map):
         selected_name = normalize_name(selected.get("name") or "")
         selected_slug = normalize_slug(selected.get("slug") or "")
         selected_chroma = selected_name.startswith("chroma ") or selected_slug.startswith("chroma-")
+
+        # This direct ROBASE->RBLXValue fallback is allowed only when the
+        # authoritative BloxSwaps catalogue independently confirms the same
+        # exact slug, display name, weapon type and rarity/chroma identity.
+        # If the catalogue row is absent, ambiguous, or a Pet/non-weapon,
+        # there is no safe way to infer a weapon from the secondary source.
+        base_name, is_chroma = _robase_base_identity(row)
+        authoritative = [
+            details for details in (item_map or {}).values()
+            if isinstance(details, dict)
+            and normalize_slug(details.get("slug") or "") == robase_slug
+        ]
+        if len(authoritative) != 1:
+            continue
+        authoritative = authoritative[0]
+        authoritative_type = str(authoritative.get("type") or "").strip().casefold()
+        authoritative_name = normalize_name(authoritative.get("displayName") or "")
+        authoritative_rarity = str(authoritative.get("rarity") or "").strip().casefold()
+        authoritative_chroma = authoritative.get("chroma")
+        authoritative_matches_row = (
+            authoritative_name == base_name
+            and (
+                authoritative_chroma is True
+                if is_chroma
+                else authoritative_chroma is not True and authoritative_rarity == expected_category
+            )
+        )
         if (
-            selected_type not in {"knife", "gun"}
+            authoritative_type not in {"knife", "gun"}
+            or not authoritative_matches_row
+            or selected_type != authoritative_type
             or selected_category != expected_category
             or selected_chroma != (row_category == "chroma")
         ):
@@ -4285,6 +4328,9 @@ def audit_robase_rblxvalue_mapping(values, aliases, cash_catalog, item_map):
             "category": selected.get("category"),
             "type": selected.get("type"),
         }
+        resolved_label = f"{row.get('name')} [{robase_slug}]"
+        rblx_missing = [name for name in rblx_missing if name != resolved_label]
+        rblx_ambiguous = [name for name in rblx_ambiguous if name != resolved_label]
         missing_robase = [
             name for name in missing_robase
             if normalize_name(name) != normalize_name(row.get("name") or "")
