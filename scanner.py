@@ -4254,9 +4254,10 @@ def audit_robase_rblxvalue_mapping(values, aliases, cash_catalog, item_map):
             continue
         exact_map[catalog_slug] = entry
 
-    # A matching immutable ROBASE/RBLXValue slug is itself a safe direct
-    # crosswalk when the BloxSwaps metadata cache is temporarily unavailable.
-    # This fallback is deliberately exact-slug only; it never uses fuzzy names.
+    # A ROBASE/RBLXValue exact slug is only a fallback candidate: the
+    # authoritative BloxSwaps catalogue must independently confirm the same
+    # exact weapon slug, display name, type and rarity/Chroma identity below.
+    # Missing or ambiguous BloxSwaps identity is not enough to infer a weapon.
     value_variants = list(_iter_value_variants(values))
     for row in robase_rows:
         robase_slug = normalize_slug(row.get("robase_slug") or "")
