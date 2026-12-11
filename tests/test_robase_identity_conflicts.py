@@ -103,7 +103,7 @@ class AuthoritativePetIdentityConflictTests(IsolatedDataTestCase):
             },
         )
         self.assertEqual(result["bloxswaps_exact_map"], {})
-        self.assertEqual(result["non_weapons"], ["Snowflake"])
+        self.assertEqual(result["ambiguous"], ["Snowflake"])
 
     def test_valid_exact_weapon_mapping_is_preserved(self):
         weapon = self.weapon()
