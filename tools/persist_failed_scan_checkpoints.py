@@ -35,7 +35,7 @@ def persist_failed_scan_checkpoints(
     timestamps are never copied. Pushes are fast-forward only; races fail safely.
     """
     repo = Path(repository).resolve()
-    artifact = Path(artifact_directory).resolve()
+    artifact = Path(artifact_directory).absolute()
     errors = validate_checkpoint_state(artifact)
     if errors:
         raise ValueError("; ".join(errors))
@@ -63,6 +63,10 @@ def persist_failed_scan_checkpoints(
 
     _git(repo, "fetch", "origin", "refs/heads/state")
     _git(repo, "checkout", "--detach", "FETCH_HEAD")
+    if _git(repo, "diff", "--quiet", check=False).returncode != 0:
+        raise RuntimeError("durable state checkout is unexpectedly dirty")
+    if _git(repo, "diff", "--cached", "--quiet", check=False).returncode != 0:
+        raise RuntimeError("durable state checkout has unexpected staged changes")
 
     data_directory = repo / "data"
     if data_directory.is_symlink():
@@ -98,10 +102,14 @@ def persist_failed_scan_checkpoints(
             )
             if result.returncode == 0:
                 (verify_root / name).write_text(result.stdout, encoding="utf-8")
-            elif "does not exist" not in result.stderr and "exists on disk, but not in" not in result.stderr:
+            elif "path '" not in result.stderr:
                 # A missing allowlisted file is valid; malformed git/object errors are not.
-                if "path '" not in result.stderr:
-                    raise RuntimeError(f"could not verify persisted checkpoint {name}")
+                raise RuntimeError(f"could not verify persisted checkpoint {name}")
+        for name in checkpoint_files:
+            persisted = (verify_root / name).read_text(encoding="utf-8")
+            expected = (artifact / name).read_text(encoding="utf-8")
+            if persisted != expected:
+                raise RuntimeError(f"persisted checkpoint content differs from artifact: {name}")
         verification_errors = validate_checkpoint_state(verify_root)
         if verification_errors:
             raise RuntimeError(
