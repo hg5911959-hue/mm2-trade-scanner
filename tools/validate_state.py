@@ -760,12 +760,31 @@ def validate_checkpoint_state(directory: str | Path) -> list[str]:
                     break
                 created = entry.get("created_at")
                 updated = entry.get("updated_at", created)
+                last_alerted_hash = entry.get("last_alerted_content_hash")
+                last_alerted_profit = entry.get("last_alerted_cash_profit_usd")
                 if (
                     not _finite_positive(created)
                     or not _finite_positive(updated)
                     or updated < created
                     or updated > now
                     or created > now
+                    or (
+                        "last_alerted_content_hash" in entry
+                        and (
+                            not isinstance(last_alerted_hash, str)
+                            or not last_alerted_hash
+                            or len(last_alerted_hash) > 128
+                        )
+                    )
+                    or (
+                        "last_alerted_cash_profit_usd" in entry
+                        and (
+                            isinstance(last_alerted_profit, bool)
+                            or not isinstance(last_alerted_profit, (int, float))
+                            or not math.isfinite(last_alerted_profit)
+                            or last_alerted_profit < 0
+                        )
+                    )
                 ):
                     valid_watch = False
                     break
