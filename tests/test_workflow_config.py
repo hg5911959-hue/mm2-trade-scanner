@@ -340,7 +340,7 @@ class WorkflowReliabilityTests(IsolatedDataTestCase):
         self.assertIn("inputs.auto_chain && 'chain'", scheduler)
         self.assertLess(scheduler.index("inputs.dry_run && 'dry-run'"), scheduler.index("inputs.auto_chain && 'chain'"))
         self.assertIn("  continue-scan-loop:", scheduler)
-        self.assertIn("needs: scan", scheduler)
+        self.assertIn("needs: [scan, refresh-robase-prices]", scheduler)
         self.assertIn("needs.scan.result == 'success'", scheduler)
         self.assertIn("(inputs.auto_chain && !inputs.dry_run)", scheduler)
         self.assertIn("gh api \"/repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID\" --jq '.run_started_at'", scheduler)
