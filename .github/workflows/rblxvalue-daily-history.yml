@@ -439,3 +439,40 @@ jobs:
             git commit -m "data: archive daily RBLXValue weapon values"
             git push origin HEAD:robase-daily-history
           fi
+
+  notify-budget-warning:
+    name: Notify Telegram at 80% of the normal RBLXValue budget
+    needs: [collect, persist-budget, archive]
+    if: always() && needs.persist-budget.result == 'success'
+    permissions:
+      contents: write
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Check out current warning policy
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: main
+          path: main
+          persist-credentials: false
+      - name: Check out the durable API ledger branch
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: robase-daily-history
+          path: archive
+          persist-credentials: true
+      - name: Evaluate and send the throttled budget warning
+        env:
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [ ! -f archive/data/rblxvalue_request_budget.json ]; then
+            echo "::warning::RBLXValue request ledger is unavailable; no budget warning will be sent."
+            exit 0
+          fi
+          PYTHONPATH=main python main/tools/rblxvalue_budget_notify.py \
+            --ledger archive/data/rblxvalue_request_budget.json \
+            --state archive/data/rblxvalue_budget_warning.json \
+            --repo-dir archive

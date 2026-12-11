@@ -141,6 +141,17 @@ class RBLXValueDailyWorkflowBudgetTests(IsolatedDataTestCase):
         self.assertIn("No ad clicks are automated", block)
         self.assertNotIn("RBLXVALUE_API_KEY", block)
 
+    def test_budget_warning_delivery_runs_after_archive_without_api_secret(self):
+        notify = self.workflow.split("  notify-budget-warning:", 1)[1]
+        self.assertIn("needs: [collect, persist-budget, archive]", notify)
+        self.assertIn("needs.persist-budget.result == 'success'", notify)
+        self.assertIn("TELEGRAM_BOT_TOKEN", notify)
+        self.assertIn("TELEGRAM_CHAT_ID", notify)
+        self.assertNotIn("RBLXVALUE_API_KEY", notify)
+        self.assertIn("data/rblxvalue_budget_warning.json", notify)
+        self.assertIn("PYTHONPATH=main python main/tools/rblxvalue_budget_notify.py", notify)
+        self.assertIn("persist-credentials: true", notify)
+
     def test_public_manifest_matches_the_supreme_non_loss_gate_policy(self):
         expected = (
             "Supreme via RBLXValue: value_source_b is used only for the item-value "
