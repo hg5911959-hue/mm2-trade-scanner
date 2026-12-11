@@ -106,11 +106,13 @@ class CashListingFreshnessTests(IsolatedDataTestCase):
                 {},
                 cash_catalog={"items_by_slug": {}},
                 cash_profit_worst=3.25,
+                alerted=True,
             )
             self.assertEqual(
                 state["post-123"]["last_alerted_cash_profit_usd"],
                 3.25,
             )
+            self.assertTrue(state["post-123"]["last_alerted_content_hash"])
             scanner.update_watch_entry(
                 state,
                 {
@@ -124,6 +126,7 @@ class CashListingFreshnessTests(IsolatedDataTestCase):
             state["post-123"]["last_alerted_cash_profit_usd"],
             3.25,
         )
+        self.assertTrue(state["post-123"]["last_alerted_content_hash"])
 
     def test_watch_entry_rejects_invalid_confirmed_cash_profit(self):
         listing = {
