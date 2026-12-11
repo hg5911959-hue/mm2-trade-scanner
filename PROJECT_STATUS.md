@@ -21,7 +21,7 @@
 
 ## Current focused change
 
-- PR #358, [Reject conflicting Pet/weapon identity slug collisions](https://github.com/hg5911959-hue/mm2-trade-scanner/pull/358), is open and under exact-head CI (run [48854964550](https://github.com/hg5911959-hue/mm2-trade-scanner/actions/runs/48854964550)).
+- PR #358, [Reject conflicting Pet/weapon identity slug collisions](https://github.com/hg5911959-hue/mm2-trade-scanner/pull/358), is open and under exact-head CI (run [48855643083](https://github.com/hg5911959-hue/mm2-trade-scanner/actions/runs/48855643083); queued at the latest check).
 - The change makes exact-slug collisions ambiguous instead of relying on item-map iteration order, blocks name-only Knife/Gun fallback when an authoritative same-name Pet or untyped record exists, and adds focused regression tests for Pet/weapon collisions, missing type, category conflicts, and valid weapon matches.
 - Do not merge until the exact PR head passes the full suite twice, Ruff/F, and mypy; do not merge or deploy automatically.
 
