@@ -644,7 +644,7 @@ def validate_checkpoint_state(directory: str | Path) -> list[str]:
             or (
                 isinstance(alerted, dict)
                 and type(alerted.get("version")) is int
-                and alerted.get("version") == 2
+                and alerted.get("version", 2) == 2
             )
         )
         if not version_ok or not _valid_checkpoint_ids(ids):
@@ -655,7 +655,11 @@ def validate_checkpoint_state(directory: str | Path) -> list[str]:
         if isinstance(uncertain, list):
             ids = uncertain
             created_at = {}
-        elif isinstance(uncertain, dict) and type(uncertain.get("version")) is int and uncertain.get("version") == 2:
+        elif (
+            isinstance(uncertain, dict)
+            and uncertain.get("version", 2) == 2
+            and isinstance(uncertain.get("ids"), list)
+        ):
             ids = uncertain.get("ids")
             created_at = uncertain.get("created_at", {})
         else:
@@ -677,8 +681,11 @@ def validate_checkpoint_state(directory: str | Path) -> list[str]:
             or (
                 isinstance(seen, dict)
                 and type(seen.get("version")) is int
-                and seen.get("version") == 1
-                and _valid_iso_timestamp(seen.get("updated_at"))
+                and seen.get("version", 1) == 1
+                and (
+                    "updated_at" not in seen
+                    or _valid_iso_timestamp(seen.get("updated_at"))
+                )
             )
         )
         if not version_ok or not _valid_checkpoint_ids(ids):
@@ -691,7 +698,7 @@ def validate_checkpoint_state(directory: str | Path) -> list[str]:
         elif (
             isinstance(pending, dict)
             and type(pending.get("version")) is int
-            and pending.get("version") == 1
+            and pending.get("version", 1) == 1
             and isinstance(pending.get("pending"), dict)
         ):
             entries = pending["pending"]
@@ -714,8 +721,11 @@ def validate_checkpoint_state(directory: str | Path) -> list[str]:
         valid_first_seen = (
             isinstance(first_seen, dict)
             and type(first_seen.get("version")) is int
-            and first_seen.get("version") == 1
-            and _valid_iso_timestamp(first_seen.get("updated_at"))
+            and first_seen.get("version", 1) == 1
+            and (
+                "updated_at" not in first_seen
+                or _valid_iso_timestamp(first_seen.get("updated_at"))
+            )
             and isinstance(entries, dict)
             and len(entries) <= MAX_CHECKPOINT_IDS
             and all(
@@ -734,7 +744,7 @@ def validate_checkpoint_state(directory: str | Path) -> list[str]:
         valid_watch = (
             isinstance(watch, dict)
             and type(watch.get("version")) is int
-            and watch.get("version") == 1
+            and watch.get("version", 1) == 1
             and isinstance(ads, dict)
             and len(ads) <= MAX_CHECKPOINT_IDS
         )
