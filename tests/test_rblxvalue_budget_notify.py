@@ -1,5 +1,6 @@
 """Tests for the durable, no-blind-resend RBLXValue budget warning notifier."""
 import json
+import subprocess
 import tempfile
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
@@ -10,6 +11,7 @@ from tools.rblxvalue_budget_notify import (
     build_warning_message,
     load_rolling_request_count,
     process_budget_warning,
+    persist_git_state,
 )
 
 
@@ -180,6 +182,58 @@ class BudgetWarningNotifierTests(IsolatedDataTestCase):
         )
         self.assertEqual(result["status"], "missing_credentials")
         self.assertFalse(self.state.exists())
+
+    def test_pending_warning_is_committed_before_send_and_sent_state_after(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            bare = root / "archive.git"
+            archive = root / "archive"
+            subprocess.run(["git", "init", "--bare", str(bare)], check=True, capture_output=True)
+            subprocess.run(["git", "init", str(archive)], check=True, capture_output=True)
+            subprocess.run(
+                ["git", "-C", str(archive), "checkout", "-b", "robase-daily-history"],
+                check=True, capture_output=True,
+            )
+            subprocess.run(
+                ["git", "-C", str(archive), "remote", "add", "origin", str(bare)],
+                check=True, capture_output=True,
+            )
+            state_path = archive / "data" / "rblxvalue_budget_warning.json"
+            self.write_ledger([NOW.timestamp() - index for index in range(24)])
+
+            def send(_token, _chat, _message):
+                remote = subprocess.run(
+                    [
+                        "git", "--git-dir", str(bare), "show",
+                        "refs/heads/robase-daily-history:data/rblxvalue_budget_warning.json",
+                    ],
+                    check=True, capture_output=True, text=True,
+                )
+                pending = json.loads(remote.stdout)
+                self.assertIsNotNone(pending["pending"])
+                self.assertEqual(pending["pending"]["bucket"], 80)
+                return {"ok": True, "result": {"message_id": 126}}
+
+            result = process_budget_warning(
+                self.ledger,
+                state_path,
+                now=NOW,
+                token="test-token",
+                chat_id="test-chat",
+                send_message=send,
+                persist_state=lambda path: persist_git_state(path, archive),
+            )
+            self.assertEqual(result["status"], "sent")
+            final = subprocess.run(
+                [
+                    "git", "--git-dir", str(bare), "show",
+                    "refs/heads/robase-daily-history:data/rblxvalue_budget_warning.json",
+                ],
+                check=True, capture_output=True, text=True,
+            )
+            saved = json.loads(final.stdout)
+            self.assertIsNone(saved["pending"])
+            self.assertEqual(saved["last_warned"]["message_id"], 126)
 
     def test_existing_pending_warning_is_not_replayed(self):
         self.write_ledger([NOW.timestamp() - index for index in range(24)])
