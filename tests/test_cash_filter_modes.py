@@ -128,6 +128,31 @@ class CashListingFreshnessTests(IsolatedDataTestCase):
         )
         self.assertTrue(state["post-123"]["last_alerted_content_hash"])
 
+    def test_legacy_watch_refresh_seeds_last_observed_content_as_alert_baseline(self):
+        listing = {
+            "source_ad_id": "post-legacy",
+            "give_items": [{"name": "Knife A", "quantity": 2}],
+            "receive_items": [{"name": "Knife B", "quantity": 1}],
+        }
+        state = {
+            "post-legacy": {
+                "content_hash": "legacy-last-observed-content",
+                "values_hash": "legacy-values",
+                "cash_source_version": 2,
+            }
+        }
+        with patch.object(scanner, "save_watch_state"):
+            scanner.update_watch_entry(
+                state,
+                listing,
+                {},
+                cash_catalog={"items_by_slug": {}},
+            )
+        self.assertEqual(
+            state["post-legacy"]["last_alerted_content_hash"],
+            "legacy-last-observed-content",
+        )
+
     def test_watch_entry_rejects_invalid_confirmed_cash_profit(self):
         listing = {
             "source_ad_id": "post-123",
