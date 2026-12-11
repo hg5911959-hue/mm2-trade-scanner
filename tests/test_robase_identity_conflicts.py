@@ -67,6 +67,17 @@ class AuthoritativePetIdentityConflictTests(unittest.TestCase):
         self.assertIsNone(matched)
         self.assertEqual(source, "ambiguous")
 
+    def test_same_name_pet_with_different_slug_blocks_weapon_name_fallback(self):
+        matched, source = match_robase_row(
+            self.row(robase_slug="snowflake-page"),
+            {
+                "pet": self.pet(slug="snowflake-pet"),
+                "weapon": self.weapon(slug="snowflake-knife"),
+            },
+        )
+        self.assertIsNone(matched)
+        self.assertEqual(source, "ambiguous")
+
     def test_valid_exact_weapon_mapping_is_preserved(self):
         weapon = self.weapon()
         matched, source = match_robase_row(self.row(), {"weapon": weapon})
