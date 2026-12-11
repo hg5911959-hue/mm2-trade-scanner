@@ -1,3 +1,50 @@
+# Release checkpoint — 2026-12-11 16:07 UTC
+
+**Release state: RECEIVED-SIDE STABILITY GATE MERGED; POST-POLICY LIVE SCAN VERIFIED; DELIVERY REFACTOR MERGED; POST-REFACTOR MAIN VALIDATION RUNNING.** The refactor passed its pull-request checks, but its own post-merge production scan is not yet verified.
+
+## Main branch and maintainability work
+
+- Current main commit: `b3afcdf8ee32de3f295d63d18a7a48adcda9cb0d`.
+- PR #351: direct item-page fetch with Jina fallback.
+- PR #352: scheduler retry/continuation after the retryable Chroma refresh failure path.
+- PR #353: direct Jina engine 5xx retries followed by the default renderer; fail closed if both renderers fail.
+- PR #354: received-item Stability floor merged and production-tested.
+- PR #355: extracted the Telegram per-opportunity delivery state machine into `tools/scan_delivery.py`, leaving `scanner.py` as the compatibility entry point and composition root. Delivery dependencies are injected explicitly; the new module does not import the scanner or own global scanner state.
+- `scan_once` was reduced by 64 lines; the extracted delivery module has focused unit tests and documented module boundaries in `docs/ARCHITECTURE.md`.
+- PR #355 validation: 1,091 tests passed twice; repository-wide Ruff and F checks passed; stricter Ruff B/UP/SIM checks passed on the typed modules including `scan_delivery.py`; mypy passed on four source files including `scan_delivery.py`.
+
+## Received-item Stability policy
+
+- Every item in `receive_items` must have a verified RBLXValue Stability label in: `Rising`, `Overpaid for`, `Doing well`, `Improving`, or `Stable`.
+- Missing, unknown, `Fluctuating`, `Receding`, `Underpaid for`, `Decreasing`, `Unsafe`, `Untradeable`, `Unstable`, and `Volatile` are rejected on the received side.
+- No Stability quality filter is applied to `give_items`; weak or missing Stability there does not reject the offer.
+- Missing or unknown received Stability fails closed. Do not infer it from Supreme, demand, or another source.
+
+## Verified production evidence before the delivery refactor
+
+- Chroma refresh run [48814245707](https://github.com/hg5911959-hue/mm2-trade-scanner/actions/runs/48814245707) completed successfully: all 222 catalogue items validated and the published snapshot was fresh.
+- Post-Stability production scan [48815187074](https://github.com/hg5911959-hue/mm2-trade-scanner/actions/runs/48815187074) completed successfully: 16/16 scan cycles succeeded; item identity mapping 214/214; 8 non-weapons excluded; direct owner profiles parsed for all eligible candidates; zero live RBLXValue API requests.
+- In that scan, Chroma loaded 222/222 catalogue rows, 197 verified and 25 unverified; unverified prices remained ineligible. The feed produced no offers meeting all alert gates, so zero Telegram alerts were sent. This is not an indication of a Telegram delivery failure.
+- The daily RBLXValue archive contained 214/214 Supreme numeric values and Stability for 212/214 weapons. The two missing Stability records remain ineligible when received; the give side is not Stability-filtered.
+- Durable state persistence completed successfully in the separate persist-state job. The stored successful-scan timestamp was verified against the scan artifact; API safety ledger and diagnostics were uploaded.
+- All 5 uncertain Telegram deliveries remain quarantined. Do not delete or resend them.
+
+## Post-refactor validation in progress
+
+- Main-branch scanner tests: [48821089473](https://github.com/hg5911959-hue/mm2-trade-scanner/actions/runs/48821089473).
+- Main-branch Chroma pricing tests: [48821089337](https://github.com/hg5911959-hue/mm2-trade-scanner/actions/runs/48821089337).
+- Production scheduler run triggered by the refactor merge: [48821089568](https://github.com/hg5911959-hue/mm2-trade-scanner/actions/runs/48821089568).
+- Dashboard publication: [48821089264](https://github.com/hg5911959-hue/mm2-trade-scanner/actions/runs/48821089264).
+- Do not mark the refactor as production-verified until the post-merge scan completes, persists durable state, and passes its safety-ledger checks.
+
+## Non-regression requirements and verification boundary
+
+- Preserve fail-closed price handling, the 24-hour watch-window behavior, Telegram idempotency, the RBLXValue 60/day budget and 30-request reserve, and zero live RBLXValue requests in the Cash scanner.
+- Preserve the distinction between uncertain Telegram outcomes (quarantine) and definite failures (clear guard and queue retry).
+- Do not claim zero missed offers without an independent feed audit. Verified catalogue identity coverage and successful polling are not a mathematical no-miss guarantee.
+
+---
+
 # Release checkpoint — 2026-12-11 15:52 UTC
 
 **Release state: RECEIVED-SIDE STABILITY GATE MERGED; MAIN TESTS AND CHROMA REFRESH PASSED; POST-MERGE LIVE SCAN RUNNING.** This checkpoint supersedes the older release state below. Do not call the release fully verified until the post-policy production scan and durable-state upload complete successfully.
