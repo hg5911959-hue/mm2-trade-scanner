@@ -780,9 +780,7 @@ def validate_checkpoint_state(directory: str | Path) -> list[str]:
                         "last_alerted_cash_profit_usd" in entry
                         and (
                             isinstance(last_alerted_profit, bool)
-                            or not isinstance(last_alerted_profit, (int, float))
-                            or not math.isfinite(last_alerted_profit)
-                            or last_alerted_profit < 0
+                            or not _finite_positive(last_alerted_profit)
                         )
                     )
                 ):
