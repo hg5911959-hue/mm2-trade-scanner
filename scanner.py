@@ -96,6 +96,7 @@ from tools.scan_diagnostics import summarize_scan_state
 from tools.telegram_quarantine import reconcile_uncertain_quarantine
 from tools.unmatched_registry import prune_stale_unmatched_names
 from tools.scan_modes import ScanModes, resolve_scan_modes
+from tools.scan_delivery import DeliveryContext, deliver_opportunity as _deliver_opportunity_impl
 from tools.scan_state_actions import (
     mark_alerted_state,
     mark_pending_state,
@@ -6417,116 +6418,51 @@ def scan_once(include_backlog_rechecks=True):
     sent = 0
     evaluated = 0
     opportunities = []
+    def record_session_alert_attempt():
+        global _SESSION_ALERTS_SENT
+        _SESSION_ALERTS_SENT += 1
+
+    delivery_context = DeliveryContext(
+        watch_state=watch_state,
+        values=values,
+        aliases=aliases,
+        cash_catalog=cash_catalog,
+        alerted_set=alerted_set,
+        uncertain_ids=uncertain_ids,
+        testing_mode=testing_mode,
+        cash_filter=CASH_FILTER,
+        telegram_market_info=telegram_market_info,
+        outcome_ledger=outcome_ledger,
+        listing_watch_fingerprints=listing_watch_fingerprints,
+        watch_variant_changed=watch_variant_changed,
+        last_cash_profit_for_listing=last_cash_profit_for_listing,
+        update_watch_entry=update_watch_entry,
+        build_telegram_message=_build_opportunity_telegram_message,
+        record_uncertain_context=record_uncertain_context,
+        save_uncertain_ids=save_uncertain_ids,
+        on_send_attempt=record_session_alert_attempt,
+        send_telegram=send_telegram,
+        delivery_uncertain_error=TelegramDeliveryUncertain,
+        redact=redact,
+        mark_seen_ad=mark_seen_ad,
+        mark_pending=mark_pending,
+        finalize_confirmed_delivery=finalize_confirmed_telegram_delivery,
+        clear_uncertain_context=clear_uncertain_context,
+        mark_alerted=mark_alerted,
+        append_history=append_history,
+        parse_feed_timestamp=_parse_feed_timestamp,
+        update_metrics=update_metrics,
+    )
+
     def deliver_opportunity(op, send=True, delivery_confirmed=False):
         nonlocal sent
-        global _SESSION_ALERTS_SENT
-        listing = op["listing"]
-        trade_id = listing["id"]
-        # Re-check immediately before every non-idempotent send. A previously
-        # alerted stable ad may be sent again only when its content or value
-        # fingerprint changed; uncertain Telegram deliveries remain quarantined.
-        watch_id = str(listing.get("source_ad_id") or "")
-        previous_watch = watch_state.get(watch_id, {})
-        current_content_hash, current_values_hash = listing_watch_fingerprints(listing, values, aliases, cash_catalog)
-        legacy_cash_watch = CASH_FILTER and not testing_mode and (not previous_watch or previous_watch.get("cash_source_version") != 2)
-        variant_changed = watch_variant_changed(
-            previous_watch, current_content_hash, current_values_hash, cash_filter=(CASH_FILTER and not testing_mode)
-        )
-        if legacy_cash_watch and trade_id in alerted_set and not variant_changed:
-            previous_cash_profit = last_cash_profit_for_listing(trade_id)
-            if previous_cash_profit is not None and op.get("cash_profit_worst", 0) > previous_cash_profit + 0.009:
-                variant_changed = True
-        if not delivery_confirmed and ((trade_id in alerted_set and not variant_changed) or trade_id in uncertain_ids):
-            if legacy_cash_watch and trade_id in alerted_set:
-                # One-time source migration: update the fingerprint without replaying old alerts.
-                update_watch_entry(watch_state, listing, values, aliases, cash_catalog)
-            print(f"[dedupe] Skipping unchanged or uncertain listing {trade_id} before Telegram send.")
-            outcome_ledger.record(
-                trade_id,
-                "delivery_quarantined" if trade_id in uncertain_ids else "delivery_guard_skipped",
-            )
-            return
-        if not delivery_confirmed and os.environ.get("DRY_RUN", "").strip().casefold() == "true":
-            print(f"[dry-run] would send: {trade_id} profit={op['difference']:g}")
-            outcome_ledger.record(trade_id, "dry_run_preview")
-            return
-        if send or not listing.get("alert_attempted_at_utc"):
-            listing["alert_attempted_at_utc"] = datetime.now(timezone.utc).isoformat()
-        message = _build_opportunity_telegram_message(op, telegram_market_info, values)
-        trade_id = listing["id"]
-        if send:
-            if listing.get("valuation_mode") == "cash":
-                print(
-                    f"[telegram] Sending immediate cash trade id={trade_id}; "
-                    f"cash_profit_usd={op['cash_profit_worst']:g}"
-                )
-            else:
-                print(f"[telegram] Sending ranked value trade id={trade_id}; profit={op['difference']:g}")
-            # Persist a delivery guard before the non-idempotent Telegram request.
-            uncertain_ids.add(trade_id)
-            record_uncertain_context(listing, trade_id, "individual")
-            save_uncertain_ids(uncertain_ids)
-            _SESSION_ALERTS_SENT += 1
-            try:
-                send_telegram(message)
-            except TelegramDeliveryUncertain as exc:
-                source_id = listing.get("source_ad_id") or "unknown"
-                print(
-                    f"[telegram] Delivery uncertain for listing {trade_id}; source_ad_id={source_id}; "
-                    f"reason={redact(exc)[:180]}; quarantined, skipping this message."
-                )
-                mark_seen_ad(listing)
-                outcome_ledger.record(trade_id, "delivery_quarantined")
-                return
-            except Exception as exc:
-                uncertain_ids.discard(trade_id)
-                save_uncertain_ids(uncertain_ids)
-                clear_uncertain_context(trade_id)
-                mark_pending(listing, reason="telegram_failure")
-                print(
-                    f"[telegram] Definite send failure for listing {trade_id}: "
-                    f"{type(exc).__name__}; queued for a later scan and continuing the batch."
-                )
-                outcome_ledger.record(trade_id, "delivery_failed_queued")
-                return
-        else:
-            print(f"[telegram] Finalizing listing {trade_id} already delivered in the digest.")
-        finalize_confirmed_telegram_delivery(
-            trade_id,
-            uncertain_ids,
-            mark_alerted,
-            lambda: update_watch_entry(watch_state, listing, values, aliases, cash_catalog),
-            save_uncertain_ids,
-            clear_uncertain_context,
-        )
-        mark_seen_ad(listing)
-        listing["alerted_at_utc"] = datetime.now(timezone.utc).isoformat()
-        if listing.get("source") != "discord":
-            append_history(listing, op)
-        first_seen_ts = _parse_feed_timestamp(listing.get("first_seen_at_utc"))
-        refreshed_ts = _parse_feed_timestamp(listing.get("posted_at"))
-        alerted_ts = _parse_feed_timestamp(listing["alerted_at_utc"])
-        detection_latency = (
-            max(0.0, alerted_ts - first_seen_ts)
-            if first_seen_ts is not None and alerted_ts is not None else None
-        )
-        refresh_latency = (
-            max(0.0, alerted_ts - refreshed_ts)
-            if refreshed_ts is not None and alerted_ts is not None else None
-        )
-        detection_label = f"{detection_latency:.2f}s" if detection_latency is not None else "unknown"
-        refresh_label = f"{refresh_latency:.2f}s" if refresh_latency is not None else "unknown"
-        print(
-            f"[timing] listing={listing.get('source_ad_id') or trade_id} "
-            f"first_seen={listing.get('first_seen_at_utc', 'unknown')} "
-            f"feed_refreshed_at={listing.get('posted_at', 'unknown')} "
-            f"alerted={listing['alerted_at_utc']} "
-            f"scanner_first_seen_to_alert={detection_label} "
-            f"feed_refresh_to_alert={refresh_label}"
-        )
-        sent += 1
-        update_metrics(increments={"alerts_sent": 1})
-        outcome_ledger.record(trade_id, "alert_sent")
+        if _deliver_opportunity_impl(
+            op,
+            delivery_context,
+            send=send,
+            delivery_confirmed=delivery_confirmed,
+        ):
+            sent += 1
 
     cash_blocker_counts = {}
     cash_blocker_groups = {}
