@@ -158,6 +158,9 @@ class OpportunityDeliveryTests(IsolatedDataTestCase):
             "content_hash": "old-content" if content_changed else "same-content",
             "values_hash": "old-values",
             "cash_source_version": 2,
+            "last_alerted_content_hash": (
+                "old-content" if content_changed else "same-content"
+            ),
             **(
                 {"last_alerted_cash_profit_usd": previous_profit}
                 if previous_profit is not None else {}
@@ -233,6 +236,24 @@ class OpportunityDeliveryTests(IsolatedDataTestCase):
         self.assertFalse(result)
         self.callbacks["send_telegram"].assert_not_called()
         self.callbacks["update_watch_entry"].assert_called_once()
+
+    def test_unqualified_refresh_does_not_erase_last_alerted_offer_fingerprint(self):
+        self._prepare_cash_realert(previous_profit=3.0, current_profit=3.0)
+        self.context.watch_state["post-123"]["content_hash"] = "new-content"
+        self.callbacks["listing_watch_fingerprints"].return_value = (
+            "new-content",
+            "new-values",
+        )
+        self.callbacks["watch_variant_changed"].return_value = False
+
+        result = deliver_opportunity(self.opportunity, self.context)
+
+        self.assertTrue(result)
+        self.callbacks["send_telegram"].assert_called_once_with("telegram message")
+        self.assertEqual(
+            self.callbacks["update_watch_entry"].call_args.kwargs["cash_profit_worst"],
+            3.0,
+        )
 
     def test_material_item_change_is_a_new_offer_even_without_profit_increase(self):
         self._prepare_cash_realert(
