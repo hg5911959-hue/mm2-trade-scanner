@@ -42,8 +42,13 @@ def load_rolling_request_count(ledger_path: Path, *, now: datetime) -> int:
         raise ValueError("RBLXValue request ledger is unavailable or invalid") from exc
     if (
         not isinstance(ledger, dict)
+        or isinstance(ledger.get("schema_version"), bool)
+        or not isinstance(ledger.get("schema_version"), int)
         or ledger.get("schema_version") != 1
         or ledger.get("window") != "rolling_24_hours"
+        or isinstance(ledger.get("limit"), bool)
+        or not isinstance(ledger.get("limit"), int)
+        or ledger.get("limit") != 60
     ):
         raise ValueError("RBLXValue request ledger schema is invalid")
     updated = _parse_utc(ledger.get("updated_at_utc"), "ledger updated_at_utc")
@@ -81,13 +86,20 @@ def load_warning_state(state_path: Path) -> dict:
         state = json.loads(state_path.read_text(encoding="utf-8"))
     except (OSError, json.JSONDecodeError) as exc:
         raise ValueError("RBLXValue warning state is invalid") from exc
-    if not isinstance(state, dict) or state.get("schema_version") != STATE_SCHEMA_VERSION:
+    if (
+        not isinstance(state, dict)
+        or isinstance(state.get("schema_version"), bool)
+        or not isinstance(state.get("schema_version"), int)
+        or state.get("schema_version") != STATE_SCHEMA_VERSION
+    ):
         raise ValueError("RBLXValue warning state schema is invalid")
     last_warned = state.get("last_warned")
     if last_warned is not None:
         if (
             not isinstance(last_warned, dict)
             or not isinstance(last_warned.get("utc_date"), str)
+            or isinstance(last_warned.get("bucket"), bool)
+            or not isinstance(last_warned.get("bucket"), int)
             or last_warned.get("bucket") not in (80, 90, 100)
         ):
             raise ValueError("RBLXValue last-warning record is invalid")
@@ -97,9 +109,12 @@ def load_warning_state(state_path: Path) -> dict:
             not isinstance(pending, dict)
             or pending.get("status") != "pending"
             or not isinstance(pending.get("utc_date"), str)
+            or isinstance(pending.get("bucket"), bool)
+            or not isinstance(pending.get("bucket"), int)
             or pending.get("bucket") not in (80, 90, 100)
             or isinstance(pending.get("requests_used"), bool)
             or not isinstance(pending.get("requests_used"), int)
+            or not 0 <= pending.get("requests_used") <= 60
         ):
             raise ValueError("RBLXValue pending-warning record is invalid")
     return {
