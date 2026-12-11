@@ -3714,7 +3714,7 @@ def _format_telegram_market_info(listing, market_info):
     return [
         "┌─ 💎 <b>SUPREME VALUE / REFERENCE INFO</b>",
         *rows,
-        "└ <i>RBLXValue reference info only · Supreme value is used for the non-loss gate · Stability is reference only</i>",
+        "└ <i>RBLXValue reference info · Supreme value is used for the non-loss gate · received-item Stability gate is enforced</i>",
     ]
 
 
