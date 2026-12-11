@@ -4,7 +4,7 @@ import json
 import subprocess
 import sys
 import tempfile
-import unittest
+from test_support import IsolatedDataTestCase
 from pathlib import Path
 
 
@@ -27,7 +27,7 @@ def run_git(repository: Path | None, *args: str, check: bool = True):
     return result
 
 
-class FailedScanCheckpointPersistenceTests(unittest.TestCase):
+class FailedScanCheckpointPersistenceTests(IsolatedDataTestCase):
     def setUp(self):
         self.temporary = tempfile.TemporaryDirectory(prefix="mm2-failed-checkpoint-")
         self.addCleanup(self.temporary.cleanup)
