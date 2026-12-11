@@ -83,6 +83,21 @@ def match_robase_row(row, item_map):
             return details, source
         return None, "ambiguous"
 
+    # A same-name authoritative Pet/untyped record blocks name-only fallback.
+    # Otherwise a different Knife/Gun slug could be selected solely because
+    # its display name and rarity happen to resemble the ROBASE row.
+    same_name_records = [
+        details
+        for details in (item_map or {}).values()
+        if isinstance(details, dict)
+        and _name(details.get("displayName")) == _name(base_name)
+    ]
+    if any(
+        str(details.get("type") or "").strip().casefold() not in {"knife", "gun"}
+        for details in same_name_records
+    ):
+        return None, "ambiguous"
+
     candidates = []
     for details in (item_map or {}).values():
         if not isinstance(details, dict):
