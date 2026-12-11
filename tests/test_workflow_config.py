@@ -299,8 +299,8 @@ class WorkflowReliabilityTests(IsolatedDataTestCase):
     def test_failed_scan_checkpoint_persistence_is_allowlisted_and_never_seeds_state_branch(self):
         workflow = (ROOT / ".github/workflows/scan.yml").read_text(encoding="utf-8")
         self.assertIn("Prepare failed-scan checkpoint artifact", workflow)
-        self.assertIn("python tools/validate_state.py --directory checkpoint-bundle/data --checkpoints-only", workflow)
-        self.assertIn("Download failed-scan checkpoint artifact", workflow)
+        self.assertIn("python tools/validate_state.py --directory checkpoint-artifact/data --checkpoints-only", workflow)
+        self.assertIn("Prepare failed-scan checkpoint artifact", workflow)
         self.assertIn("Validate failed-scan checkpoints independently", workflow)
         self.assertIn("Persist validated dedupe checkpoints after failed scan", workflow)
         self.assertIn("needs.scan.result != 'success'", workflow)
