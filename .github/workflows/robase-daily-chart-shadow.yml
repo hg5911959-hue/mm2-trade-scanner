@@ -98,7 +98,7 @@ jobs:
               ready = ready and passed
 
           with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as output:
-              output.write(f"ready={'true' if ready else 'false'}\\n")
+              output.write("ready=" + ("true" if ready else "false") + chr(10))
           print(
               "[shadow-prerequisite] Both data sources are ready."
               if ready else
