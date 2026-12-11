@@ -8,7 +8,7 @@ import os
 import re
 import sqlite3
 import stat
-from datetime import datetime
+from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 from urllib.parse import urlsplit
@@ -40,7 +40,7 @@ REQUIRED_MARKET_COLUMNS = {
 VALID_PENDING_REASONS = {
     "legacy_unclassified", "unmatched_value", "stability_unverified",
     "stability_blocked", "quantity_uncertain", "unparsed_feed",
-    "telegram_failure", "deferred_offer",
+    "feed_timestamp_missing", "telegram_failure", "deferred_offer",
 }
 
 
@@ -566,15 +566,244 @@ def validate_api_safety_state(directory: str | Path) -> list[str]:
     return errors
 
 
+
+
+CHECKPOINT_STATE_FILES = {
+    "alerted.json",
+    "telegram_uncertain.json",
+    "telegram_uncertain_context.json",
+    "seen_ads.json",
+    "pending_recheck.json",
+    "pending_recheck_schedule.json",
+    "first_seen_ads.json",
+    "watch_ads.json",
+    "maintenance_alerts.json",
+}
+MAX_CHECKPOINT_IDS = 50_000
+
+
+def _valid_checkpoint_ids(value: Any, *, maximum: int = MAX_CHECKPOINT_IDS) -> bool:
+    return (
+        isinstance(value, list)
+        and len(value) <= maximum
+        and all(isinstance(item, str) and item and item == item.strip() for item in value)
+        and len(set(value)) == len(value)
+    )
+
+
+def _valid_iso_timestamp(value: Any) -> bool:
+    if not isinstance(value, str) or not value or len(value) > 64:
+        return False
+    try:
+        datetime.fromisoformat(value.replace("Z", "+00:00"))
+    except ValueError:
+        return False
+    return True
+
+
+def validate_checkpoint_state(directory: str | Path) -> list[str]:
+    """Validate only the explicitly allowlisted dedupe/delivery checkpoints.
+
+    This validator intentionally rejects market caches, price snapshots, history,
+    Discord message bodies, and every other file. It is safe to use after a failed
+    scan because the caller persists only files that independently pass here.
+    """
+    root = Path(directory)
+    if root.is_symlink():
+        return ["checkpoint directory is a symlink"]
+    if not root.exists():
+        return []
+    paths = list(root.rglob("*"))
+    symlinks = [path for path in paths if path.is_symlink()]
+    if symlinks:
+        return ["checkpoint artifact contains symlink paths"]
+    files = [path for path in paths if path.is_file()]
+    unexpected = [
+        path.relative_to(root).as_posix()
+        for path in files
+        if path.parent != root or path.name not in CHECKPOINT_STATE_FILES
+    ]
+    if unexpected:
+        return [f"checkpoint artifact contains unexpected files: {', '.join(sorted(unexpected)[:5])}"]
+    if any(path.name.endswith(".tmp") for path in files):
+        return ["checkpoint artifact contains an unfinished temporary file"]
+
+    documents: dict[str, Any] = {}
+    errors: list[str] = []
+    for path in files:
+        try:
+            documents[path.name] = _read_json_bounded(path, max_bytes=MAX_STATE_JSON_BYTES)
+        except (OSError, UnicodeDecodeError, ValueError):
+            errors.append(f"checkpoint JSON is invalid, oversized, or unsafe: {path.name}")
+    if errors:
+        return errors
+
+    alerted = documents.get("alerted.json")
+    if "alerted.json" in documents:
+        ids = alerted.get("alerted") if isinstance(alerted, dict) else alerted
+        version_ok = (
+            isinstance(alerted, list)
+            or (
+                isinstance(alerted, dict)
+                and type(alerted.get("version")) is int
+                and alerted.get("version") == 2
+            )
+        )
+        if not version_ok or not _valid_checkpoint_ids(ids):
+            errors.append("alerted checkpoint schema or IDs are invalid")
+
+    uncertain = documents.get("telegram_uncertain.json")
+    if "telegram_uncertain.json" in documents:
+        if isinstance(uncertain, list):
+            ids = uncertain
+            created_at = {}
+        elif isinstance(uncertain, dict) and type(uncertain.get("version")) is int and uncertain.get("version") == 2:
+            ids = uncertain.get("ids")
+            created_at = uncertain.get("created_at", {})
+        else:
+            ids, created_at = None, None
+        if not _valid_checkpoint_ids(ids, maximum=500) or not isinstance(created_at, dict):
+            errors.append("Telegram uncertain-delivery checkpoint schema or IDs are invalid")
+        elif (
+            not set(created_at).issubset(set(ids))
+            or any(not isinstance(key, str) or not key for key in created_at)
+            or any(not _finite_positive(value) for value in created_at.values())
+        ):
+            errors.append("Telegram uncertain-delivery checkpoint timestamps are invalid")
+
+    seen = documents.get("seen_ads.json")
+    if "seen_ads.json" in documents:
+        ids = seen.get("ad_ids") if isinstance(seen, dict) else seen
+        version_ok = (
+            isinstance(seen, list)
+            or (
+                isinstance(seen, dict)
+                and type(seen.get("version")) is int
+                and seen.get("version") == 1
+                and _valid_iso_timestamp(seen.get("updated_at"))
+            )
+        )
+        if not version_ok or not _valid_checkpoint_ids(ids):
+            errors.append("seen-ad checkpoint schema or IDs are invalid")
+
+    pending = documents.get("pending_recheck.json")
+    if "pending_recheck.json" in documents:
+        if isinstance(pending, list):
+            valid_pending = _valid_checkpoint_ids(pending)
+        elif (
+            isinstance(pending, dict)
+            and type(pending.get("version")) is int
+            and pending.get("version") == 1
+            and isinstance(pending.get("pending"), dict)
+        ):
+            entries = pending["pending"]
+            valid_pending = (
+                len(entries) <= MAX_CHECKPOINT_IDS
+                and all(
+                    isinstance(key, str) and key and key == key.strip()
+                    and _finite_positive(value)
+                    for key, value in entries.items()
+                )
+            )
+        else:
+            valid_pending = False
+        if not valid_pending:
+            errors.append("pending-recheck checkpoint schema or entries are invalid")
+
+    first_seen = documents.get("first_seen_ads.json")
+    if "first_seen_ads.json" in documents:
+        entries = first_seen.get("first_seen") if isinstance(first_seen, dict) else None
+        valid_first_seen = (
+            isinstance(first_seen, dict)
+            and type(first_seen.get("version")) is int
+            and first_seen.get("version") == 1
+            and _valid_iso_timestamp(first_seen.get("updated_at"))
+            and isinstance(entries, dict)
+            and len(entries) <= MAX_CHECKPOINT_IDS
+            and all(
+                isinstance(key, str) and key and key == key.strip()
+                and _valid_iso_timestamp(value)
+                for key, value in entries.items()
+            )
+        )
+        if not valid_first_seen:
+            errors.append("first-seen checkpoint schema or entries are invalid")
+
+    watch = documents.get("watch_ads.json")
+    if "watch_ads.json" in documents:
+        ads = watch.get("ads") if isinstance(watch, dict) else None
+        now = datetime.now(timezone.utc).timestamp()
+        valid_watch = (
+            isinstance(watch, dict)
+            and type(watch.get("version")) is int
+            and watch.get("version") == 1
+            and isinstance(ads, dict)
+            and len(ads) <= MAX_CHECKPOINT_IDS
+        )
+        if valid_watch:
+            for ad_id, entry in ads.items():
+                if not isinstance(ad_id, str) or not ad_id or ad_id != ad_id.strip() or not isinstance(entry, dict):
+                    valid_watch = False
+                    break
+                created = entry.get("created_at")
+                updated = entry.get("updated_at", created)
+                if (
+                    not _finite_positive(created)
+                    or not _finite_positive(updated)
+                    or updated < created
+                    or updated > now
+                    or created > now
+                ):
+                    valid_watch = False
+                    break
+        if not valid_watch:
+            errors.append("watch-window checkpoint schema or timestamps are invalid")
+
+    maintenance = documents.get("maintenance_alerts.json")
+    if "maintenance_alerts.json" in documents and (
+        not isinstance(maintenance, dict)
+        or len(maintenance) > 500
+        or any(
+            not isinstance(key, str) or not key or len(key) > 200
+            or isinstance(value, bool)
+            or not isinstance(value, (int, float))
+            or not math.isfinite(value) or value < 0
+            for key, value in maintenance.items()
+        )
+    ):
+        errors.append("maintenance-alert checkpoint schema or timestamps are invalid")
+
+    if "telegram_uncertain_context.json" in documents:
+        context = documents["telegram_uncertain_context.json"]
+        details = context.get("details") if isinstance(context, dict) else None
+        if isinstance(details, dict) and any(
+            not isinstance(entry, dict) or entry.get("source") != "bloxswaps"
+            for entry in details.values()
+        ):
+            errors.append("Telegram uncertain-delivery checkpoint contains non-BloxSwaps context")
+
+    if errors:
+        return errors
+    # Reuse the full validator for the detailed pending-schedule and Telegram
+    # context schemas. This directory contains no market/cache files by design.
+    return validate_state(root)
+
+
+
 def main() -> int:
     parser = argparse.ArgumentParser()
     parser.add_argument("--directory", default="state-artifact/data")
     parser.add_argument("--require-cache", action="store_true")
     parser.add_argument("--api-safety-only", action="store_true")
+    parser.add_argument("--checkpoints-only", action="store_true")
     args = parser.parse_args()
+    if args.api_safety_only and args.checkpoints_only:
+        parser.error("--api-safety-only and --checkpoints-only cannot be combined")
     errors = (
         validate_api_safety_state(args.directory)
         if args.api_safety_only
+        else validate_checkpoint_state(args.directory)
+        if args.checkpoints_only
         else validate_state(args.directory, require_cache=args.require_cache)
     )
     if errors:
