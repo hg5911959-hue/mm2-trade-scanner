@@ -159,7 +159,7 @@ jobs:
       - name: Fetch RBLXValue API dataset
         env:
           RBLXVALUE_API_KEY: ${{ secrets.RBLXVALUE_API_KEY }}
-          RBLXVALUE_DAILY_REQUEST_LIMIT: "60"
+          RBLXVALUE_DAILY_REQUEST_LIMIT: "30"
         shell: bash
         run: |
           set -euo pipefail
