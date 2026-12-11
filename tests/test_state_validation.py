@@ -519,6 +519,17 @@ class StateValidationTests(IsolatedDataTestCase):
         errors = validate_checkpoint_state(self.root)
         self.assertTrue(any("unexpected files" in error for error in errors))
 
+    def test_failed_scan_checkpoint_validator_rejects_nested_directories(self):
+        nested = self.root / "nested"
+        nested.mkdir()
+        (nested / "alerted.json").write_text(
+            json.dumps({"version": 2, "alerted": ["trade-1"]}),
+            encoding="utf-8",
+        )
+        self.assertTrue(any(
+            "nested directories" in error for error in validate_checkpoint_state(self.root)
+        ))
+
     def test_failed_scan_checkpoint_validator_rejects_symlinks(self):
         self._write_valid_checkpoints()
         target = self.root / "outside.json"
