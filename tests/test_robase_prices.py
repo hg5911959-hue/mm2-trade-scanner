@@ -825,6 +825,57 @@ Harvester is an Ancient item in Roblox Murder Mystery 2 (MM2).
                 self.assertEqual(fresh["cash_price_usd"], 5.49)
                 self.assertEqual(status, "updated")
 
+    def test_jina_direct_engine_5xx_falls_back_to_default_reader_renderer(self):
+        document = """
+        ## Markets
+        | # | Marketplace | Price (7d) | Sold (7d) |
+        | --- | --- | --- | --- |
+        | 1 | [chromas.gg](https://chromas.gg/) | $5.49 | 259 |
+        ## About Harvester
+        Harvester is an Ancient item in Roblox Murder Mystery 2 (MM2).
+        """
+
+        class FakeResponse:
+            status = 200
+
+            def __enter__(self):
+                return self
+
+            def __exit__(self, *args):
+                return None
+
+            def read(self, limit):
+                return document.encode("utf-8")[:limit]
+
+        errors = [
+            HTTPError("https://r.jina.ai/...", 500, "Direct engine failed", {}, None)
+            for _ in range(3)
+        ]
+        with (
+            patch("tools.robase_prices._wait_for_jina_rate_slot"),
+            patch("tools.robase_prices.time.sleep"),
+            patch(
+                "tools.robase_prices.urlopen",
+                side_effect=[*errors, FakeResponse()],
+            ) as request,
+        ):
+            from tools.robase_prices import _fetch_item_detail_jina
+            fresh, status = _fetch_item_detail_jina(
+                "https://robase.gg/item/harvester",
+                {"name": "Harvester", "robase_slug": "harvester"},
+            )
+
+        self.assertEqual(request.call_count, 4)
+        self.assertTrue(all(
+            call.args[0].headers.get("X-engine") == "direct"
+            for call in request.call_args_list[:3]
+        ))
+        self.assertNotIn("X-engine", request.call_args_list[3].args[0].headers)
+        self.assertEqual(fresh["cash_price_usd"], 5.49)
+        self.assertEqual(fresh["selected_marketplace_sold_7d"], 259)
+        self.assertEqual(status, "updated")
+
+
     def test_jina_422_direct_engine_falls_back_to_default_reader_renderer(self):
         document = """
         ## Markets

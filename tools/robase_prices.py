@@ -651,7 +651,17 @@ def _fetch_item_detail_jina(url: str, cached: dict | None):
                     # The direct engine may reject access even when the public
                     # Reader renderer can serve the same page without credentials.
                     break
-                if exc.code not in {401, 429, 500, 502, 503, 504} or attempt == 2:
+                if exc.code not in {401, 429, 500, 502, 503, 504}:
+                    body = exc.read(512).decode("utf-8", errors="replace").strip()
+                    detail = f": {body[:160]}" if body else ""
+                    raise RuntimeError(
+                        f"Jina Reader HTTP {exc.code} for {slug}{detail}"
+                    ) from exc
+                if attempt == 2:
+                    if use_direct_engine and exc.code in {500, 502, 503, 504}:
+                        # A persistent direct-engine 5xx can be renderer-specific.
+                        # Try Jina's default renderer before declaring the item stale.
+                        break
                     body = exc.read(512).decode("utf-8", errors="replace").strip()
                     detail = f": {body[:160]}" if body else ""
                     raise RuntimeError(
