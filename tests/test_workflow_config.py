@@ -304,10 +304,12 @@ class WorkflowReliabilityTests(IsolatedDataTestCase):
         self.assertIn("Validate failed-scan checkpoints independently", workflow)
         self.assertIn("Persist validated dedupe checkpoints after failed scan", workflow)
         self.assertIn("needs.scan.result != 'success'", workflow)
-        self.assertIn("refusing to seed it from a failed partial scan", workflow)
-        self.assertIn("git push origin HEAD:state", workflow)
-        self.assertIn("checkpoint-persist-audit", workflow)
-        self.assertNotIn("git push --force origin HEAD:state", workflow)
+        self.assertIn("tools.persist_failed_scan_checkpoints", workflow)
+        persister = (ROOT / "tools/persist_failed_scan_checkpoints.py").read_text(encoding="utf-8")
+        self.assertIn("missing_state_branch", persister)
+        self.assertIn('"push", "origin", "HEAD:refs/heads/state"', persister)
+        self.assertIn("checkpoint-persist-audit", persister)
+        self.assertNotIn('"--force"', persister)
         self.assertNotIn("git checkout --orphan state-safety", workflow)
         checkpoint = workflow.split(
             "      - name: Prepare failed-scan checkpoint artifact", 1
