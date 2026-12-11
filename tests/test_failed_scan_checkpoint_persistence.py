@@ -194,6 +194,27 @@ class FailedScanCheckpointPersistenceTests(unittest.TestCase):
         self.assertNotEqual(result.returncode, 0)
         self.assertEqual(self.remote_state_sha(), before)
 
+    def test_non_directory_artifact_is_rejected(self):
+        artifact_file = self.root / "artifact-file"
+        artifact_file.write_text("not a directory", encoding="utf-8")
+        result = subprocess.run(
+            [
+                sys.executable,
+                "-m",
+                "tools.persist_failed_scan_checkpoints",
+                "--repository",
+                str(self.repository),
+                "--artifact-dir",
+                str(artifact_file),
+            ],
+            cwd=ROOT,
+            capture_output=True,
+            text=True,
+            check=False,
+        )
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("not a directory", result.stderr)
+
     def test_empty_checkpoint_artifact_is_a_noop(self):
         self.create_state_branch()
         before = self.remote_state_sha()
