@@ -615,6 +615,58 @@ Harvester is an Ancient item in Roblox Murder Mystery 2 (MM2).
             self.assertEqual(snapshot["item_pages_unchanged"], 200)
 
 
+    def test_index_403_keeps_direct_item_transport_as_first_choice(self):
+        with tempfile.TemporaryDirectory() as directory:
+            output = Path(directory) / "robase_prices.json"
+            checked = datetime.now(timezone.utc).isoformat().replace("+00:00", "Z")
+            previous = {
+                "schema_version": 6,
+                "price_basis": "chromas_gg_7d_price",
+                "catalog_expected_count": 200,
+                "catalog_complete": True,
+                "items": [
+                    {
+                        "name": f"Item {index}",
+                        "robase_slug": f"item-{index}",
+                        "source": f"https://robase.gg/item/item-{index}",
+                        "cash_price_usd": 3.25,
+                        "price_display": "$3.25",
+                        "status": "verified",
+                        "last_checked_at_utc": checked,
+                        "price_basis": "chromas_gg_7d_price",
+                    }
+                    for index in range(200)
+                ],
+            }
+            output.write_text(json.dumps(previous), encoding="utf-8")
+
+            def refresh_item(url, cached):
+                refreshed = dict(cached)
+                refreshed["last_checked_at_utc"] = checked
+                refreshed["status"] = "verified"
+                return refreshed, "unchanged"
+
+            with (
+                patch.dict("os.environ", {"ROBASE_JINA_FALLBACK": "true"}),
+                patch(
+                    "tools.robase_prices.urlopen",
+                    side_effect=RuntimeError("HTTP Error 403: Forbidden"),
+                ) as homepage_request,
+                patch(
+                    "tools.robase_prices._fetch_item_detail",
+                    side_effect=refresh_item,
+                ) as direct_request,
+                patch("tools.robase_prices._fetch_item_detail_jina") as jina_request,
+            ):
+                snapshot = fetch_snapshot(output)
+
+            homepage_request.assert_called_once()
+            self.assertEqual(direct_request.call_count, 200)
+            jina_request.assert_not_called()
+            self.assertTrue(snapshot["catalog_complete"])
+            self.assertEqual(snapshot["item_pages_unchanged"], 200)
+
+
     def test_jina_markdown_parser_marks_missing_chromas_market_as_no_sample(self):
         document = """
 ## Markets
