@@ -41,58 +41,74 @@ def match_robase_row(row, item_map):
     # An exact source slug is stronger evidence than a name/rarity fallback.
     # Never let iteration order select a Knife/Gun when the same exact identity
     # is also represented by a Pet, an untyped record, or conflicting metadata.
-    image_exact_records = [
+    exact_records = [
         details
         for details in (item_map or {}).values()
         if isinstance(details, dict)
-        and image_slug
-        and _slug(details.get("slug")) == image_slug
-        and _name(details.get("displayName")) == _name(base_name)
-    ]
-    # The ROBASE image slug carries the more specific item/type hint. Prefer
-    # it over a generic ROBASE slug when the two point at different variants.
-    # A Pet on the image slug must never be replaced by a same-name weapon.
-    exact_records = image_exact_records or [
-        details
-        for details in (item_map or {}).values()
-        if isinstance(details, dict)
-        and _slug(details.get("slug")) == robase_slug
+        and _slug(details.get("slug")) in hints
         and _name(details.get("displayName")) == _name(base_name)
     ]
     if exact_records:
-        if len(exact_records) != 1:
+        non_weapons = [
+            details
+            for details in exact_records
+            if str(details.get("type") or "").strip().casefold() not in {"knife", "gun"}
+        ]
+        if non_weapons:
+            if len(exact_records) == 1:
+                details = non_weapons[0]
+                source = (
+                    "robase_image_slug"
+                    if _slug(details.get("slug")) == image_slug
+                    else "robase_item_slug"
+                )
+                return details, source
             return None, "ambiguous"
-        details = exact_records[0]
-        detail_type = str(details.get("type") or "").strip().casefold()
-        if detail_type not in {"knife", "gun"}:
+
+        eligible = []
+        for details in exact_records:
+            detail_type = str(details.get("type") or "").strip().casefold()
+            is_chroma = details.get("chroma") is True
+            rarity = str(details.get("rarity") or "").strip().casefold()
+            detail_year = details.get("year")
+            year_matches = (
+                image_year is None
+                or detail_year is None
+                or str(detail_year) == str(image_year)
+            )
+            category_matches = (
+                (chroma and is_chroma)
+                or (not chroma and not is_chroma and rarity == expected_rarity)
+            )
+            if (
+                category_matches
+                and (not image_type or detail_type == image_type)
+                and year_matches
+            ):
+                eligible.append(details)
+        if len(eligible) == 1:
+            details = eligible[0]
             source = (
                 "robase_image_slug"
                 if _slug(details.get("slug")) == image_slug
                 else "robase_item_slug"
             )
             return details, source
-        is_chroma = details.get("chroma") is True
-        rarity = str(details.get("rarity") or "").strip().casefold()
-        detail_year = details.get("year")
-        year_matches = (
-            image_year is None
-            or detail_year is None
-            or str(detail_year) == str(image_year)
-        )
-        if (
-            ((chroma and is_chroma) or (
-                not chroma and not is_chroma and rarity == expected_rarity
-            ))
-            and (not image_type or detail_type == image_type)
-            and year_matches
+        if len(eligible) > 1:
+            return None, "ambiguous"
+
+        # Explicit image type/year hints cannot be contradicted by a name fallback.
+        if image_type and any(
+            str(details.get("type") or "").strip().casefold() != image_type
+            for details in exact_records
         ):
-            source = (
-                "robase_image_slug"
-                if _slug(details.get("slug")) == image_slug
-                else "robase_item_slug"
-            )
-            return details, source
-        return None, "missing"
+            return None, "missing"
+        if image_year is not None and any(
+            details.get("year") is not None
+            and str(details.get("year")) != str(image_year)
+            for details in exact_records
+        ):
+            return None, "missing"
 
     # A same-name authoritative Pet/untyped record blocks name-only fallback.
     # Otherwise a different Knife/Gun slug could be selected solely because
