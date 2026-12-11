@@ -4,7 +4,7 @@
 
 ## Main branch and maintainability work
 
-- Current main commit at this checkpoint: `dca259896d144064ec121d8ee45f117eb6d9793b` (docs-only checkpoint update after the PR #355 merge).
+- PR #355 implementation merge commit: `b3afcdf8ee32de3f295d63d18a7a48adcda9cb0d`.
 - PR #351: direct item-page fetch with Jina fallback.
 - PR #352: scheduler retry/continuation after the retryable Chroma refresh failure path.
 - PR #353: direct Jina engine 5xx retries followed by the default renderer; fail closed if both renderers fail.
