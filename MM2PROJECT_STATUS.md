@@ -1,9 +1,9 @@
 # MM2 Market Intelligence — canonical resume checkpoint
 
-**Updated:** 2026-12-11 23:45 UTC  
+**Updated:** 2026-12-12 00:50 UTC  
 **Repository:** `hg5911959-hue/mm2-trade-scanner`  
-**Main:** `eaf4989299b915965897112e2fa56feff94528df`  
-**State:** PRs #358–#369 merged. PR #369 was documentation-only and its CI passed. Main is `eaf4989299b915965897112e2fa56feff94528df`. Latest manual scanner run #48899199668 completed all 16 scan cycles and its state-persistence job succeeded; two immediate Cash alerts were sent ($6.03 and $8.82). The scheduler continuation job was still waiting at the last check. The scheduled RBLXValue budget-warning collection has not yet appeared in Actions since the 04:32 UTC scheduled run; keep #327 open.
+**Main:** `f879d4cc14990ad76f3fef1ca7d5e08aef0e9deb`  
+**State:** PRs #358–#370 merged. PR #370 was documentation-only and its exact-head CI passed (full isolated suite twice, Ruff checks, undefined/unused guard, mypy, and dashboard JavaScript). Main post-merge CI #48901003512 is still running. Chroma refresh #48900612786 and dependent scanner chain #48900583716 are still in progress; do not call them successful until completed. Latest completed live scan remains #48899199668 (16/16 cycles, two immediate Cash alerts, state persistence passed, zero live RBLXValue calls). The RBLXValue workflow is enabled but no scheduled event appeared after 04:32 UTC on Dec 11; keep #327 open.
 
 ## Non-regression rules
 
@@ -48,6 +48,12 @@
 - [48869075477](https://github.com/hg5911959-hue/mm2-trade-scanner/actions/runs/48869075477): 16/16 cycles; complete pagination + bounded lookahead; 0 raw duplicates; 214/214 identity; pending backlog 0; no new Cash opportunity; five uncertain sends preserved; state persisted.
 - [48872794074](https://github.com/hg5911959-hue/mm2-trade-scanner/actions/runs/48872794074): full chain success; 16 cycles; up to 12 pages / 240 posts; zero raw duplicates; 214/214 identity; one Cash alert accepted for $5.47; first-seen-to-alert 0.77s; feed-refresh-to-alert 43.62s; duplicate suppressed next cycle; five uncertain historical deliveries preserved; state persisted at 20:57:45.625 UTC; zero live RBLXValue requests.
 - [48875927190](https://github.com/hg5911959-hue/mm2-trade-scanner/actions/runs/48875927190): post-PR #367 production chain completed successfully. Chroma refresh dependency, 16/16 scan cycles, and durable state persistence all passed. One immediate Cash alert was accepted by Telegram (`message_id=13160`) with $2.08 conservative profit; scanner first-seen-to-alert 0.75s and feed-refresh-to-alert 9.27s. Pagination completed across 29–30 pages (580–600 posts) with zero raw duplicates; identity map 214/214; eight non-weapons excluded; pending backlog 0; five uncertain deliveries remained quarantined; Cash scanner made zero live RBLXValue requests. State branch persistence and successful-scan timestamp verification passed.
+
+## Post-merge verification — 2026-12-12 00:50 UTC
+
+- PR #370 merged as `f879d4cc14990ad76f3fef1ca7d5e08aef0e9deb`; exact-head CI #48900689332 passed all checks.
+- Main push CI #48901003512 is still in progress. The manual Chroma refresh #48900612786 is still processing its 222-page refresh, and scanner chain #48900583716 is waiting for the fresh published snapshot. No conclusion is claimed yet.
+- RBLXValue workflow is active with cron `30 11,23 * * *`; latest scheduled event remains #48714049687 at 04:32:51 UTC Dec 11. No 11:30 or 23:30 scheduled run appeared. Persistent ledger remains 36 total timestamps / 24 in rolling 24h, last updated 19:41:06 UTC. Warning-state file remains absent; no manual API dispatch or reset was performed.
 
 ## Latest live verification — 2026-12-11 23:45 UTC
 
