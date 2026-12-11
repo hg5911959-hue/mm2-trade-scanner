@@ -57,7 +57,7 @@ class RblxValueGuardTests(IsolatedDataTestCase):
             "request_timestamps_epoch": timestamps,
             "request_workflows": ["RBLXValue Daily Weapon History"] * 36,
             "request_counts_by_workflow": {"RBLXValue Daily Weapon History": 36},
-            "updated_at_utc": "2026-12-11T19:41:00+00:00",
+            "updated_at_utc": time.strftime("%Y-%m-%dT%H:%M:%S+00:00", time.gmtime(now)),
         }), encoding="utf-8")
 
         with self.assertRaises(guard.RblxValueBudgetExceeded):
