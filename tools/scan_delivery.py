@@ -7,9 +7,10 @@ state stores and side-effect callbacks explicitly.
 from __future__ import annotations
 
 import os
+from collections.abc import Callable
 from dataclasses import dataclass
 from datetime import datetime, timezone
-from typing import Any, Callable
+from typing import Any
 
 
 @dataclass(frozen=True)
