@@ -14,35 +14,35 @@ from typing import Any, Callable
 
 @dataclass(frozen=True)
 class DeliveryContext:
-    watch_state: dict
-    values: dict
-    aliases: dict
-    cash_catalog: dict
-    alerted_set: set
-    uncertain_ids: set
+    watch_state: dict[str, Any]
+    values: dict[str, Any]
+    aliases: dict[str, Any]
+    cash_catalog: dict[str, Any]
+    alerted_set: set[str]
+    uncertain_ids: set[str]
     testing_mode: bool
     cash_filter: bool
     telegram_market_info: dict
     outcome_ledger: Any
-    listing_watch_fingerprints: Callable
-    watch_variant_changed: Callable
-    last_cash_profit_for_listing: Callable
-    update_watch_entry: Callable
-    build_telegram_message: Callable
-    record_uncertain_context: Callable
-    save_uncertain_ids: Callable
-    on_send_attempt: Callable
-    send_telegram: Callable
+    listing_watch_fingerprints: Callable[..., Any]
+    watch_variant_changed: Callable[..., Any]
+    last_cash_profit_for_listing: Callable[..., Any]
+    update_watch_entry: Callable[..., Any]
+    build_telegram_message: Callable[..., Any]
+    record_uncertain_context: Callable[..., Any]
+    save_uncertain_ids: Callable[..., Any]
+    on_send_attempt: Callable[..., Any]
+    send_telegram: Callable[..., Any]
     delivery_uncertain_error: type[BaseException]
-    redact: Callable
-    mark_seen_ad: Callable
-    mark_pending: Callable
-    finalize_confirmed_delivery: Callable
-    clear_uncertain_context: Callable
-    mark_alerted: Callable
-    append_history: Callable
-    parse_feed_timestamp: Callable
-    update_metrics: Callable
+    redact: Callable[..., Any]
+    mark_seen_ad: Callable[..., Any]
+    mark_pending: Callable[..., Any]
+    finalize_confirmed_delivery: Callable[..., Any]
+    clear_uncertain_context: Callable[..., Any]
+    mark_alerted: Callable[..., Any]
+    append_history: Callable[..., Any]
+    parse_feed_timestamp: Callable[..., Any]
+    update_metrics: Callable[..., Any]
 
 
 def deliver_opportunity(
