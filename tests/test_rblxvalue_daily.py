@@ -276,7 +276,7 @@ class RBLXValueDailyTests(IsolatedDataTestCase):
                 patch.object(daily.rblxvalue_guard, "BUDGET_FILE", budget),
                 patch.object(daily.rblxvalue_guard, "BLOCK_FILE", blocked),
             ):
-                for _ in range(60):
+                for _ in range(daily.rblxvalue_guard.DAILY_REQUEST_LIMIT):
                     reserve_request(
                         now=now,
                         key="rbx_test_key",

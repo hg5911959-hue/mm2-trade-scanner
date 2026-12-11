@@ -38,7 +38,7 @@ runtime-only switches are still read by the component that uses them.
 | `MAX_FEED_PAGES` | `1000` | Clamped to 1–1000 |
 | `CASH_FILTER` | `false` | Enables the cash-only qualification path |
 | `RBLXVALUE_MAX_DETAIL_LOOKUPS_PER_DAY` | `6` | Minimum 0 |
-| `RBLXVALUE_DAILY_REQUEST_LIMIT` | `60` | Rolling 24-hour request ceiling; clamped to 1–60. |
+| `RBLXVALUE_DAILY_REQUEST_LIMIT` | `30` | Normal rolling 24-hour request budget. The hard ceiling is 60, with 30 requests reserved and unavailable to routine collection. Clamped to 1–30. |
 | `RBLXVALUE_META_POLL_ENABLED` | `false` | Enables optional metadata polling |
 | `VALUES_TTL_SECONDS` | 12h in value mode; 24h in cash mode | Clamped to 60 seconds–24 hours |
 | `BLOXSWAPS_ITEMS_TTL_SECONDS` | `3600` | Minimum 300 seconds |

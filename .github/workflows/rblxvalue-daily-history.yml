@@ -13,11 +13,11 @@ on:
         required: false
         type: boolean
         default: false
-  # Run once when this workflow is repaired/updated on main; future routine code changes do not retrigger collection.
+  # Run once when collector code is repaired on main; workflow-only budget edits
+  # do not spend API requests immediately before the next scheduled refresh.
   push:
     branches: [main]
     paths:
-      - ".github/workflows/rblxvalue-daily-history.yml"
       - "tools/rblxvalue_daily.py"
 
 concurrency:
@@ -63,7 +63,7 @@ jobs:
           path.write_text(json.dumps({
               "schema_version": 1,
               "window": "rolling_24_hours",
-              "limit": 60,
+              "limit": 30,
               "request_timestamps_epoch": [],
               "request_workflows": [],
               "request_counts_by_workflow": {},
@@ -159,7 +159,7 @@ jobs:
       - name: Fetch RBLXValue API dataset
         env:
           RBLXVALUE_API_KEY: ${{ secrets.RBLXVALUE_API_KEY }}
-          RBLXVALUE_DAILY_REQUEST_LIMIT: "60"
+          RBLXVALUE_DAILY_REQUEST_LIMIT: "30"
         shell: bash
         run: |
           set -euo pipefail
