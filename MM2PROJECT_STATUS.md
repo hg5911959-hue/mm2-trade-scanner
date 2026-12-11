@@ -1,6 +1,6 @@
 # MM2 Market Intelligence — canonical resume checkpoint
 
-**Updated:** 2026-12-11 21:52 UTC  
+**Updated:** 2026-12-11 21:55 UTC  
 **Repository:** `hg5911959-hue/mm2-trade-scanner`  
 **Main:** `b20ebc8b61f30d6cf0c0dfc5eeefdb6c33d7fc33`  
 **State:** core implementation merged; recent production scan and state persistence verified; run #48872794074 is currently active. Read `PROJECT_STATUS.md` for the detailed historical record.
@@ -38,7 +38,7 @@
 ## Verified production runs
 
 - [48867291702](https://github.com/hg5911959-hue/mm2-trade-scanner/actions/runs/48867291702): 16 cycles; one qualified Cash alert accepted by Telegram; profit $3.38; first-seen-to-alert 30.54s, feed-refresh-to-alert 92.88s.
-- [48869075477](https://github.com/hg5911959-hue/mm2-trade-scanner/actions/runs/48869075477): 16/16 cycles; complete pagination + bounded lookahead; 0 raw duplicates; 214/214 identity; pending backlog 0; no new Cash opportunity qualified; all five uncertain deliveries preserved. Maintenance notice was for 25 no-price Chroma rows, not Telegram delivery failure. Durable state persisted and timestamp verified at 20:48:22.945 UTC.
+- [48869075477](https://github.com/hg5911959-hue/mm2-trade-scanner/actions/runs/48869075477): 16/16 cycles; complete pagination + bounded lookahead; 0 raw duplicates; 214/214 identity; pending backlog 0; no new Cash opportunity qualified; all five uncertain deliveries preserved. Maintenance notice was for 25 raw catalogue rows without usable 7D prices (24 weapons and one non-weapon), not Telegram delivery failure. Durable state persisted and timestamp verified at 20:48:22.945 UTC.
 - [48872794074](https://github.com/hg5911959-hue/mm2-trade-scanner/actions/runs/48872794074): current run; Chroma freshness gate passed; scanner step active. Verify full completion and state/API-ledger persistence before counting it.
 
 ## Remaining gates
