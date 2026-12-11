@@ -4,15 +4,18 @@ import unicodedata
 
 ALIASES = {"classic": "vintage"}
 
+
 def _slug(value):
     text = unicodedata.normalize("NFKD", str(value or ""))
     text = "".join(c for c in text if not unicodedata.combining(c)).casefold()
     return re.sub(r"[^a-z0-9]+", "-", text).strip("-")
 
+
 def _name(value):
     text = unicodedata.normalize("NFKD", str(value or ""))
     text = "".join(c for c in text if not unicodedata.combining(c)).casefold()
     return re.sub(r"[^a-z0-9]+", " ", text).strip()
+
 
 def match_robase_row(row, item_map):
     """Match one ROBASE row to one BloxSwaps weapon, rejecting ambiguity."""
@@ -34,22 +37,52 @@ def match_robase_row(row, item_map):
             image_year = int(year_match.group(1))
     robase_slug = _slug(row.get("robase_slug") or "")
     hints = {v for v in (image_slug, robase_slug) if v}
-    for details in (item_map or {}).values():
-        if not isinstance(details, dict) or _slug(details.get("slug")) not in hints:
-            continue
+
+    # An exact source slug is stronger evidence than a name/rarity fallback.
+    # Never let iteration order select a Knife/Gun when the same exact identity
+    # is also represented by a Pet, an untyped record, or conflicting metadata.
+    exact_records = [
+        details
+        for details in (item_map or {}).values()
+        if isinstance(details, dict)
+        and _slug(details.get("slug")) in hints
+        and _name(details.get("displayName")) == _name(base_name)
+    ]
+    if exact_records:
+        if len(exact_records) != 1:
+            return None, "ambiguous"
+        details = exact_records[0]
+        detail_type = str(details.get("type") or "").strip().casefold()
+        if detail_type not in {"knife", "gun"}:
+            source = (
+                "robase_image_slug"
+                if _slug(details.get("slug")) == image_slug
+                else "robase_item_slug"
+            )
+            return details, source
         is_chroma = details.get("chroma") is True
         rarity = str(details.get("rarity") or "").strip().casefold()
-        detail_type = str(details.get("type") or "").strip().casefold()
         detail_year = details.get("year")
-        year_matches = image_year is None or detail_year is None or str(detail_year) == str(image_year)
+        year_matches = (
+            image_year is None
+            or detail_year is None
+            or str(detail_year) == str(image_year)
+        )
         if (
-            _name(details.get("displayName")) == _name(base_name)
-            and ((chroma and is_chroma) or (not chroma and not is_chroma and rarity == expected_rarity))
+            ((chroma and is_chroma) or (
+                not chroma and not is_chroma and rarity == expected_rarity
+            ))
             and (not image_type or detail_type == image_type)
             and year_matches
         ):
-            source = "robase_image_slug" if _slug(details.get("slug")) == image_slug else "robase_item_slug"
+            source = (
+                "robase_image_slug"
+                if _slug(details.get("slug")) == image_slug
+                else "robase_item_slug"
+            )
             return details, source
+        return None, "ambiguous"
+
     candidates = []
     for details in (item_map or {}).values():
         if not isinstance(details, dict):
@@ -77,6 +110,7 @@ def match_robase_row(row, item_map):
         return candidates[0], "unique_name_rarity_type"
     return None, "ambiguous" if candidates else "missing"
 
+
 def build_robase_bloxswaps_map(cash_catalog, item_map):
     """Build exact BloxSwaps slug -> ROBASE row mapping from identity metadata only."""
     rows = list((cash_catalog or {}).get("items_by_slug", {}).values())
@@ -101,7 +135,25 @@ def build_robase_bloxswaps_map(cash_catalog, item_map):
             ambiguous.extend([mapped[slug]["robase_name"], label])
             mapped.pop(slug, None)
             continue
-        mapped[slug] = {"bloxswaps_slug": slug, "robase_slug": _slug(row.get("robase_slug")), "robase_name": str(row.get("name") or ""), "robase_identity_source": source, "bloxswaps_type": kind, "bloxswaps_rarity": str(details.get("rarity") or "").strip().casefold(), "bloxswaps_chroma": details.get("chroma") is True, "bloxswaps_tradable": details.get("tradable") is True, "bloxswaps_year": details.get("year")}
+        mapped[slug] = {
+            "bloxswaps_slug": slug,
+            "robase_slug": _slug(row.get("robase_slug")),
+            "robase_name": str(row.get("name") or ""),
+            "robase_identity_source": source,
+            "bloxswaps_type": kind,
+            "bloxswaps_rarity": str(details.get("rarity") or "").strip().casefold(),
+            "bloxswaps_chroma": details.get("chroma") is True,
+            "bloxswaps_tradable": details.get("tradable") is True,
+            "bloxswaps_year": details.get("year"),
+        }
     for slug in collisions:
         mapped.pop(slug, None)
-    return {"bloxswaps_exact_map": mapped, "robase_total": len(rows), "expected": len(mapped) + len(set(missing)) + len(set(ambiguous)), "exact": len(mapped), "missing": sorted(set(missing)), "ambiguous": sorted(set(ambiguous)), "non_weapons": sorted(set(non_weapons))}
+    return {
+        "bloxswaps_exact_map": mapped,
+        "robase_total": len(rows),
+        "expected": len(mapped) + len(set(missing)) + len(set(ambiguous)),
+        "exact": len(mapped),
+        "missing": sorted(set(missing)),
+        "ambiguous": sorted(set(ambiguous)),
+        "non_weapons": sorted(set(non_weapons)),
+    }
