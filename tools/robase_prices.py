@@ -835,16 +835,18 @@ def fetch_snapshot(output: Path = DEFAULT_OUTPUT, timeout: int = REQUEST_TIMEOUT
     )
     jina_item_fallbacks = 0
     with ThreadPoolExecutor(max_workers=DETAIL_WORKERS) as pool:
-        use_jina = index_fallback and jina_enabled
-        detail_fetcher = _fetch_item_detail_jina if use_jina else _fetch_item_detail
-        if use_jina:
+        # Even when the catalogue index is blocked, individual ROBASE item
+        # pages may remain reachable. Always try the source directly first;
+        # use Jina only as an explicitly enabled per-item fallback.
+        if index_fallback and jina_enabled:
             print(
-                "[robase] using unauthenticated Jina Reader transport "
-                "for all item pages (20 requests/minute cap; source remains ROBASE)"
+                "[robase] catalogue index fallback active; trying direct ROBASE "
+                "item pages first, then Jina Reader for failed pages "
+                "(20 requests/minute cap; source remains ROBASE)"
             )
         futures = {
             pool.submit(
-                detail_fetcher,
+                _fetch_item_detail,
                 url,
                 cached_by_slug.get(urlsplit(url).path.rstrip("/").rsplit("/", 1)[-1]),
             ): url
@@ -857,7 +859,7 @@ def fetch_snapshot(output: Path = DEFAULT_OUTPUT, timeout: int = REQUEST_TIMEOUT
                 try:
                     row, status = future.result()
                 except Exception:
-                    if not use_jina and jina_enabled:
+                    if jina_enabled:
                         jina_item_fallbacks += 1
                         row, status = _fetch_item_detail_jina(
                             url, cached_by_slug.get(slug)
