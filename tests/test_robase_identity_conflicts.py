@@ -72,6 +72,3 @@ class AuthoritativePetIdentityConflictTests(unittest.TestCase):
         matched, source = match_robase_row(self.row(), {"weapon": weapon})
         self.assertEqual(matched, weapon)
         self.assertEqual(source, "robase_item_slug")
-
-
-if __awaitable_not_defined__) {}
