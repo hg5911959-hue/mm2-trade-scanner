@@ -45,7 +45,7 @@ class CashItemEligibilityTests(IsolatedDataTestCase):
             "rarity": 4,
         }
 
-    def _prepare(self, *, item=None, selected=None, cash_record=None, fresh=True):
+    def _prepare(self, *, item=None, selected=None, cash_record=None, fresh=True, side="give"):
         record = {"variants": [self.selected if selected is None else selected]}
         with (
             patch.object(scanner, "resolve_value_record", return_value=(record, "slug", [])),
@@ -59,6 +59,7 @@ class CashItemEligibilityTests(IsolatedDataTestCase):
                 {},
                 {"bat": self.mapping},
                 {"bat": self.cash_record if cash_record is None else cash_record},
+                side=side,
             )
 
     def test_valid_item_returns_exact_identity_and_reference_metadata(self):
@@ -103,10 +104,16 @@ class CashItemEligibilityTests(IsolatedDataTestCase):
         self.assertIn("not freshly verified", reason)
 
         untradeable, reason = self._prepare(
-            selected={**self.selected, "stability": "Untradeable"}
+            selected={**self.selected, "stability": "Untradeable"}, side="receive"
         )
         self.assertIsNone(untradeable)
-        self.assertIn("untradeable", reason)
+        self.assertIn("Stability below Stable", reason)
+
+        given_untradeable, reason = self._prepare(
+            selected={**self.selected, "stability": "Untradeable"}, side="give"
+        )
+        self.assertIsNone(reason)
+        self.assertEqual(given_untradeable["stability"], "Untradeable")
 
         uncertain, reason = self._prepare(
             item={**self.item, "quantity_source": "uncertain"}
