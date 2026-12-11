@@ -600,13 +600,16 @@ Harvester is an Ancient item in Roblox Murder Mystery 2 (MM2).
                     "tools.robase_prices._fetch_item_detail_jina",
                     side_effect=refresh_item,
                 ) as jina_request,
-                patch("tools.robase_prices._fetch_item_detail") as direct_request,
+                patch(
+                    "tools.robase_prices._fetch_item_detail",
+                    side_effect=RuntimeError("ROBASE item page HTTP 403"),
+                ) as direct_request,
             ):
                 snapshot = fetch_snapshot(output)
 
             homepage_request.assert_called_once()
+            self.assertEqual(direct_request.call_count, 200)
             self.assertEqual(jina_request.call_count, 200)
-            direct_request.assert_not_called()
             self.assertTrue(snapshot["catalog_complete"])
             self.assertEqual(snapshot["last_refresh_status"], "success")
             self.assertEqual(snapshot["item_pages_unchanged"], 200)
