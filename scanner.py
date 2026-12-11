@@ -5136,24 +5136,40 @@ def update_watch_entry(
         "updated_at": now,
     }
     previous_profit = previous.get("last_alerted_cash_profit_usd")
+    try:
+        previous_profit_number = (
+            float(previous_profit)
+            if not isinstance(previous_profit, bool)
+            and isinstance(previous_profit, (int, float))
+            else None
+        )
+    except OverflowError:
+        previous_profit_number = None
     if (
-        not isinstance(previous_profit, bool)
-        and isinstance(previous_profit, (int, float))
-        and math.isfinite(previous_profit)
-        and previous_profit >= 0
+        previous_profit_number is not None
+        and math.isfinite(previous_profit_number)
+        and previous_profit_number >= 0
     ):
-        entry["last_alerted_cash_profit_usd"] = float(previous_profit)
+        entry["last_alerted_cash_profit_usd"] = previous_profit_number
     if cash_profit_worst is not None:
+        try:
+            current_profit_number = (
+                float(cash_profit_worst)
+                if not isinstance(cash_profit_worst, bool)
+                and isinstance(cash_profit_worst, (int, float))
+                else None
+            )
+        except OverflowError:
+            current_profit_number = None
         if (
-            isinstance(cash_profit_worst, bool)
-            or not isinstance(cash_profit_worst, (int, float))
-            or not math.isfinite(cash_profit_worst)
-            or cash_profit_worst < 0
+            current_profit_number is None
+            or not math.isfinite(current_profit_number)
+            or current_profit_number < 0
         ):
             raise RuntimeError(
                 "[state] Confirmed cash alert has an invalid profit checkpoint."
             )
-        entry["last_alerted_cash_profit_usd"] = float(cash_profit_worst)
+        entry["last_alerted_cash_profit_usd"] = current_profit_number
     watch_state[ad_id] = entry
     save_watch_state(watch_state)
     return changed
