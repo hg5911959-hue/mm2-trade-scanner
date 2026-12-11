@@ -148,7 +148,7 @@ class OpportunityDeliveryTests(IsolatedDataTestCase):
 
 
     def _prepare_cash_realert(self, *, previous_profit, current_profit, content_changed=False):
-        self.context.cash_filter = True
+        object.__setattr__(self.context, "cash_filter", True)
         self.context.alerted_set.add("trade-123")
         self.context.watch_state["post-123"] = {
             "content_hash": "old-content" if content_changed else "same-content",
@@ -167,7 +167,7 @@ class OpportunityDeliveryTests(IsolatedDataTestCase):
         self.opportunity["cash_profit_worst"] = current_profit
 
     def test_timestamp_only_refresh_does_not_realert_an_alerted_cash_listing(self):
-        self.context.cash_filter = True
+        object.__setattr__(self.context, "cash_filter", True)
         self.context.alerted_set.add("trade-123")
         self.context.watch_state["post-123"] = {
             "content_hash": "same-content",
