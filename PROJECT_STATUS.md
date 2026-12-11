@@ -1,3 +1,41 @@
+# Release checkpoint — 2026-12-11 19:10 UTC
+
+**Release state: POST-PR-355 MAIN PRODUCTION SCAN VERIFIED; PR #358 IDENTITY HARDENING UNDER EXACT-HEAD CI; NOT FINAL.**
+
+## Main branch and post-refactor verification
+
+- Current main HEAD at checkpoint: `a79e2853eae4ba642ea4f9de1338cd4430fb56a6` (PR #357, daily chart shadow prerequisite gating).
+- PR #355 delivery-state-machine extraction is merged at `b3afcdf8ee32de3f295d63d18a7a48adcda9cb0d`; `scanner.py` remains the compatibility entry point and composition root, with delivery orchestration in `tools/scan_delivery.py`.
+- Main-branch scanner validation run [48821167230](https://github.com/hg5911959-hue/mm2-trade-scanner/actions/runs/48821167230) passed 1,091 tests twice, dashboard JavaScript validation, repository-wide Ruff/F checks, stricter typed-module Ruff checks, and mypy.
+- Main-branch ROBASE pricing validation [48821089337](https://github.com/hg5911959-hue/mm2-trade-scanner/actions/runs/48821089337) passed.
+- Post-merge production scheduler run [48821089568](https://github.com/hg5911959-hue/mm2-trade-scanner/actions/runs/48821089568) completed successfully on the PR #355 merge commit:
+  - 16/16 scan cycles succeeded over 480 seconds.
+  - BloxSwaps pagination completed: 4 pages, 80 API posts, seen boundary reached, one bounded overlap page, zero duplicate raw feed records.
+  - Weapon identity map: 214/214; eight non-weapons excluded; direct owner profiles parsed for every eligible candidate in the observed cycles.
+  - Chroma loaded 222/222 catalogue rows: 197 verified, 25 unverified, zero expired. Unverified rows remained ineligible.
+  - RBLXValue offline snapshot: 214/214 Supreme numeric values and Stability for 212/214; zero live RBLXValue API requests by the Cash scanner.
+  - Telegram getMe/getChat preflight passed. No offer met all qualification gates in this run, so zero opportunity alerts were expected; this was not a Telegram send failure.
+  - All five uncertain Telegram deliveries remained quarantined. Do not delete, clear, or resend them.
+- Chroma refresh [48820088392](https://github.com/hg5911959-hue/mm2-trade-scanner/actions/runs/48820088392) and dependent scheduler chain [48820035763](https://github.com/hg5911959-hue/mm2-trade-scanner/actions/runs/48820035763) completed successfully. Durable scanner state was persisted; the persisted `last_successful_scan` timestamp matched the scan artifact; legacy third-party valuation caches were absent from durable state.
+- The RBLXValue daily branch snapshot is dated 2026-12-11 and fetched at `2026-12-11T04:33:25Z`: 214 weapons, 214 exact identities, 214 Supreme values, 212 Stability values, zero missing/ambiguous identities. The rolling request ledger contains 24 requests against the 60-request hard limit; this remains below the protected 30-request reserve boundary. No persisted API-key block marker is present.
+
+## Current focused change
+
+- PR #358, [Reject conflicting Pet/weapon identity slug collisions](https://github.com/hg5911959-hue/mm2-trade-scanner/pull/358), is open and under exact-head CI (run [48854964550](https://github.com/hg5911959-hue/mm2-trade-scanner/actions/runs/48854964550)).
+- The change makes exact-slug collisions ambiguous instead of relying on item-map iteration order, blocks name-only Knife/Gun fallback when an authoritative same-name Pet or untyped record exists, and adds focused regression tests for Pet/weapon collisions, missing type, category conflicts, and valid weapon matches.
+- Do not merge until the exact PR head passes the full suite twice, Ruff/F, and mypy; do not merge or deploy automatically.
+
+## Remaining release gates and safeguards
+
+- Keep issue #332 open until end-to-end evidence proves timestamp-only refreshes cannot resend an unchanged Cash alert while genuine material offer changes remain eligible for re-evaluation.
+- Keep issue #326 open: after a failed scan, the workflow currently persists the validated API safety ledger independently, but does not yet persist a separately validated dedupe/checkpoint subset. Do not weaken the existing full-state validation gate.
+- Continue issue #245's independent feed-coverage audit. Successful pagination and complete catalogue identity coverage do not prove a mathematical zero-missed-offers guarantee.
+- Preserve the five uncertain Telegram deliveries and Telegram idempotency.
+- Preserve Chroma.gg Price (7d) as the only cash-price basis, the minimum three completed sales, the $2 cash-profit floor, same-offer Supreme non-loss qualification, received-side Stability fail-closed rules, fresh exact identity/quantity requirements, and zero live RBLXValue API requests in the Cash scanner.
+- Preserve the 60-request rolling RBLXValue budget and 30-request reserve. Do not infer missing Stability or Supreme values.
+
+---
+
 # Release checkpoint — 2026-12-11 16:07 UTC
 
 **Release state: RECEIVED-SIDE STABILITY GATE MERGED; POST-POLICY LIVE SCAN VERIFIED; DELIVERY REFACTOR MERGED; POST-REFACTOR MAIN VALIDATION RUNNING.** The refactor passed its pull-request checks, but its own post-merge production scan is not yet verified.
