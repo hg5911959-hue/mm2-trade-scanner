@@ -81,7 +81,7 @@ def match_robase_row(row, item_map):
                 else "robase_item_slug"
             )
             return details, source
-        return None, "ambiguous"
+        return None, "missing"
 
     # A same-name authoritative Pet/untyped record blocks name-only fallback.
     # Otherwise a different Knife/Gun slug could be selected solely because
