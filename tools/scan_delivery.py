@@ -164,6 +164,8 @@ def deliver_opportunity(
             if (
                 not valid_previous_profit
                 or not valid_current_profit
+                or previous_profit_number is None
+                or current_profit_number is None
                 or current_profit_number <= previous_profit_number + 0.009
             ):
                 context.update_watch_entry(
