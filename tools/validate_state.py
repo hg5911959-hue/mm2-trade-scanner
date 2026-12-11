@@ -611,10 +611,15 @@ def validate_checkpoint_state(directory: str | Path) -> list[str]:
         return ["checkpoint directory is a symlink"]
     if not root.exists():
         return []
+    if not root.is_dir():
+        return ["checkpoint artifact is not a directory"]
     paths = list(root.rglob("*"))
     symlinks = [path for path in paths if path.is_symlink()]
     if symlinks:
         return ["checkpoint artifact contains symlink paths"]
+    nested_directories = [path for path in paths if path.is_dir()]
+    if nested_directories:
+        return ["checkpoint artifact contains unexpected nested directories"]
     files = [path for path in paths if path.is_file()]
     unexpected = [
         path.relative_to(root).as_posix()
@@ -755,12 +760,29 @@ def validate_checkpoint_state(directory: str | Path) -> list[str]:
                     break
                 created = entry.get("created_at")
                 updated = entry.get("updated_at", created)
+                last_alerted_hash = entry.get("last_alerted_content_hash")
+                last_alerted_profit = entry.get("last_alerted_cash_profit_usd")
                 if (
                     not _finite_positive(created)
                     or not _finite_positive(updated)
                     or updated < created
                     or updated > now
                     or created > now
+                    or (
+                        "last_alerted_content_hash" in entry
+                        and (
+                            not isinstance(last_alerted_hash, str)
+                            or not last_alerted_hash
+                            or len(last_alerted_hash) > 128
+                        )
+                    )
+                    or (
+                        "last_alerted_cash_profit_usd" in entry
+                        and (
+                            isinstance(last_alerted_profit, bool)
+                            or not _finite_positive(last_alerted_profit)
+                        )
+                    )
                 ):
                     valid_watch = False
                     break
