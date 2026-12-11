@@ -3281,7 +3281,7 @@ class QuantityIncidentReproductionTests(IsolatedDataTestCase):
         listing = parse_listings(html)[0]
         values = {
             "harvester": {"name": "Harvester", "value": 265},
-            "spirit": {"name": "Spirit", "value": 540},
+            "spirit": {"name": "Spirit", "value": 540, "stability": "Stable"},
         }
         result, missing = scanner.evaluate_listing(listing, values)
         self.assertEqual(missing, [])
