@@ -77,6 +77,34 @@ class AuthoritativePetIdentityConflictTests(IsolatedDataTestCase):
         self.assertIsNone(matched)
         self.assertEqual(source, "ambiguous")
 
+    def test_image_slug_variant_takes_precedence_over_robase_slug_variant(self):
+        gun = self.weapon(slug="snowflake-g", type="gun")
+        knife = self.weapon(slug="snowflake-knife", type="knife")
+        matched, source = match_robase_row(
+            self.row(robase_slug="snowflake-knife", og_image_slug="snowflake-g"),
+            {"knife": knife, "gun": gun},
+        )
+        self.assertEqual(matched, gun)
+        self.assertEqual(source, "robase_image_slug")
+
+    def test_pet_image_slug_blocks_robase_weapon_fallback(self):
+        result = build_robase_bloxswaps_map(
+            {
+                "items_by_slug": {
+                    "snowflake": self.row(
+                        robase_slug="snowflake-knife",
+                        og_image_slug="snowflake-pet",
+                    )
+                }
+            },
+            {
+                "pet": self.pet(slug="snowflake-pet"),
+                "weapon": self.weapon(slug="snowflake-knife"),
+            },
+        )
+        self.assertEqual(result["bloxswaps_exact_map"], {})
+        self.assertEqual(result["non_weapons"], ["Snowflake"])
+
     def test_valid_exact_weapon_mapping_is_preserved(self):
         weapon = self.weapon()
         matched, source = match_robase_row(self.row(), {"weapon": weapon})
