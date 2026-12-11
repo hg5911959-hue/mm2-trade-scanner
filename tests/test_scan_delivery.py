@@ -166,6 +166,29 @@ class OpportunityDeliveryTests(IsolatedDataTestCase):
         self.callbacks["watch_variant_changed"].return_value = True
         self.opportunity["cash_profit_worst"] = current_profit
 
+    def test_timestamp_only_refresh_does_not_realert_an_alerted_cash_listing(self):
+        self.context.cash_filter = True
+        self.context.alerted_set.add("trade-123")
+        self.context.watch_state["post-123"] = {
+            "content_hash": "same-content",
+            "values_hash": "same-values",
+            "cash_source_version": 2,
+            "last_alerted_cash_profit_usd": 3.0,
+        }
+        self.callbacks["listing_watch_fingerprints"].return_value = (
+            "same-content",
+            "same-values",
+        )
+        self.callbacks["watch_variant_changed"].return_value = False
+
+        result = deliver_opportunity(self.opportunity, self.context)
+
+        self.assertFalse(result)
+        self.callbacks["send_telegram"].assert_not_called()
+        self.ledger.record.assert_called_once_with(
+            "trade-123", "delivery_guard_skipped"
+        )
+
     def test_values_only_change_does_not_realert_without_cash_profit_improvement(self):
         self._prepare_cash_realert(previous_profit=3.0, current_profit=3.0)
 
@@ -221,6 +244,20 @@ class OpportunityDeliveryTests(IsolatedDataTestCase):
         self.assertEqual(
             self.callbacks["update_watch_entry"].call_args.kwargs["cash_profit_worst"],
             3.0,
+        )
+
+    def test_uncertain_delivery_is_never_realerted_even_after_profit_improves(self):
+        self._prepare_cash_realert(previous_profit=3.0, current_profit=4.0, content_changed=True)
+        self.context.uncertain_ids.add("trade-123")
+
+        result = deliver_opportunity(self.opportunity, self.context)
+
+        self.assertFalse(result)
+        self.callbacks["send_telegram"].assert_not_called()
+        self.callbacks["clear_uncertain_context"].assert_not_called()
+        self.assertIn("trade-123", self.context.uncertain_ids)
+        self.ledger.record.assert_called_once_with(
+            "trade-123", "delivery_guard_skipped"
         )
 
     def test_legacy_history_can_prove_values_only_profit_improvement(self):
