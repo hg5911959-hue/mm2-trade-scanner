@@ -1,0 +1,141 @@
+from __future__ import annotations
+
+import unittest
+from unittest.mock import Mock
+
+from tools.scan_delivery import DeliveryContext, deliver_opportunity
+
+
+class TelegramDeliveryUncertain(Exception):
+    pass
+
+
+class OpportunityDeliveryTests(unittest.TestCase):
+    def setUp(self):
+        self.listing = {
+            "id": "trade-123",
+            "source_ad_id": "post-123",
+            "source": "bloxswaps",
+            "first_seen_at_utc": "2026-12-11T10:00:00+00:00",
+            "posted_at": "2026-12-11T10:00:00+00:00",
+        }
+        self.opportunity = {
+            "listing": self.listing,
+            "difference": 3,
+            "cash_profit_worst": 3,
+        }
+        self.callbacks = {
+            name: Mock()
+            for name in (
+                "listing_watch_fingerprints",
+                "watch_variant_changed",
+                "last_cash_profit_for_listing",
+                "update_watch_entry",
+                "build_telegram_message",
+                "record_uncertain_context",
+                "save_uncertain_ids",
+                "on_send_attempt",
+                "send_telegram",
+                "redact",
+                "mark_seen_ad",
+                "mark_pending",
+                "finalize_confirmed_delivery",
+                "clear_uncertain_context",
+                "mark_alerted",
+                "append_history",
+                "parse_feed_timestamp",
+                "update_metrics",
+            )
+        }
+        self.callbacks["listing_watch_fingerprints"].return_value = ("content", "values")
+        self.callbacks["watch_variant_changed"].return_value = False
+        self.callbacks["build_telegram_message"].return_value = "telegram message"
+        self.callbacks["redact"].side_effect = str
+        self.callbacks["parse_feed_timestamp"].return_value = None
+        self.ledger = Mock()
+        self.context = DeliveryContext(
+            watch_state={},
+            values={},
+            aliases={},
+            cash_catalog={},
+            alerted_set=set(),
+            uncertain_ids=set(),
+            testing_mode=False,
+            cash_filter=False,
+            telegram_market_info={},
+            outcome_ledger=self.ledger,
+            delivery_uncertain_error=TelegramDeliveryUncertain,
+            **self.callbacks,
+        )
+
+    def test_success_persists_quarantine_before_send_then_finalizes(self):
+        result = deliver_opportunity(self.opportunity, self.context)
+
+        self.assertTrue(result)
+        self.assertIn("trade-123", self.context.uncertain_ids)
+        self.callbacks["record_uncertain_context"].assert_called_once_with(
+            self.listing, "trade-123", "individual"
+        )
+        self.callbacks["save_uncertain_ids"].assert_called_once()
+        self.callbacks["on_send_attempt"].assert_called_once_with()
+        self.callbacks["send_telegram"].assert_called_once_with("telegram message")
+        self.callbacks["finalize_confirmed_delivery"].assert_called_once()
+        self.callbacks["mark_seen_ad"].assert_called_once_with(self.listing)
+        self.ledger.record.assert_called_with("trade-123", "alert_sent")
+
+    def test_uncertain_delivery_remains_quarantined(self):
+        self.callbacks["send_telegram"].side_effect = TelegramDeliveryUncertain("timeout")
+
+        result = deliver_opportunity(self.opportunity, self.context)
+
+        self.assertFalse(result)
+        self.assertIn("trade-123", self.context.uncertain_ids)
+        self.callbacks["mark_seen_ad"].assert_called_once_with(self.listing)
+        self.callbacks["clear_uncertain_context"].assert_not_called()
+        self.ledger.record.assert_called_with("trade-123", "delivery_quarantined")
+
+    def test_definite_failure_clears_quarantine_and_queues_retry(self):
+        self.callbacks["send_telegram"].side_effect = RuntimeError("rejected")
+
+        result = deliver_opportunity(self.opportunity, self.context)
+
+        self.assertFalse(result)
+        self.assertNotIn("trade-123", self.context.uncertain_ids)
+        self.callbacks["clear_uncertain_context"].assert_called_once_with("trade-123")
+        self.callbacks["mark_pending"].assert_called_once_with(
+            self.listing, reason="telegram_failure"
+        )
+        self.ledger.record.assert_called_with("trade-123", "delivery_failed_queued")
+
+    def test_confirmed_digest_item_finalizes_without_second_send(self):
+        self.context.uncertain_ids.add("trade-123")
+
+        result = deliver_opportunity(
+            self.opportunity,
+            self.context,
+            send=False,
+            delivery_confirmed=True,
+        )
+
+        self.assertTrue(result)
+        self.callbacks["send_telegram"].assert_not_called()
+        self.callbacks["on_send_attempt"].assert_not_called()
+        self.callbacks["finalize_confirmed_delivery"].assert_called_once()
+        self.callbacks["append_history"].assert_called_once_with(
+            self.listing, self.opportunity
+        )
+
+    def test_unchanged_alert_is_guarded_before_send(self):
+        self.context.alerted_set.add("trade-123")
+
+        result = deliver_opportunity(self.opportunity, self.context)
+
+        self.assertFalse(result)
+        self.callbacks["send_telegram"].assert_not_called()
+        self.ledger.record.assert_called_once_with(
+            "trade-123", "delivery_guard_skipped"
+        )
+
+
+if __name__ == "__main__":
+    unittest.main()
