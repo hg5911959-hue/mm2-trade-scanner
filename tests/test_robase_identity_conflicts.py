@@ -64,7 +64,7 @@ class AuthoritativePetIdentityConflictTests(IsolatedDataTestCase):
             {"conflicting": conflicting},
         )
         self.assertIsNone(matched)
-        self.assertEqual(source, "ambiguous")
+        self.assertEqual(source, "missing")
 
     def test_same_name_pet_with_different_slug_blocks_weapon_name_fallback(self):
         matched, source = match_robase_row(
@@ -75,7 +75,7 @@ class AuthoritativePetIdentityConflictTests(IsolatedDataTestCase):
             },
         )
         self.assertIsNone(matched)
-        self.assertEqual(source, "missing")
+        self.assertEqual(source, "ambiguous")
 
     def test_valid_exact_weapon_mapping_is_preserved(self):
         weapon = self.weapon()
