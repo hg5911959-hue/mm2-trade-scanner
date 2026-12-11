@@ -13,11 +13,11 @@ on:
         required: false
         type: boolean
         default: false
-  # Run once when this workflow is repaired/updated on main; future routine code changes do not retrigger collection.
+  # Run once when collector code is repaired on main; workflow-only budget edits
+  # do not spend API requests immediately before the next scheduled refresh.
   push:
     branches: [main]
     paths:
-      - ".github/workflows/rblxvalue-daily-history.yml"
       - "tools/rblxvalue_daily.py"
 
 concurrency:
