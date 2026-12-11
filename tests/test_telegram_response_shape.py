@@ -83,6 +83,13 @@ class TelegramResponseShapeTests(IsolatedDataTestCase):
         self.assertIn("Data from rblxvalue.com", payload["text"])
         self.assertIn('<a href="https://rblxvalue.com">Data from rblxvalue.com</a>', payload["text"])
 
+    def test_maintenance_notice_does_not_claim_an_unrelated_rblxvalue_source(self):
+        payload = self._captured_message(
+            "MM2 SCANNER MAINTENANCE\\nBloxSwaps returned an unknown itemDetailsId."
+        )
+        self.assertNotIn("Data from rblxvalue.com", payload["text"])
+        self.assertNotIn("chromas.gg", payload["text"])
+
     def test_valid_non_object_json_is_quarantined_as_uncertain(self):
         for payload in ([], None, "unexpected", 42):
             with self.subTest(payload=payload):
