@@ -5105,15 +5105,56 @@ def watch_variant_changed(previous_watch, content_hash, values_hash, cash_filter
     )
 
 
-def update_watch_entry(watch_state, listing, values, aliases=None, cash_catalog=None):
-    ad_id = str(listing.get('source_ad_id') or '')
-    if not ad_id: return False
-    content_hash, values_hash = listing_watch_fingerprints(listing, values, aliases, cash_catalog)
+def update_watch_entry(
+    watch_state,
+    listing,
+    values,
+    aliases=None,
+    cash_catalog=None,
+    *,
+    cash_profit_worst=None,
+):
+    """Refresh a listing fingerprint and retain its last actually-alerted cash profit."""
+    ad_id = str(listing.get("source_ad_id") or "")
+    if not ad_id:
+        return False
+    content_hash, values_hash = listing_watch_fingerprints(
+        listing, values, aliases, cash_catalog
+    )
     now = time.time()
     previous = watch_state.get(ad_id, {})
-    changed = bool(previous) and (previous.get('content_hash') != content_hash or previous.get('values_hash') != values_hash)
-    created = now if changed or not previous else float(previous.get('created_at', now))
-    watch_state[ad_id] = {'content_hash': content_hash, 'values_hash': values_hash, 'cash_source_version': 2 if CASH_FILTER else 1, 'created_at': created, 'updated_at': now}
+    changed = bool(previous) and (
+        previous.get("content_hash") != content_hash
+        or previous.get("values_hash") != values_hash
+    )
+    created = now if changed or not previous else float(previous.get("created_at", now))
+    entry = {
+        "content_hash": content_hash,
+        "values_hash": values_hash,
+        "cash_source_version": 2 if CASH_FILTER else 1,
+        "created_at": created,
+        "updated_at": now,
+    }
+    previous_profit = previous.get("last_alerted_cash_profit_usd")
+    if (
+        not isinstance(previous_profit, bool)
+        and isinstance(previous_profit, (int, float))
+        and math.isfinite(previous_profit)
+        and previous_profit >= 0
+    ):
+        entry["last_alerted_cash_profit_usd"] = float(previous_profit)
+    if cash_profit_worst is not None:
+        if (
+            isinstance(cash_profit_worst, bool)
+            or not isinstance(cash_profit_worst, (int, float))
+            or not math.isfinite(cash_profit_worst)
+            or cash_profit_worst < 0
+        ):
+            raise RuntimeError(
+                "[state] Confirmed cash alert has an invalid profit checkpoint."
+            )
+        entry["last_alerted_cash_profit_usd"] = float(cash_profit_worst)
+    watch_state[ad_id] = entry
     save_watch_state(watch_state)
     return changed
 
