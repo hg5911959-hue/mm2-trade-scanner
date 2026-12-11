@@ -39,6 +39,11 @@ class RBLXValueDailyWorkflowBudgetTests(IsolatedDataTestCase):
         self.assertIn("API_OPENER.open(", self.collector)
         self.assertIn("RBLXVALUE_DAILY_REQUEST_LIMIT: \"30\"", self.workflow)
 
+    def test_workflow_only_budget_policy_edits_do_not_trigger_an_immediate_collection(self):
+        self.assertIn('paths:\n      - "tools/rblxvalue_daily.py"', self.workflow)
+        self.assertNotIn('.github/workflows/rblxvalue-daily-history.yml"\n      - "tools/rblxvalue_daily.py"', self.workflow)
+        self.assertIn("workflow-only budget edits", self.workflow)
+
     def test_request_budget_artifact_is_uploaded_even_after_collection_failure(self):
         step = self.workflow.index("- name: Upload API safety ledger even if collection fails")
         end = self.workflow.index("- name: Upload validated snapshot", step)
