@@ -80,6 +80,18 @@ def deliver_opportunity(
         current_values_hash,
         cash_filter=(context.cash_filter and not context.testing_mode),
     )
+    last_alerted_content_hash = previous_watch.get("last_alerted_content_hash")
+    if not isinstance(last_alerted_content_hash, str) or not last_alerted_content_hash:
+        last_alerted_content_hash = previous_watch.get("content_hash")
+    if (
+        trade_id in context.alerted_set
+        and isinstance(last_alerted_content_hash, str)
+        and last_alerted_content_hash
+        and current_content_hash != last_alerted_content_hash
+    ):
+        # Compare against the last delivered offer, not the last observed listing:
+        # an unqualified refresh must not erase a material change before it qualifies.
+        variant_changed = True
     if legacy_cash_watch and trade_id in context.alerted_set and not variant_changed:
         previous_cash_profit = context.last_cash_profit_for_listing(trade_id)
         if (
@@ -99,7 +111,7 @@ def deliver_opportunity(
         # Item/quantity changes describe a materially new offer. A values-only
         # fingerprint change (for example a refreshed Chroma price) is not a
         # new offer: re-alert only when its conservative cash profit improves.
-        previous_content_hash = previous_watch.get("content_hash")
+        previous_content_hash = last_alerted_content_hash
         content_changed = bool(previous_content_hash) and (
             previous_content_hash != current_content_hash
         )
@@ -263,6 +275,7 @@ def deliver_opportunity(
                 if context.cash_filter and not context.testing_mode
                 else None
             ),
+            alerted=True,
         ),
         context.save_uncertain_ids,
         context.clear_uncertain_context,
