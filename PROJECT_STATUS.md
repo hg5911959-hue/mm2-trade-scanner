@@ -1,3 +1,84 @@
+# Release checkpoint — 2026-12-11 21:55 UTC
+
+**Release state: CORE IMPLEMENTATION MERGED; RECENT LIVE SCANS AND DELIVERY PERSISTENCE VERIFIED; TWO OPERATIONAL GATES REMAIN.** This checkpoint supersedes older status notes below.
+
+## Repository and merged changes
+
+- Repository: `hg5911959-hue/mm2-trade-scanner`.
+- Current main: `b20ebc8b61f30d6cf0c0dfc5eeefdb6c33d7fc33` (PR #363 merge).
+- PR #358: authoritative Pet/weapon identity collision hardening.
+- PR #360: failure-only checkpoint persistence; full-state validation remains success-only.
+- PR #361: persist last-delivered content fingerprint and cash-profit baseline; suppress values-only duplicate alerts; allow material item/quantity changes; preserve uncertain-delivery quarantine.
+- PR #362: end-to-end Git integration tests for failed-scan checkpoint persistence.
+- PR #363: normal RBLXValue collector cap 30 per rolling 24h; hard ceiling 60, preserving 30 requests. Workflow-only budget edits do not trigger an immediate collection.
+- PR #363 exact-head CI: 1,129 tests passed twice, Ruff/F and mypy passed. Main post-merge scanner CI run [48863490984](https://github.com/hg5911959-hue/mm2-trade-scanner/actions/runs/48863490984) completed successfully.
+- Documentation checkpoint PR #364 is open; its CI run [48863848451](https://github.com/hg5911959-hue/mm2-trade-scanner/actions/runs/48863848451) passed. Merge after refreshing this checkpoint to the latest evidence.
+
+## Production rules (do not regress)
+
+- Cash price source: Chroma.gg Price (7d) only.
+- Minimum 3 completed sales and minimum $2 conservative cash profit; no additional margin gate.
+- Same exact offer and quantities must pass the Supreme non-loss gate: received Supreme total >= given total. Supreme comes only from RBLXValue `value_source_b`; no blended or alternate source.
+- Received-side Stability must meet the configured approved-label floor; missing/unverified Stability fails closed. Give-side Stability is not filtered.
+- Cash scanning makes zero live RBLXValue API requests; it uses the daily offline snapshot.
+- Qualified Cash alerts are sent immediately and individually; no ranking hold or digest delay.
+- Unknown, expired, unmapped, unsupported, or insufficiently sampled prices are never guessed. Only the 222-item ROBASE-supported catalogue is eligible; 214 are weapons and 8 non-weapons are excluded.
+- Preserve all five uncertain Telegram deliveries and context records; never clear or blind-resend them.
+
+## Current Chroma.gg 7D snapshot
+
+- Published snapshot on `robase-prices`: fetched `2026-12-11T20:40:12Z`; all 222/222 item pages independently passed the 900-second freshness gate.
+- 222 catalogue rows comprise 214 weapons and 8 non-weapons; the exact crosswalk resolves 214/214 weapons and excludes all 8 non-weapons.
+- Among the 214 weapons, 190 have a positive Chroma.gg 7D price and 186 meet the minimum 3 completed sales.
+- 24 weapons have no usable 7D price; 4 have a positive price but fewer than 3 completed sales. All 28 remain ineligible; no price is guessed.
+- Across all 222 raw catalogue rows, 197 have a positive price and 25 have no price; those aggregate counts include non-weapons and must not be used as the weapon denominator.
+
+## RBLXValue snapshot and API safety
+
+- Latest offline snapshot observed: `2026-12-11T19:41:07Z`; 214/214 exact identities, 214 Supreme numeric values, 212 Stability values.
+- The Cash scanner's live RBLXValue request count is zero.
+- Persistent rolling API ledger on `robase-daily-history`: 36 requests, all attributed to `RBLXValue Daily Weapon History`; hard ceiling 60. No ledger reset was performed.
+- PR #363 is merged: normal cap 30, hard cap 60, 30 reserved. The current 36-count legacy window remains blocked until timestamps age out. At the next scheduled 23:30 UTC refresh, 24 requests are predicted to remain, leaving 6 normal-budget slots for the four baseline calls. Every retry attempt counts against the same limit.
+- The RBLXValue workflow remains scheduled at 11:30 and 23:30 UTC. Do not manually dispatch while the rolling count is >=30. Never reset the ledger to force a collection.
+
+## Recent production runs
+
+- [48867291702](https://github.com/hg5911959-hue/mm2-trade-scanner/actions/runs/48867291702): completed 16 cycles; one genuinely qualified Cash opportunity was sent and accepted by Telegram. Conservative cash profit was $3.38; scanner first-seen to confirmed alert was 30.54s, feed refresh to alert 92.88s. Five uncertain historical deliveries remained quarantined.
+- [48869075477](https://github.com/hg5911959-hue/mm2-trade-scanner/actions/runs/48869075477): completed successfully, 16/16 cycles; pagination reached the seen boundary with one bounded lookahead page; zero duplicate raw feed records; identity map 214/214; eight non-weapons excluded; pending backlog 0. No new Cash offer qualified in this run. Five uncertain deliveries remained quarantined. One maintenance notice `cash-price-catalog-unverified` was sent because 25 raw catalogue rows (24 weapons and one non-weapon) had no usable 7D price; this was not a trade alert or Telegram transport failure. Some listings with unsupported/out-of-set or insufficiently priced items were correctly rejected rather than guessed.
+- Durable state persistence for #48869075477 completed; `last_successful_scan` was verified as `2026-12-11T20:48:22.945209Z`. The state branch retained all five uncertain delivery IDs and context.
+- [48872794074](https://github.com/hg5911959-hue/mm2-trade-scanner/actions/runs/48872794074): latest production chain; Chroma freshness gate passed and the scanner was actively running at this checkpoint. Do not count it as complete until the scan, state persistence, and API-safety ledger upload jobs all finish successfully.
+
+## Durable state and delivery safeguards
+
+- PR #360/#362 persist only the explicit allowlist of dedupe, Telegram uncertainty, seen, pending-recheck, first-seen, watch-window, and maintenance checkpoints after a failed scan.
+- Failed scans cannot replace Chroma/RBLXValue snapshots, catalogue, metrics, failure counters, unmatched diagnostics, SQLite/CSV history, or `last_successful_scan`.
+- Failure-only persistence refuses to seed a missing state branch, rejects invalid/nested/symlinked artifacts, uses non-force pushes, and verifies the remote checkpoint subset after push.
+- Isolated end-to-end Git tests passed. Keep #326 open until a naturally failed production scan exercises the workflow path; do not deliberately break a live scan.
+
+## Open operational gates
+
+- **#245 — feed coverage and latency:** keep open. Repeated runs show complete cursor windows, seen-boundary reach, one bounded lookahead page, zero duplicate raw records, and 214/214 identity coverage. The live $3.38 alert demonstrates 30.54s scanner first-seen-to-alert and 92.88s feed-refresh-to-alert. This still does not prove that an external feed never omits/reorders a post. Continue monitoring cursor boundaries, feed outages, backlog growth, and the 24-hour watch expiry window.
+- **#326 — failed-scan persistence:** code and isolated integration tests are merged. Keep open until a naturally failed production scan validates the failure-only path.
+- **#327 — 80% API budget warning:** pure policy work exists on an old PR (#341) but is not wired to the current 30-request normal budget. Do not merge unchanged: it currently uses the former 60-request limit. Update threshold semantics to warn at 24/30 normal-budget requests and integrate throttled delivery/persistence safely.
+- **#328 — independent fallback scheduler:** still open; scheduler reliability needs further work and independent verification.
+- **#332 — duplicate Cash re-alerts:** completed and closed after PR #361 and live idempotency verification.
+- **#333 — dual-value gate:** superseded by the adopted received-side Stability policy.
+- **#364 — canonical project checkpoint:** documentation-only PR, refreshed in this branch; merge after exact-head checks pass.
+
+## Resume sequence
+
+1. Verify production run #48872794074 finishes with successful scan, state persistence, and API-safety-ledger upload.
+2. Verify the next scheduled RBLXValue collection at 23:30 UTC respects the 30-request normal cap and preserves the 30-request reserve; never reset request timestamps.
+3. Continue #245's live feed coverage and latency audit; do not claim a mathematical zero-miss guarantee.
+4. Keep #326 open until a natural failed scan validates the failure-only path.
+5. Implement #327 against the current 30-request normal budget, with throttled warning state and no live API requests from the Cash scanner.
+6. Review #328 fallback scheduler separately; avoid overlapping cron/workflow concurrency changes without tests.
+
+---
+
+
+---
+
 # Release checkpoint — 2026-12-11 16:07 UTC
 
 **Release state: RECEIVED-SIDE STABILITY GATE MERGED; POST-POLICY LIVE SCAN VERIFIED; DELIVERY REFACTOR MERGED; POST-REFACTOR MAIN VALIDATION RUNNING.** The refactor passed its pull-request checks, but its own post-merge production scan is not yet verified.
