@@ -4,7 +4,7 @@
 
 ## Main branch and maintainability work
 
-- Current main commit: `b3afcdf8ee32de3f295d63d18a7a48adcda9cb0d`.
+- Current main commit at this checkpoint: `dca259896d144064ec121d8ee45f117eb6d9793b` (docs-only checkpoint update after the PR #355 merge).
 - PR #351: direct item-page fetch with Jina fallback.
 - PR #352: scheduler retry/continuation after the retryable Chroma refresh failure path.
 - PR #353: direct Jina engine 5xx retries followed by the default renderer; fail closed if both renderers fail.
@@ -31,9 +31,10 @@
 
 ## Post-refactor validation in progress
 
-- Main-branch scanner tests: [48821089473](https://github.com/hg5911959-hue/mm2-trade-scanner/actions/runs/48821089473).
+- Main-branch scanner tests: [48821167230](https://github.com/hg5911959-hue/mm2-trade-scanner/actions/runs/48821167230) passed: 1,091 tests twice, Ruff and mypy successful.
 - Main-branch Chroma pricing tests: [48821089337](https://github.com/hg5911959-hue/mm2-trade-scanner/actions/runs/48821089337).
-- Production scheduler run triggered by the refactor merge: [48821089568](https://github.com/hg5911959-hue/mm2-trade-scanner/actions/runs/48821089568).
+- Production scheduler run triggered by the refactor merge: [48821089568](https://github.com/hg5911959-hue/mm2-trade-scanner/actions/runs/48821089568), queued behind the active Chroma refresh and previous scan chain.
+- Chroma refresh [48820088392](https://github.com/hg5911959-hue/mm2-trade-scanner/actions/runs/48820088392) and its dependent chain [48820035763](https://github.com/hg5911959-hue/mm2-trade-scanner/actions/runs/48820035763) are still active; verify their completion before declaring the post-refactor scan complete.
 - Dashboard publication: [48821089264](https://github.com/hg5911959-hue/mm2-trade-scanner/actions/runs/48821089264).
 - Do not mark the refactor as production-verified until the post-merge scan completes, persists durable state, and passes its safety-ledger checks.
 
