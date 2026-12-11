@@ -21,6 +21,7 @@ class DualCashIntegrationTests(IsolatedDataTestCase):
             "value_source": "Supreme Values",
             "raw_source_value": supreme,
             "value_status": "numeric" if supreme is not None else "not_listed",
+            "stability": "Stable",
             # Deliberately conflicting non-Supreme fields prove they are ignored.
             "value": 9999,
             "secondary_value": 8888,
@@ -59,6 +60,7 @@ class DualCashIntegrationTests(IsolatedDataTestCase):
         self.assertEqual(give[0]["rblx_slug"], "rblx-bat")
         self.assertEqual(give[0]["supreme_value"], 10)
         self.assertEqual(receive[0]["supreme_value"], 12)
+        self.assertEqual(receive[0]["stability"], "Stable")
 
     def test_duplicate_stack_quantity_is_preserved_for_supreme_total(self):
         listing = {
@@ -153,6 +155,33 @@ class DualCashIntegrationTests(IsolatedDataTestCase):
         self.assertTrue(result["dual_gate_eligible"])
         self.assertEqual(result["supreme_given"], 10)
         self.assertEqual(result["supreme_received"], 12)
+
+    def test_live_wrapper_rejects_received_stability_below_stable(self):
+        listing = {"give_items": [{"name": "Bat", "catalog_slug": "bat", "quantity": 1}], "receive_items": [{"name": "Laser", "catalog_slug": "laser", "quantity": 1}]}
+        values = {
+            "bat": {"variants": [self._variant("bat", "bat", "rblx-bat", 10)]},
+            "laser": {"variants": [self._variant("laser", "laser", "rblx-laser", 12)]},
+        }
+        values["laser"]["variants"][0]["stability"] = "Fluctuating"
+        cash_catalog = {"bloxswaps_exact_map": {"bat": self._mapping("bat", "bat"), "laser": self._mapping("laser", "laser")}, "items_by_slug": self._cash_prices()}
+        with patch.object(scanner, "evaluate_cash_listing_robase_only", return_value=(self._cash_result(2.0), [])):
+            result, missing = scanner.evaluate_dual_cash_listing(listing, values, cash_catalog, datetime.now(ZoneInfo("Africa/Algiers")).date().isoformat())
+        self.assertEqual(missing, [])
+        self.assertFalse(result["dual_gate_eligible"])
+        self.assertIn("Stability below Stable", result["dual_gate_reason"])
+
+    def test_live_wrapper_ignores_given_side_stability(self):
+        listing = {"give_items": [{"name": "Bat", "catalog_slug": "bat", "quantity": 1}], "receive_items": [{"name": "Laser", "catalog_slug": "laser", "quantity": 1}]}
+        values = {
+            "bat": {"variants": [self._variant("bat", "bat", "rblx-bat", 10)]},
+            "laser": {"variants": [self._variant("laser", "laser", "rblx-laser", 12)]},
+        }
+        values["bat"]["variants"][0]["stability"] = "Unstable"
+        cash_catalog = {"bloxswaps_exact_map": {"bat": self._mapping("bat", "bat"), "laser": self._mapping("laser", "laser")}, "items_by_slug": self._cash_prices()}
+        with patch.object(scanner, "evaluate_cash_listing_robase_only", return_value=(self._cash_result(2.0), [])):
+            result, missing = scanner.evaluate_dual_cash_listing(listing, values, cash_catalog, datetime.now(ZoneInfo("Africa/Algiers")).date().isoformat())
+        self.assertEqual(missing, [])
+        self.assertTrue(result["dual_gate_eligible"])
 
     def test_live_wrapper_rejects_supreme_loss_even_when_cash_profit_passes(self):
         listing = {

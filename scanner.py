@@ -1776,8 +1776,8 @@ RBLXVALUE_STABILITY_LABELS = frozenset({
     "receding", "stable", "underpaid for", "decreasing", "unsafe",
     "untradeable", "unstable", "volatile",
 })
-BLOCKED_RECEIVE_STABILITY = frozenset({
-    "decreasing", "receding", "unsafe", "untradeable", "unstable", "volatile", "fluctuating",
+MINIMUM_RECEIVE_STABILITY = frozenset({
+    "rising", "overpaid for", "doing well", "improving", "stable",
 })
 
 
@@ -2786,18 +2786,12 @@ def calculate_side_bounds(items, values, aliases=None, side="give"):
         selected = (record.get("variants") or [record])[0]
         stability = _normalize_stability(selected.get("stability"))
         stability_key = stability.casefold() if stability else ""
-        if stability_key == "untradeable":
-            missing.append(f"{item['name']} (Untradeable; cannot be included on either trade side)")
+        if side == "receive" and stability_key not in MINIMUM_RECEIVE_STABILITY:
+            label = stability or "missing/unverified"
+            missing.append(
+                f"{item['name']} (RBLXValue Stability below Stable or unverified: {label})"
+            )
             continue
-        if side == "receive" and "stability" in selected:
-            if stability_key not in RBLXVALUE_STABILITY_LABELS:
-                missing.append(f"{item['name']} (RBLXValue Stability unverified)")
-                continue
-            if stability_key in BLOCKED_RECEIVE_STABILITY:
-                missing.append(
-                    f"{item['name']} (RBLXValue Stability: {stability}; excluded)"
-                )
-                continue
         unit_min, unit_max = _variant_numeric_bounds(selected)
         if unit_min is None or unit_max is None:
             missing.append(item["name"])
@@ -4553,6 +4547,7 @@ def _build_dual_gate_items(listing, values, cash_catalog):
                 "rblx_value_status": variant.get("value_status"),
                 "quantity_min": qmin,
                 "quantity_max": qmax,
+                "stability": _normalize_stability(variant.get("stability")),
             })
 
     if missing:
@@ -4602,7 +4597,7 @@ def qualifies_dual_cash(result):
     return qualifies_cash(result) and result.get("dual_gate_eligible") is True
 
 
-def _prepare_cash_listing_item(item, values, aliases, exact_map, items_by_slug):
+def _prepare_cash_listing_item(item, values, aliases, exact_map, items_by_slug, side="give"):
     """Validate one item against exact RBLXValue identity and a fresh ROBASE price."""
     raw_name = str(item.get("name") or "Unknown")
     catalog_slug = normalize_slug(item.get("catalog_slug") or "")
@@ -4648,8 +4643,10 @@ def _prepare_cash_listing_item(item, values, aliases, exact_map, items_by_slug):
         return None, f"{canonical_name} (ROBASE price not freshly verified)"
 
     stability = _normalize_stability(selected.get("stability"))
-    if stability and stability.casefold() == "untradeable":
-        return None, f"{canonical_name} (RBLXValue marks item untradeable)"
+    stability_key = stability.casefold() if stability else ""
+    if side == "receive" and stability_key not in MINIMUM_RECEIVE_STABILITY:
+        label = stability or "missing/unverified"
+        return None, f"{canonical_name} (RBLXValue Stability below Stable or unverified: {label})"
 
     quantity = item.get("quantity")
     qmin = item.get("quantity_min")
@@ -4712,7 +4709,7 @@ def evaluate_cash_listing(listing, values, aliases, cash_catalog, estimate_mode=
     for side, field in (("give", "give_items"), ("receive", "receive_items")):
         for item in listing.get(field, []):
             prepared_item, missing_reason = _prepare_cash_listing_item(
-                item, values, aliases, exact_map, items_by_slug
+                item, values, aliases, exact_map, items_by_slug, side=side
             )
             if missing_reason:
                 missing.append(missing_reason)

@@ -173,13 +173,9 @@ class ScannerCashSafetyTests(IsolatedDataTestCase):
         )
         self.assertEqual(result["cash_sell_haircut_pct"], 0.0)
 
-        # Cash profit is based on current ROBASE seller-proceeds prices.
-        # Non-tradability Stability labels are informational here; only an
-        # explicit Untradeable label blocks a cash offer.
-        for stability in (
-            None, "unrecognized-status", "Decreasing", "Receding", "Unsafe",
-            "Unstable", "Volatile", "Fluctuating", "Stable",
-        ):
+        # Every received weapon must be Stable or better. The given side has no
+        # Stability quality gate, including when its field is absent or weak.
+        for stability in ("Rising", "Overpaid for", "Doing well", "Improving", "Stable"):
             with self.subTest(received_stability=stability):
                 case_values = {key: dict(value) for key, value in values.items()}
                 for name in names:
@@ -194,13 +190,32 @@ class ScannerCashSafetyTests(IsolatedDataTestCase):
                 self.assertIsNotNone(accepted)
                 self.assertEqual(reasons, [])
 
-        # A missing Stability field is displayed as N/A, not treated as a
-        # missing cash price or a reason to discard a verified cash trade.
+        for stability in (
+            None, "unrecognized-status", "Decreasing", "Receding", "Unsafe",
+            "Unstable", "Volatile", "Fluctuating", "Underpaid for", "Untradeable",
+        ):
+            with self.subTest(received_stability=stability):
+                case_values = {key: dict(value) for key, value in values.items()}
+                for name in names:
+                    case_values[name.casefold()]["stability"] = stability
+                rejected, reasons = scanner.evaluate_cash_listing(
+                    listing, case_values, {}, {
+                        "items": cash_items_by_name,
+                        "items_by_slug": cash_items_by_slug,
+                        "rblx_exact_map": rblx_exact_map,
+                    },
+                )
+                self.assertIsNone(rejected)
+                self.assertTrue(any("Stability below Stable" in reason for reason in reasons))
+
         case_values = {key: dict(value) for key, value in values.items()}
-        for name in names:
-            case_values[name.casefold()].pop("stability", None)
+        case_values["bat"].pop("stability", None)
+        case_values["spirit"]["stability"] = "Stable"
+        given_only_listing = dict(listing)
+        given_only_listing["give_items"] = [dict(item) for item in give_items if item["name"] == "Bat"]
+        given_only_listing["receive_items"] = [dict(item) for item in receive_items if item["name"] == "Spirit"]
         accepted, reasons = scanner.evaluate_cash_listing(
-            listing, case_values, {}, {
+            given_only_listing, case_values, {}, {
                 "items": cash_items_by_name,
                 "items_by_slug": cash_items_by_slug,
                 "rblx_exact_map": rblx_exact_map,
@@ -208,20 +223,6 @@ class ScannerCashSafetyTests(IsolatedDataTestCase):
         )
         self.assertIsNotNone(accepted)
         self.assertEqual(reasons, [])
-
-        # Explicitly untradeable items are rejected on either side.
-        case_values = {key: dict(value) for key, value in values.items()}
-        for name in names:
-            case_values[name.casefold()]["stability"] = "Untradeable"
-        rejected, reasons = scanner.evaluate_cash_listing(
-            listing, case_values, {}, {
-                "items": cash_items_by_name,
-                "items_by_slug": cash_items_by_slug,
-                "rblx_exact_map": rblx_exact_map,
-            },
-        )
-        self.assertIsNone(rejected)
-        self.assertTrue(any("untradeable" in reason.casefold() for reason in reasons))
 
     def test_malformed_cash_profit_or_margin_fails_closed(self):
         for field, value in (

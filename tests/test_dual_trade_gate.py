@@ -31,7 +31,7 @@ class DualTradeGateTests(IsolatedDataTestCase):
         }
 
     @staticmethod
-    def item(rblx_slug, robase_slug, value, quantity):
+    def item(rblx_slug, robase_slug, value, quantity, stability="Stable"):
         return {
             "rblx_slug": rblx_slug,
             "robase_slug": robase_slug,
@@ -39,6 +39,7 @@ class DualTradeGateTests(IsolatedDataTestCase):
             "rblx_value_status": "numeric",
             "quantity_min": quantity,
             "quantity_max": quantity,
+            "stability": stability,
         }
 
     def evaluate(self, **kwargs):
@@ -58,6 +59,23 @@ class DualTradeGateTests(IsolatedDataTestCase):
         self.assertEqual(result["supreme_given"], 10)
         self.assertEqual(result["supreme_received"], 10)
         self.assertEqual(result["cash_profit"], 2.0)
+
+    def test_given_side_stability_is_ignored(self):
+        result = self.evaluate(give_items=[self.item("bat", "bat", 10, 1, "Unstable")])
+        self.assertTrue(result["eligible"])
+
+    def test_received_item_must_be_stable_or_better(self):
+        for stability in ("Rising", "Overpaid for", "Doing well", "Improving", "Stable"):
+            with self.subTest(stability=stability):
+                result = self.evaluate(receive_items=[self.item("laser", "laser", 12, 1, stability)])
+                self.assertTrue(result["eligible"])
+
+    def test_received_item_below_stable_or_unknown_is_rejected(self):
+        for stability in (None, "", "Fluctuating", "Receding", "Underpaid for", "Decreasing", "Unsafe", "Untradeable", "Unstable", "Volatile", "not-a-real-status"):
+            with self.subTest(stability=stability):
+                result = self.evaluate(receive_items=[self.item("laser", "laser", 12, 1, stability)])
+                self.assertFalse(result["eligible"])
+                self.assertIn("Stability below Stable", result["reason"])
 
     def test_fractional_supreme_equality_uses_exact_decimal_sum(self):
         prices = {

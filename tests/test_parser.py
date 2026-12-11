@@ -798,7 +798,7 @@ class ReliabilityTests(IsolatedDataTestCase):
         listing = parse_listings(html)[0]
         supreme_values = {
             "harvester": {"name": "Harvester", "value": 265},
-            "spirit": {"name": "Spirit", "value": 540},
+            "spirit": {"name": "Spirit", "value": 540, "stability": "Stable"},
         }
         result, missing = scanner.evaluate_listing(listing, supreme_values)
         self.assertEqual(missing, [])
@@ -885,7 +885,7 @@ class ReliabilityTests(IsolatedDataTestCase):
         }
         values = {
             "knife a": {"name": "Knife A", "value": 10},
-            "knife b": {"name": "Knife B", "value": 10},
+            "knife b": {"name": "Knife B", "value": 10, "stability": "Stable"},
         }
         result, missing = scanner.evaluate_listing(listing, values)
         self.assertEqual(missing, [])
@@ -905,7 +905,7 @@ class ReliabilityTests(IsolatedDataTestCase):
         }
         values = {
             "harvester": {"name": "Harvester", "value": 265},
-            "spirit": {"name": "Spirit", "value": 540},
+            "spirit": {"name": "Spirit", "value": 540, "stability": "Stable"},
         }
         result, missing = scanner.evaluate_listing(listing, values)
         self.assertEqual(missing, [])
@@ -924,7 +924,7 @@ class ReliabilityTests(IsolatedDataTestCase):
         }
         values = {
             "harvester": {"name": "Harvester", "value": 265},
-            "spirit": {"name": "Spirit", "value": 540},
+            "spirit": {"name": "Spirit", "value": 540, "stability": "Stable"},
         }
         result, missing = scanner.evaluate_listing(listing, values)
         self.assertEqual(missing, [])
@@ -1358,7 +1358,7 @@ class ReliabilityTests(IsolatedDataTestCase):
         }
         values = {
             "heartblade": {"name": "Heartblade", "value": 65},
-            "xmas": {"name": "Xmas", "value": 8},
+            "xmas": {"name": "Xmas", "value": 8, "stability": "Stable"},
         }
         result, missing = scanner.evaluate_listing(listing, values)
         self.assertIsNone(result)
@@ -1663,15 +1663,15 @@ class ReceiveMarketQualityTests(IsolatedDataTestCase):
             self._listing(), self._values("Underpaid For", 8)
         )
         self.assertIsNone(result)
-        self.assertTrue(any("Stability is weak" in item for item in missing))
+        self.assertTrue(any("Stability below Stable" in item for item in missing))
 
-    def test_untradeable_item_is_rejected_on_give_side_too(self):
+    def test_given_item_stability_does_not_filter_trade(self):
         listing = self._listing()
         values = self._values("Stable", 5)
         values["knife a"]["variants"][0]["stability"] = "Untradeable"
         result, missing = scanner.evaluate_listing(listing, values)
-        self.assertIsNone(result)
-        self.assertTrue(any("Untradeable" in item for item in missing))
+        self.assertEqual(missing, [])
+        self.assertIsNotNone(result)
 
     def test_unverified_receive_demand_is_fail_closed(self):
         values = self._values("Stable", None)
@@ -3281,7 +3281,7 @@ class QuantityIncidentReproductionTests(IsolatedDataTestCase):
         listing = parse_listings(html)[0]
         values = {
             "harvester": {"name": "Harvester", "value": 265},
-            "spirit": {"name": "Spirit", "value": 540},
+            "spirit": {"name": "Spirit", "value": 540, "stability": "Stable"},
         }
         result, missing = scanner.evaluate_listing(listing, values)
         self.assertEqual(missing, [])
@@ -4553,9 +4553,8 @@ class CashFirstEvaluatorTests(IsolatedDataTestCase):
             "quantity": 1, "quantity_min": 1, "quantity_max": 1, "quantity_source": "structured",
         }]
         result, missing = scanner.evaluate_cash_listing(listing, self.values, {}, self.catalog)
-        self.assertEqual(missing, [])
-        self.assertIsNotNone(result)
-        self.assertIn("Stability: Decreasing", result["receive_lines"][0])
+        self.assertIsNone(result)
+        self.assertTrue(any("Stability below Stable" in reason for reason in missing))
 
     def test_untradeable_rblxvalue_identity_is_rejected(self):
         values = dict(self.values)
