@@ -596,3 +596,35 @@ This section supersedes the earlier 11:32 addendum's statement that run 48291229
 - Main now points to `8cdedb52fbbce94b00a46a9f82fc1ee88d6198a4`.
 - Post-merge scanner CI, pricing CI, and the push-triggered live scan have been launched. Do not treat the pre-merge production run above as proof that PR #350 is deployed; record the post-merge scan result here once its scanner and state-persistence jobs complete.
 - The five uncertain Telegram deliveries remain the known manual reconciliation item. Do not retry them without checking the target Telegram chat.
+
+
+## Superseding checkpoint — 2026-12-11 16:15 UTC
+
+This checkpoint supersedes older status statements above wherever they conflict, especially the earlier statement that Stability was informational only and the older count of three quarantined deliveries.
+
+### Active trade rules
+- For every item received by the user, verified RBLXValue Stability must be `Stable` or better. Accepted labels are `Rising`, `Overpaid for`, `Doing well`, `Improving`, and `Stable`. Missing/unknown Stability and any lower/unsafe status fail closed.
+- There is no Stability restriction on items the user gives.
+- The Stability gate is enforced against the offline daily RBLXValue snapshot only. Production scan-cycle live RBLXValue requests remain zero.
+- Cash prices remain Chroma.gg Price (7d) only, with at least 3 sales and a minimum $2 cash-profit floor. Do not add an extra margin gate or hold qualified cash alerts for ranking.
+- Never infer missing/expired/unverified prices or Stability. Preserve the dual value/profit gate where applicable.
+
+### PR #355 delivery refactor
+- PR [#355](https://github.com/hg5911959-hue/mm2-trade-scanner/pull/355) merged to main as `b3afcdf8ee32de3f295d63d18a7a48adcda9cb0d`.
+- Extracted the per-opportunity Telegram delivery state machine into `tools/scan_delivery.py`, using an explicit `DeliveryContext`; `scanner.py` remains the compatibility/composition entry point.
+- The extraction preserves the pre-send quarantine guard, dedupe checks, uncertain-delivery quarantine, definite-failure retry behavior, and confirmed-delivery finalization. Five focused regression tests were added, and architecture documentation was updated.
+- PR checks passed 1,091 tests twice, repository-wide Ruff, strict typed-module Ruff, and mypy. Main test run [48821167230](https://github.com/hg5911959-hue/mm2-trade-scanner/actions/runs/48821167230) passed. The later docs-triggered run [48821840182](https://github.com/hg5911959-hue/mm2-trade-scanner/actions/runs/48821840182) also passed the full suite twice, Ruff, and mypy.
+
+### Latest Chroma refresh
+- Refresh [48820088392](https://github.com/hg5911959-hue/mm2-trade-scanner/actions/runs/48820088392) completed successfully.
+- Verified exactly 222/222 item pages; 0 failures; all pages were within the 15-minute freshness limit. Snapshot validation confirmed Chroma.gg Price (7d) as the only price basis. The refresh reported 191 cash-eligible catalogue rows.
+- The catalogue index endpoint returned an HTTP error, so the bounded Jina Reader fallback was used for all 222 pages at the configured 20 requests/minute cap. The fallback succeeded; this is a resilience success, not evidence that the upstream index issue is resolved.
+- The dedicated snapshot was published to the `robase-prices` branch.
+
+### Production verification still in progress — do not mark final yet
+- Older scheduler chain [48820035763](https://github.com/hg5911959-hue/mm2-trade-scanner/actions/runs/48820035763), run 2319, successfully passed its fresh-price prerequisite and restored durable state, Chroma snapshot, and offline RBLXValue snapshot. Its scanner job `150114741902` was still running at the time of this checkpoint; state and API-safety artifact uploads had not yet completed.
+- Post-PR #355 scheduler run [48821089568](https://github.com/hg5911959-hue/mm2-trade-scanner/actions/runs/48821089568), run 2320 on merge commit `b3afcdf8ee32de3f295d63d18a7a48adcda9cb0d`, passed its fresh-Chroma prerequisite but its scanner job `150114864063` remained pending behind the older scanner concurrency lock.
+- Do not treat the older pre-#355 production scan [48815187074](https://github.com/hg5911959-hue/mm2-trade-scanner/actions/runs/48815187074) as production verification of the extracted delivery module.
+- Post-merge production validation must confirm: scanner completion; complete pagination and exact weapon identity mapping; offline RBLXValue snapshot use with zero live requests; Stability gating; durable state and API-safety ledger persistence; and preservation of the five quarantined uncertain Telegram deliveries.
+- The five uncertain Telegram deliveries remain quarantined. Do not delete, clear, or resend them without independent manual Telegram-chat reconciliation.
+- A run with zero qualified offers and zero trade alerts is not a delivery failure. Never claim that no offer can be missed without independent feed auditing.
