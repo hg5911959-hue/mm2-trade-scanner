@@ -6,6 +6,7 @@ state stores and side-effect callbacks explicitly.
 """
 from __future__ import annotations
 
+import math
 import os
 from collections.abc import Callable
 from dataclasses import dataclass
@@ -87,11 +88,71 @@ def deliver_opportunity(
         ):
             variant_changed = True
 
+    watch_updated_for_guard = False
+    if (
+        not delivery_confirmed
+        and trade_id in context.alerted_set
+        and context.cash_filter
+        and not context.testing_mode
+        and variant_changed
+    ):
+        # Item/quantity changes describe a materially new offer. A values-only
+        # fingerprint change (for example a refreshed Chroma price) is not a
+        # new offer: re-alert only when its conservative cash profit improves.
+        previous_content_hash = previous_watch.get("content_hash")
+        content_changed = bool(previous_content_hash) and (
+            previous_content_hash != current_content_hash
+        )
+        if not content_changed:
+            previous_cash_profit = previous_watch.get("last_alerted_cash_profit_usd")
+            if (
+                isinstance(previous_cash_profit, bool)
+                or not isinstance(previous_cash_profit, (int, float))
+                or not math.isfinite(previous_cash_profit)
+                or previous_cash_profit < 0
+            ):
+                previous_cash_profit = context.last_cash_profit_for_listing(trade_id)
+            current_cash_profit = opportunity.get("cash_profit_worst")
+            valid_previous_profit = (
+                not isinstance(previous_cash_profit, bool)
+                and isinstance(previous_cash_profit, (int, float))
+                and math.isfinite(previous_cash_profit)
+                and previous_cash_profit >= 0
+            )
+            valid_current_profit = (
+                not isinstance(current_cash_profit, bool)
+                and isinstance(current_cash_profit, (int, float))
+                and math.isfinite(current_cash_profit)
+                and current_cash_profit >= 0
+            )
+            if (
+                not valid_previous_profit
+                or not valid_current_profit
+                or current_cash_profit <= previous_cash_profit + 0.009
+            ):
+                context.update_watch_entry(
+                    context.watch_state,
+                    listing,
+                    context.values,
+                    context.aliases,
+                    context.cash_catalog,
+                )
+                watch_updated_for_guard = True
+                variant_changed = False
+                print(
+                    f"[dedupe] Suppressing values-only re-alert for {trade_id}; "
+                    "no verified cash-profit improvement over the last delivered alert."
+                )
+
     if not delivery_confirmed and (
         (trade_id in context.alerted_set and not variant_changed)
         or trade_id in context.uncertain_ids
     ):
-        if legacy_cash_watch and trade_id in context.alerted_set:
+        if (
+            legacy_cash_watch
+            and trade_id in context.alerted_set
+            and not watch_updated_for_guard
+        ):
             # One-time source migration: update the fingerprint without replaying old alerts.
             context.update_watch_entry(
                 context.watch_state,
@@ -173,6 +234,11 @@ def deliver_opportunity(
             context.values,
             context.aliases,
             context.cash_catalog,
+            cash_profit_worst=(
+                opportunity.get("cash_profit_worst")
+                if context.cash_filter and not context.testing_mode
+                else None
+            ),
         ),
         context.save_uncertain_ids,
         context.clear_uncertain_context,
