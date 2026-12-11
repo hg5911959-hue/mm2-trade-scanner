@@ -611,10 +611,15 @@ def validate_checkpoint_state(directory: str | Path) -> list[str]:
         return ["checkpoint directory is a symlink"]
     if not root.exists():
         return []
+    if not root.is_dir():
+        return ["checkpoint artifact is not a directory"]
     paths = list(root.rglob("*"))
     symlinks = [path for path in paths if path.is_symlink()]
     if symlinks:
         return ["checkpoint artifact contains symlink paths"]
+    nested_directories = [path for path in paths if path.is_dir()]
+    if nested_directories:
+        return ["checkpoint artifact contains unexpected nested directories"]
     files = [path for path in paths if path.is_file()]
     unexpected = [
         path.relative_to(root).as_posix()
