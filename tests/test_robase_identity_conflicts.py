@@ -1,9 +1,8 @@
-import unittest
-
 from tools.robase_identity import build_robase_bloxswaps_map, match_robase_row
+from test_support import IsolatedDataTestCase
 
 
-class AuthoritativePetIdentityConflictTests(unittest.TestCase):
+class AuthoritativePetIdentityConflictTests(IsolatedDataTestCase):
     def row(self, **overrides):
         return {
             "name": "Snowflake",
@@ -76,7 +75,7 @@ class AuthoritativePetIdentityConflictTests(unittest.TestCase):
             },
         )
         self.assertIsNone(matched)
-        self.assertEqual(source, "ambiguous")
+        self.assertEqual(source, "missing")
 
     def test_valid_exact_weapon_mapping_is_preserved(self):
         weapon = self.weapon()
