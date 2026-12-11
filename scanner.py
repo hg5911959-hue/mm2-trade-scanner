@@ -5137,6 +5137,9 @@ def update_watch_entry(
         "updated_at": now,
     }
     previous_alerted_content_hash = previous.get("last_alerted_content_hash")
+    if not isinstance(previous_alerted_content_hash, str) or not previous_alerted_content_hash:
+        # Upgrade legacy watch rows before replacing their last-observed hash.
+        previous_alerted_content_hash = previous.get("content_hash")
     if isinstance(previous_alerted_content_hash, str) and previous_alerted_content_hash:
         entry["last_alerted_content_hash"] = previous_alerted_content_hash
     if alerted:
