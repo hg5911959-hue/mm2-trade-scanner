@@ -553,6 +553,18 @@ class StateValidationTests(IsolatedDataTestCase):
         self.assertTrue(any("alerted checkpoint" in error for error in errors))
         self.assertTrue(any("uncertain-delivery checkpoint timestamps" in error for error in errors))
 
+    def test_failed_scan_checkpoint_validator_rejects_invalid_last_alerted_cash_profit(self):
+        self._write_valid_checkpoints()
+        watch_path = self.root / "watch_ads.json"
+        watch = json.loads(watch_path.read_text(encoding="utf-8"))
+        watch["ads"]["ad-1"]["last_alerted_cash_profit_usd"] = True
+        watch["ads"]["ad-1"]["last_alerted_content_hash"] = "old-hash"
+        watch_path.write_text(json.dumps(watch), encoding="utf-8")
+        self.assertTrue(any(
+            "watch-window checkpoint" in error
+            for error in validate_checkpoint_state(self.root)
+        ))
+
     def test_failed_scan_checkpoint_validator_rejects_future_watch_timestamps(self):
         self._write_valid_checkpoints()
         import time
