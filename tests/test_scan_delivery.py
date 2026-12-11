@@ -57,7 +57,11 @@ class OpportunityDeliveryTests(IsolatedDataTestCase):
         self.callbacks["redact"].side_effect = str
         self.callbacks["parse_feed_timestamp"].return_value = None
         self.callbacks["finalize_confirmed_delivery"].side_effect = (
-            lambda trade_id, uncertain_ids, *args: uncertain_ids.discard(trade_id)
+            lambda trade_id, uncertain_ids, _mark_alerted, update_watch_entry,
+            _save_uncertain_ids, _clear_uncertain_context: (
+                update_watch_entry(),
+                uncertain_ids.discard(trade_id),
+            )
         )
         self.ledger = Mock()
         self.context = DeliveryContext(
@@ -257,7 +261,7 @@ class OpportunityDeliveryTests(IsolatedDataTestCase):
         self.callbacks["clear_uncertain_context"].assert_not_called()
         self.assertIn("trade-123", self.context.uncertain_ids)
         self.ledger.record.assert_called_once_with(
-            "trade-123", "delivery_guard_skipped"
+            "trade-123", "delivery_quarantined"
         )
 
     def test_legacy_history_can_prove_values_only_profit_improvement(self):
