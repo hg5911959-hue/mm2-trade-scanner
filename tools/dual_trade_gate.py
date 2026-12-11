@@ -19,6 +19,11 @@ MIN_CASH_PROFIT_USD = 2.0
 MIN_COMPLETED_SALES = 3
 DEFAULT_CASH_PRICE_MAX_AGE_SECONDS = 40 * 60
 
+# RBLXValue labels accepted for every weapon the user receives.
+MINIMUM_RECEIVE_STABILITY = frozenset({
+    "rising", "overpaid for", "doing well", "improving", "stable",
+})
+
 
 def _exact_quantity(item: Mapping[str, Any]) -> int | None:
     low = item.get("quantity_min")
@@ -177,6 +182,18 @@ def evaluate_dual_gate(
         or threshold < MIN_CASH_PROFIT_USD
     ):
         return {"eligible": False, "reason": "cash profit or threshold is invalid"}
+
+    for item in receive_items:
+        if not isinstance(item, Mapping):
+            return {"eligible": False, "reason": "received items: malformed item record"}
+        stability = item.get("stability")
+        stability_key = stability.strip().casefold() if isinstance(stability, str) else ""
+        if stability_key not in MINIMUM_RECEIVE_STABILITY:
+            label = stability.strip() if isinstance(stability, str) and stability.strip() else "missing/unverified"
+            return {
+                "eligible": False,
+                "reason": f"received items: Stability below Stable or unverified ({label})",
+            }
 
     give_total, give_error = _side_total(give_items, cash_items_by_slug)
     if give_error:
