@@ -321,7 +321,9 @@ class WorkflowReliabilityTests(IsolatedDataTestCase):
         ):
             self.assertIn(filename, checkpoint)
         for forbidden in (
-            "robase_prices.json", "rblxvalue_latest.json", "market_history.sqlite3",
+            "robase_price_history.json", "cash_price_snapshot.json", "bloxswaps_items.json",
+            "rblxvalue_latest.json", "public_dashboard_history.sqlite3", "market_history.sqlite3",
+            "metrics.json", "failure_state.json", "unmatched_names.json",
             "history.csv", "last_successful_scan.json", "discord_messages.json",
         ):
             self.assertNotIn(forbidden, checkpoint)
