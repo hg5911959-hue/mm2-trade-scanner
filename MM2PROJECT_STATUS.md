@@ -1,9 +1,9 @@
 # MM2 Market Intelligence — canonical resume checkpoint
 
-**Updated:** 2026-12-11 22:31 UTC  
+**Updated:** 2026-12-11 23:45 UTC  
 **Repository:** `hg5911959-hue/mm2-trade-scanner`  
-**Main:** `cc679fce24a11f781fbffccd4944b48efb3292d2`  
-**State:** PRs #358–#367 merged. Main post-PR #367 CI #48875927215 is green; Chroma refresh #48874522651 and dependent production scan #48875927190 completed successfully. The latest scan sent a $2.08 Cash alert accepted by Telegram in 0.75s from scanner first-seen (9.27s from feed refresh). The first scheduled 80/90/100% RBLXValue budget warning still awaits the 23:30 UTC collection.
+**Main:** `eaf4989299b915965897112e2fa56feff94528df`  
+**State:** PRs #358–#369 merged. PR #369 was documentation-only and its CI passed. Main is `eaf4989299b915965897112e2fa56feff94528df`. Latest manual scanner run #48899199668 completed all 16 scan cycles and its state-persistence job succeeded; two immediate Cash alerts were sent ($6.03 and $8.82). The scheduler continuation job was still waiting at the last check. The scheduled RBLXValue budget-warning collection has not yet appeared in Actions since the 04:32 UTC scheduled run; keep #327 open.
 
 ## Non-regression rules
 
@@ -12,7 +12,7 @@
 - Same-offer Supreme from RBLXValue `value_source_b` must be non-loss (received >= given).
 - Received-side Stability must meet the approved-label floor; missing/unverified fails closed. Do not filter the give side.
 - Cash scanning performs zero live RBLXValue API requests; use only the daily offline snapshot.
-- RBLXValue hard cap 60 requests per rolling 24h; normal collection cap 30; 30 reserved. The persisted ledger contains 36 timestamps total, of which 24 are currently inside the rolling 24h window. Four baseline requests at 23:30 UTC would bring usage to 28/30 (about 93%), triggering the 90% warning. Never reset the ledger.
+- RBLXValue hard cap 60 requests per rolling 24h; normal collection cap 30; 30 reserved. At 23:44 UTC the persistent ledger contained 36 timestamps total, 24 inside the rolling 24h window. Four baseline calls would raise usage to 28/30 (about 93%), triggering the 90% warning. Never reset the ledger.
 - Never guess missing, expired, unsupported, unmapped, or insufficiently sampled prices. Only the exact 222-item ROBASE catalogue is eligible (214 weapons + 8 non-weapons excluded).
 - Qualified Cash alerts are immediate and individual.
 - Preserve all five uncertain Telegram deliveries and context records. Never clear or blind-resend.
@@ -29,6 +29,7 @@
 - PR #365: pure 80/90/100% warning policy for the 30-request normal budget.
 - PR #366: refreshed production checkpoint.
 - PR #367: secret-isolated Telegram warning delivery with durable pending/sent state and no-blind-resend handling.
+- PR #369: canonical production checkpoint refreshed; documentation-only, CI green, merged as `eaf4989299b915965897112e2fa56feff94528df`.
 - PR #367 exact-head CI: 1,159 tests passed twice; Ruff/F and mypy passed.
 - Main post-PR #367 CI #48875927215: all checks completed successfully, including the full isolated suite twice, Ruff correctness checks, and mypy.
 
@@ -37,8 +38,9 @@
 - Chroma snapshot fetched 2026-12-11 20:40:12 UTC; all 222/222 pages passed freshness validation. Refresh #48874522651 completed successfully and published the dedicated snapshot.
 - Identity crosswalk resolves 214/214 weapons; 8 non-weapons excluded. Of 214 weapons, 190 have a positive Chroma 7D price, 186 meet the 3-sale minimum, 24 have no usable 7D price, and 4 have a positive price but fewer than 3 sales. The 28 ineligible weapons remain fail-closed.
 - RBLXValue offline snapshot fetched 19:41:07 UTC: 214 Supreme values, 212 Stability values, 214 exact identities.
-- Cash scanner live RBLXValue requests: zero, confirmed again in run #48875927190.
-- API rolling ledger on `robase-daily-history`: 36 stored timestamps; 24 remain in the rolling 24h window at 22:31 UTC. No reset. Next scheduled collection is 23:30 UTC.
+- Cash scanner live RBLXValue requests: zero, confirmed again in run #48899199668 (`requests_this_run=0`).
+- API rolling ledger on `robase-daily-history`: 36 stored timestamps; 24 remain in the rolling 24h window at 23:44 UTC. No reset. Latest ledger update is 19:41:06 UTC.
+- RBLXValue workflow cron is `30 11,23 * * *`. As of 23:45 UTC, no scheduled run for 11:30 or 23:30 UTC was visible; latest scheduled RBLXValue run was 04:32:51 UTC. `data/rblxvalue_budget_warning.json` is not yet present, so no durable warning delivery is verified. Do not manually dispatch or reset the ledger merely to force a warning; next scheduled slot is 11:30 UTC on 2026-12-12.
 
 ## Verified production runs
 
@@ -47,10 +49,14 @@
 - [48872794074](https://github.com/hg5911959-hue/mm2-trade-scanner/actions/runs/48872794074): full chain success; 16 cycles; up to 12 pages / 240 posts; zero raw duplicates; 214/214 identity; one Cash alert accepted for $5.47; first-seen-to-alert 0.77s; feed-refresh-to-alert 43.62s; duplicate suppressed next cycle; five uncertain historical deliveries preserved; state persisted at 20:57:45.625 UTC; zero live RBLXValue requests.
 - [48875927190](https://github.com/hg5911959-hue/mm2-trade-scanner/actions/runs/48875927190): post-PR #367 production chain completed successfully. Chroma refresh dependency, 16/16 scan cycles, and durable state persistence all passed. One immediate Cash alert was accepted by Telegram (`message_id=13160`) with $2.08 conservative profit; scanner first-seen-to-alert 0.75s and feed-refresh-to-alert 9.27s. Pagination completed across 29–30 pages (580–600 posts) with zero raw duplicates; identity map 214/214; eight non-weapons excluded; pending backlog 0; five uncertain deliveries remained quarantined; Cash scanner made zero live RBLXValue requests. State branch persistence and successful-scan timestamp verification passed.
 
+## Latest live verification — 2026-12-11 23:45 UTC
+
+- [48899199668](https://github.com/hg5911959-hue/mm2-trade-scanner/actions/runs/48899199668): manual scanner run. Fresh Chroma prerequisite, scan job, and state-persistence job succeeded. The scan completed 16/16 cycles; final pagination reached 31 pages / 620 posts with the seen boundary and one bounded lookahead page; raw duplicates 0; identity map 214/214; eight non-weapons excluded; pending backlog 0; five uncertain Telegram deliveries remained quarantined; watch index about 6,041 with oldest age about 23.66h. Two immediate Cash alerts were sent with conservative profits $6.03 and $8.82; feed-refresh-to-alert was 38.56s and 25.69s. Their persisted first-seen timestamps were several days old, so first-seen-to-alert is not a fresh-feed latency measure. Cash scanner live RBLXValue requests: zero. State-persistence job passed; ten-minute continuation was still in progress at 23:44:50 UTC.
+
 ## Remaining gates
 
-1. **#245 feed coverage:** continue live audits across cursor boundaries, outages, backlog growth, and 24h watch expiry. Internal accounting is strong but does not prove an external zero-miss guarantee. Latest scan's watch index was about 5,959 entries with oldest age near 24h; keep auditing rotating direct rechecks.
+1. **#245 feed coverage:** continue live audits across cursor boundaries, outages, backlog growth, and 24h watch expiry. Internal accounting is strong but does not prove an external zero-miss guarantee. Latest scan's watch index was about 6,041 entries with oldest age near 23.66h; keep auditing rotating direct rechecks.
 2. **#326 failed-scan persistence:** implementation and isolated Git integration tests are merged; wait for a naturally failed production scan. Do not induce failure.
-3. **#327 API warning:** PRs #365/#367 merged; verify the first scheduled 23:30 UTC collection's Telegram warning, durable throttle state, restart behavior, and reserve preservation. The current rolling count predicts 28/30 after four baseline calls, which should trigger the 90% bucket. Ambiguous deliveries stay quarantined.
+3. **#327 API warning:** PRs #365/#367 merged; scheduled collection is not yet verified. As of 23:45 UTC, no 11:30 or 23:30 UTC scheduled RBLXValue run appeared after the 04:32 UTC scheduled run. Ledger is 24/30 in-window; the warning-state file is absent. Recheck the next 11:30 UTC run on 2026-12-12 for <=30 routine requests, a correctly bucketed single warning at most, persisted pending/sent state, restart throttling, and the 30-request reserve. Do not reset or manually spend the ledger to force a test; ambiguous deliveries stay quarantined.
 4. **#328 fallback scheduler:** still open; no external service deployment without free-tier verification and explicit approval.
-5. Recheck the 23:30 UTC RBLXValue refresh and notifier run after it completes. Confirm no more than 30 rolling routine requests, a single appropriate warning, and persisted warning state on `robase-daily-history`; never reset timestamps.
+5. Confirm the RBLXValue scheduled workflow resumes at 11:30 UTC on 2026-12-12. Confirm request-budget persistence and notifier behavior before considering #327 complete; never reset timestamps.
