@@ -9,7 +9,7 @@ from __future__ import annotations
 import os
 from collections.abc import Callable
 from dataclasses import dataclass
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from typing import Any
 
 
@@ -116,7 +116,7 @@ def deliver_opportunity(
         return False
 
     if send or not listing.get("alert_attempted_at_utc"):
-        listing["alert_attempted_at_utc"] = datetime.now(timezone.utc).isoformat()
+        listing["alert_attempted_at_utc"] = datetime.now(UTC).isoformat()
     message = context.build_telegram_message(
         opportunity, context.telegram_market_info, context.values
     )
@@ -178,7 +178,7 @@ def deliver_opportunity(
         context.clear_uncertain_context,
     )
     context.mark_seen_ad(listing)
-    listing["alerted_at_utc"] = datetime.now(timezone.utc).isoformat()
+    listing["alerted_at_utc"] = datetime.now(UTC).isoformat()
     if listing.get("source") != "discord":
         context.append_history(listing, opportunity)
 
