@@ -210,9 +210,12 @@ class ScannerCashSafetyTests(IsolatedDataTestCase):
 
         case_values = {key: dict(value) for key, value in values.items()}
         case_values["bat"].pop("stability", None)
-        case_values["laser"]["stability"] = "Stable"
+        case_values["spirit"]["stability"] = "Stable"
+        given_only_listing = dict(listing)
+        given_only_listing["give_items"] = [dict(item) for item in give_items if item["name"] == "Bat"]
+        given_only_listing["receive_items"] = [dict(item) for item in receive_items if item["name"] == "Spirit"]
         accepted, reasons = scanner.evaluate_cash_listing(
-            listing, case_values, {}, {
+            given_only_listing, case_values, {}, {
                 "items": cash_items_by_name,
                 "items_by_slug": cash_items_by_slug,
                 "rblx_exact_map": rblx_exact_map,
