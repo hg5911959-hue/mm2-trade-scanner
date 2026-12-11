@@ -92,6 +92,56 @@ class CashListingFreshnessTests(IsolatedDataTestCase):
         self.assertNotEqual(before, after)
 
 
+    def test_watch_entry_persists_confirmed_cash_profit_and_preserves_it_on_refresh(self):
+        listing = {
+            "source_ad_id": "post-123",
+            "give_items": [{"name": "Knife A", "quantity": 1}],
+            "receive_items": [{"name": "Knife B", "quantity": 1}],
+        }
+        state = {}
+        with patch.object(scanner, "save_watch_state"):
+            scanner.update_watch_entry(
+                state,
+                listing,
+                {},
+                cash_catalog={"items_by_slug": {}},
+                cash_profit_worst=3.25,
+            )
+            self.assertEqual(
+                state["post-123"]["last_alerted_cash_profit_usd"],
+                3.25,
+            )
+            scanner.update_watch_entry(
+                state,
+                {
+                    **listing,
+                    "give_items": [{"name": "Knife A", "quantity": 2}],
+                },
+                {},
+                cash_catalog={"items_by_slug": {}},
+            )
+        self.assertEqual(
+            state["post-123"]["last_alerted_cash_profit_usd"],
+            3.25,
+        )
+
+    def test_watch_entry_rejects_invalid_confirmed_cash_profit(self):
+        listing = {
+            "source_ad_id": "post-123",
+            "give_items": [],
+            "receive_items": [],
+        }
+        with patch.object(scanner, "save_watch_state"):
+            with self.assertRaisesRegex(RuntimeError, "invalid profit checkpoint"):
+                scanner.update_watch_entry(
+                    {},
+                    listing,
+                    {},
+                    cash_catalog={"items_by_slug": {}},
+                    cash_profit_worst=float("nan"),
+                )
+
+
 class CashConfigurationValidationTests(IsolatedDataTestCase):
     def test_negative_and_non_finite_margin_thresholds_fail_at_startup(self):
         for value in ("-0.01", "nan", "inf", "-inf"):
