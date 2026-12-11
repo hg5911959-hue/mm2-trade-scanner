@@ -1,4 +1,4 @@
-# Release checkpoint — 2026-12-11 21:49 UTC
+# Release checkpoint — 2026-12-11 21:55 UTC
 
 **Release state: CORE IMPLEMENTATION MERGED; RECENT LIVE SCANS AND DELIVERY PERSISTENCE VERIFIED; TWO OPERATIONAL GATES REMAIN.** This checkpoint supersedes older status notes below.
 
@@ -28,11 +28,10 @@
 ## Current Chroma.gg 7D snapshot
 
 - Published snapshot on `robase-prices`: fetched `2026-12-11T20:40:12Z`; all 222/222 item pages independently passed the 900-second freshness gate.
-- 222 catalogue rows comprise 214 weapons and 8 non-weapons.
-- 197 weapons have a positive Chroma.gg 7D price. Of these, 191 meet the minimum 3 completed sales; 6 have a positive price but fewer than 3 sales.
-- 25 weapons have no Chroma.gg 7D price because there were no completed sales in the window.
-- Therefore 191/214 weapons are currently price-and-sample eligible; the remaining 23 weapon rows are correctly ineligible (6 low-sample + 25 no-price? Note: 31 rows total are ineligible across 214 weapons).
-- The live scanner log reports `222/222` exact rows, `verified=197`, `unverified=25`, `expired=0`. Here `verified` means a usable positive price, not that the 3-sale qualification gate has passed.
+- 222 catalogue rows comprise 214 weapons and 8 non-weapons; the exact crosswalk resolves 214/214 weapons and excludes all 8 non-weapons.
+- Among the 214 weapons, 190 have a positive Chroma.gg 7D price and 186 meet the minimum 3 completed sales.
+- 24 weapons have no usable 7D price; 4 have a positive price but fewer than 3 completed sales. All 28 remain ineligible; no price is guessed.
+- Across all 222 raw catalogue rows, 197 have a positive price and 25 have no price; those aggregate counts include non-weapons and must not be used as the weapon denominator.
 
 ## RBLXValue snapshot and API safety
 
@@ -45,7 +44,7 @@
 ## Recent production runs
 
 - [48867291702](https://github.com/hg5911959-hue/mm2-trade-scanner/actions/runs/48867291702): completed 16 cycles; one genuinely qualified Cash opportunity was sent and accepted by Telegram. Conservative cash profit was $3.38; scanner first-seen to confirmed alert was 30.54s, feed refresh to alert 92.88s. Five uncertain historical deliveries remained quarantined.
-- [48869075477](https://github.com/hg5911959-hue/mm2-trade-scanner/actions/runs/48869075477): completed successfully, 16/16 cycles; pagination reached the seen boundary with one bounded lookahead page; zero duplicate raw feed records; identity map 214/214; eight non-weapons excluded; pending backlog 0. No new Cash offer qualified in this run. Five uncertain deliveries remained quarantined. One maintenance notice `cash-price-catalog-unverified` was sent because 25 catalogue weapons had no 7D sales/usable price; this was not a trade alert or Telegram transport failure. Some listings with unsupported/out-of-set or insufficiently priced items were correctly rejected rather than guessed.
+- [48869075477](https://github.com/hg5911959-hue/mm2-trade-scanner/actions/runs/48869075477): completed successfully, 16/16 cycles; pagination reached the seen boundary with one bounded lookahead page; zero duplicate raw feed records; identity map 214/214; eight non-weapons excluded; pending backlog 0. No new Cash offer qualified in this run. Five uncertain deliveries remained quarantined. One maintenance notice `cash-price-catalog-unverified` was sent because 25 raw catalogue rows (24 weapons and one non-weapon) had no usable 7D price; this was not a trade alert or Telegram transport failure. Some listings with unsupported/out-of-set or insufficiently priced items were correctly rejected rather than guessed.
 - Durable state persistence for #48869075477 completed; `last_successful_scan` was verified as `2026-12-11T20:48:22.945209Z`. The state branch retained all five uncertain delivery IDs and context.
 - [48872794074](https://github.com/hg5911959-hue/mm2-trade-scanner/actions/runs/48872794074): latest production chain; Chroma freshness gate passed and the scanner was actively running at this checkpoint. Do not count it as complete until the scan, state persistence, and API-safety ledger upload jobs all finish successfully.
 
