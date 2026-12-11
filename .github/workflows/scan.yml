@@ -288,24 +288,6 @@ jobs:
           rm -f state-bundle/data/api_key_blocked.json
           printf '%s\n' "${GITHUB_SHA}" > state-bundle/source-commit.txt
 
-      - name: Prepare failed-scan checkpoint artifact
-        id: prepare-checkpoints
-        if: always()
-        run: |
-          set -euo pipefail
-          mkdir -p checkpoint-bundle/data
-          for file in alerted.json telegram_uncertain.json telegram_uncertain_context.json seen_ads.json pending_recheck.json pending_recheck_schedule.json first_seen_ads.json watch_ads.json maintenance_alerts.json; do
-            source="data/$file"
-            if [ -L "$source" ]; then
-              echo "::error::Refusing to package symlinked scanner checkpoint: $file"
-              exit 1
-            fi
-            if [ -f "$source" ]; then
-              cp -- "$source" "checkpoint-bundle/data/$file"
-            fi
-          done
-          python tools/validate_state.py --directory checkpoint-bundle/data --checkpoints-only
-
       - name: Upload durable state
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -341,15 +323,6 @@ jobs:
         with:
           name: mm2-api-safety-ledger
           path: api-safety-bundle/
-          if-no-files-found: ignore
-          retention-days: 1
-
-      - name: Upload failed-scan checkpoint artifact
-        if: always() && steps.prepare-checkpoints.outcome == 'success'
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
-          name: mm2-scanner-checkpoints
-          path: checkpoint-bundle/
           if-no-files-found: ignore
           retention-days: 1
 
@@ -397,18 +370,26 @@ jobs:
           set -euo pipefail
           python tools/validate_state.py --directory api-safety-artifact/data --api-safety-only
 
-      - name: Download failed-scan checkpoint artifact
-        id: checkpoint-download
-        if: needs.scan.result != 'success'
-        continue-on-error: true
-        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
-        with:
-          name: mm2-scanner-checkpoints
-          path: checkpoint-artifact
+      - name: Prepare failed-scan checkpoint artifact
+        id: prepare-checkpoints
+        if: needs.scan.result != 'success' && steps.download.outcome == 'success'
+        run: |
+          set -euo pipefail
+          mkdir -p checkpoint-artifact/data
+          for file in alerted.json telegram_uncertain.json telegram_uncertain_context.json seen_ads.json pending_recheck.json pending_recheck_schedule.json first_seen_ads.json watch_ads.json maintenance_alerts.json; do
+            source="state-artifact/data/$file"
+            if [ -L "$source" ]; then
+              echo "::error::Scanner state artifact contains a symlinked checkpoint: $file"
+              exit 1
+            fi
+            if [ -f "$source" ]; then
+              cp -- "$source" "checkpoint-artifact/data/$file"
+            fi
+          done
 
       - name: Validate failed-scan checkpoints independently
         id: validate-checkpoints
-        if: needs.scan.result != 'success' && steps.checkpoint-download.outcome == 'success'
+        if: needs.scan.result != 'success' && steps.prepare-checkpoints.outcome == 'success'
         run: |
           set -euo pipefail
           python tools/validate_state.py --directory checkpoint-artifact/data --checkpoints-only
@@ -470,7 +451,7 @@ jobs:
 
       - name: Persist validated dedupe checkpoints after failed scan
         id: persist-checkpoints
-        if: needs.scan.result != 'success' && steps.checkpoint-download.outcome == 'success' && steps.validate-checkpoints.outcome == 'success' && hashFiles('checkpoint-artifact/data/*.json') != ''
+        if: needs.scan.result != 'success' && steps.prepare-checkpoints.outcome == 'success' && steps.validate-checkpoints.outcome == 'success' && hashFiles('checkpoint-artifact/data/*.json') != ''
         run: |
           set -euo pipefail
           # A failed partial scan must never create/seed the durable state branch.
