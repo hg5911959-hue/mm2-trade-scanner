@@ -63,7 +63,7 @@ jobs:
           path.write_text(json.dumps({
               "schema_version": 1,
               "window": "rolling_24_hours",
-              "limit": 60,
+              "limit": 30,
               "request_timestamps_epoch": [],
               "request_workflows": [],
               "request_counts_by_workflow": {},
