@@ -60,6 +60,19 @@ class RobaseRefreshSchedulerWatchdogTests(IsolatedDataTestCase):
         self.assertIn("cancelled stale queued scanner run", continuation)
 
 
+    def test_chroma_refresh_failure_retries_without_processing_stale_listings(self):
+        scheduler = (ROOT / ".github/workflows/scan-scheduler.yml").read_text(encoding="utf-8")
+        continuation = scheduler.split("  continue-scan-loop:", 1)[1]
+        self.assertIn("needs: [scan, refresh-robase-prices]", continuation)
+        self.assertIn("always()", continuation)
+        self.assertIn("needs.scan.result == 'success'", continuation)
+        self.assertIn("needs.refresh-robase-prices.result == 'failure'", continuation)
+        self.assertIn("needs.scan.result == 'skipped'", continuation)
+        self.assertIn("Dispatch the next live scan when no other scan is active", continuation)
+        self.assertIn("check_snapshot 900", scheduler)
+        self.assertIn("live scan withheld to avoid consuming listings with stale prices", scheduler)
+        self.assertIn("if [ \"$active_count\" -gt 0 ]; then", continuation)
+
     def test_live_scan_waits_for_fresh_chroma_7d_snapshot(self):
         scheduler = (ROOT / ".github/workflows/scan-scheduler.yml").read_text(encoding="utf-8")
         scan_job = scheduler.split("  scan:\n", 1)[1].split("  refresh-robase-prices:", 1)[0]
