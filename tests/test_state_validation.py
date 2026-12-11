@@ -581,6 +581,5 @@ class StateValidationTests(IsolatedDataTestCase):
         self.assertTrue(any("unexpected files" in error for error in errors))
 
 
-
 if __name__ == "__main__":
     unittest.main()
