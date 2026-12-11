@@ -290,6 +290,11 @@ def persist_git_state(state_path: Path, repo_dir: Path) -> None:
         return
     if diff.returncode != 1:
         raise RuntimeError("could not inspect the warning-state Git diff")
+    subprocess.run(git + ["config", "user.name", "github-actions[bot]"], check=True)
+    subprocess.run(
+        git + ["config", "user.email", "41898282+users.noreply.github.com"],
+        check=True,
+    )
     subprocess.run(
         git + ["commit", "-m", "chore: persist RBLXValue budget warning state"],
         check=True,
