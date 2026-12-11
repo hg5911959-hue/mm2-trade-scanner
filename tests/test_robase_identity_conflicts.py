@@ -1,0 +1,77 @@
+import unittest
+
+from tools.robase_identity import build_robase_bloxswaps_map, match_robase_row
+
+
+class AuthoritativePetIdentityConflictTests(unittest.TestCase):
+    def row(self, **overrides):
+        return {
+            "name": "Snowflake",
+            "robase_slug": "snowflake",
+            "robase_category": "godly",
+            **overrides,
+        }
+
+    def weapon(self, **overrides):
+        return {
+            "displayName": "Snowflake",
+            "slug": "snowflake",
+            "rarity": "godly",
+            "type": "knife",
+            "chroma": False,
+            **overrides,
+        }
+
+    def pet(self, **overrides):
+        return {
+            "displayName": "Snowflake",
+            "slug": "snowflake",
+            "rarity": "godly",
+            "type": "pet",
+            "chroma": False,
+            **overrides,
+        }
+
+    def test_pet_and_knife_slug_collision_is_rejected_in_either_order(self):
+        for item_map in (
+            {"weapon": self.weapon(), "pet": self.pet()},
+            {"pet": self.pet(), "weapon": self.weapon()},
+        ):
+            with self.subTest(item_order=list(item_map)):
+                matched, source = match_robase_row(self.row(), item_map)
+                self.assertIsNone(matched)
+                self.assertEqual(source, "ambiguous")
+
+    def test_pet_only_exact_match_is_excluded_from_weapon_catalogue(self):
+        result = build_robase_bloxswaps_map(
+            {"items_by_slug": {"snowflake": self.row()}},
+            {"pet": self.pet()},
+        )
+        self.assertEqual(result["bloxswaps_exact_map"], {})
+        self.assertEqual(result["non_weapons"], ["Snowflake"])
+
+    def test_missing_type_collision_cannot_override_a_valid_knife(self):
+        untyped = self.pet(type=None)
+        result = match_robase_row(
+            self.row(),
+            {"untyped": untyped, "weapon": self.weapon()},
+        )
+        self.assertEqual(result, (None, "ambiguous"))
+
+    def test_conflicting_exact_category_is_rejected_without_name_fallback(self):
+        conflicting = self.weapon(rarity="legendary")
+        matched, source = match_robase_row(
+            self.row(),
+            {"conflicting": conflicting},
+        )
+        self.assertIsNone(matched)
+        self.assertEqual(source, "ambiguous")
+
+    def test_valid_exact_weapon_mapping_is_preserved(self):
+        weapon = self.weapon()
+        matched, source = match_robase_row(self.row(), {"weapon": weapon})
+        self.assertEqual(matched, weapon)
+        self.assertEqual(source, "robase_item_slug")
+
+
+if __awaitable_not_defined__) {}
