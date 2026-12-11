@@ -69,12 +69,24 @@ class FailedScanCheckpointPersistenceTests(IsolatedDataTestCase):
         }
         for name, document in preserved.items():
             (data / name).write_text(json.dumps(document), encoding="utf-8")
-        (data / "robase_prices.json").write_text(
-            '{"market_cache":"must remain unchanged"}\n',
+        (data / "robase_price_history.json").write_text(
+            '{"sales_history":"must remain unchanged"}\n',
             encoding="utf-8",
         )
+        (data / "cash_price_snapshot.json").write_text(
+            '{"sha256":"must-remain-unchanged"}\n',
+            encoding="utf-8",
+        )
+        (data / "bloxswaps_items.json").write_text(
+            '{"catalogue":"must remain unchanged"}\n',
+            encoding="utf-8",
+        )
+        (data / "metrics.json").write_text('{"scans":12}\n', encoding="utf-8")
+        (data / "failure_state.json").write_text('{"count":2}\n', encoding="utf-8")
+        (data / "unmatched_names.json").write_text('{}\n', encoding="utf-8")
         (data / "history.csv").write_text("listing_id,cash_profit\nold,2.5\n", encoding="utf-8")
         (data / "market_history.sqlite3").write_bytes(b"immutable-market-history")
+        (data / "public_dashboard_history.sqlite3").write_bytes(b"immutable-public-dashboard-history")
         (data / "last_successful_scan.json").write_text(
             '{"timestamp":"2026-12-11T18:00:00Z"}\n',
             encoding="utf-8",
@@ -149,7 +161,12 @@ class FailedScanCheckpointPersistenceTests(IsolatedDataTestCase):
                 "seen_ads.json",
                 "watch_ads.json",
                 "maintenance_alerts.json",
-                "robase_prices.json",
+                "robase_price_history.json",
+                "cash_price_snapshot.json",
+                "bloxswaps_items.json",
+                "metrics.json",
+                "failure_state.json",
+                "unmatched_names.json",
                 "history.csv",
                 "last_successful_scan.json",
             )
@@ -160,6 +177,13 @@ class FailedScanCheckpointPersistenceTests(IsolatedDataTestCase):
             str(self.origin),
             "rev-parse",
             "refs/heads/state:data/market_history.sqlite3",
+        ).stdout.strip()
+        public_history_blob = run_git(
+            None,
+            "--git-dir",
+            str(self.origin),
+            "rev-parse",
+            "refs/heads/state:data/public_dashboard_history.sqlite3",
         ).stdout.strip()
 
         self.write_artifact("alerted.json", {"version": 2, "alerted": ["new-trade"]})
@@ -182,12 +206,22 @@ class FailedScanCheckpointPersistenceTests(IsolatedDataTestCase):
             ).stdout.strip(),
             history_blob,
         )
+        self.assertEqual(
+            run_git(
+                None,
+                "--git-dir",
+                str(self.origin),
+                "rev-parse",
+                "refs/heads/state:data/public_dashboard_history.sqlite3",
+            ).stdout.strip(),
+            public_history_blob,
+        )
 
     def test_invalid_or_market_artifact_does_not_change_durable_state(self):
         self.create_state_branch()
         before = self.remote_state_sha()
         self.write_artifact("alerted.json", {"version": 2, "alerted": ["new-trade"]})
-        (self.artifact / "robase_prices.json").write_text("{}", encoding="utf-8")
+        (self.artifact / "robase_price_history.json").write_text("{}", encoding="utf-8")
 
         result = self.run_persister()
 
