@@ -55,6 +55,9 @@ class OpportunityDeliveryTests(unittest.TestCase):
         self.callbacks["build_telegram_message"].return_value = "telegram message"
         self.callbacks["redact"].side_effect = str
         self.callbacks["parse_feed_timestamp"].return_value = None
+        self.callbacks["finalize_confirmed_delivery"].side_effect = (
+            lambda trade_id, uncertain_ids, *args: uncertain_ids.discard(trade_id)
+        )
         self.ledger = Mock()
         self.context = DeliveryContext(
             watch_state={},
@@ -78,7 +81,7 @@ class OpportunityDeliveryTests(unittest.TestCase):
         result = deliver_opportunity(self.opportunity, self.context)
 
         self.assertTrue(result)
-        self.assertIn("trade-123", self.context.uncertain_ids)
+        self.assertNotIn("trade-123", self.context.uncertain_ids)
         self.callbacks["record_uncertain_context"].assert_called_once_with(
             self.listing, "trade-123", "individual"
         )
