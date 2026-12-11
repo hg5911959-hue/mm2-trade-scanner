@@ -37,7 +37,7 @@ class RBLXValueDailyWorkflowBudgetTests(IsolatedDataTestCase):
         self.assertIn("raise_for_key_error(", self.collector)
         self.assertIn("mark_key_success(", self.collector)
         self.assertIn("API_OPENER.open(", self.collector)
-        self.assertIn("RBLXVALUE_DAILY_REQUEST_LIMIT: \"60\"", self.workflow)
+        self.assertIn("RBLXVALUE_DAILY_REQUEST_LIMIT: \"30\"", self.workflow)
 
     def test_request_budget_artifact_is_uploaded_even_after_collection_failure(self):
         step = self.workflow.index("- name: Upload API safety ledger even if collection fails")
