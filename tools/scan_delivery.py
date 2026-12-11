@@ -22,7 +22,7 @@ class DeliveryContext:
     uncertain_ids: set[str]
     testing_mode: bool
     cash_filter: bool
-    telegram_market_info: dict
+    telegram_market_info: dict[str, Any]
     outcome_ledger: Any
     listing_watch_fingerprints: Callable[..., Any]
     watch_variant_changed: Callable[..., Any]
@@ -46,7 +46,7 @@ class DeliveryContext:
 
 
 def deliver_opportunity(
-    opportunity: dict,
+    opportunity: dict[str, Any],
     context: DeliveryContext,
     *,
     send: bool = True,
