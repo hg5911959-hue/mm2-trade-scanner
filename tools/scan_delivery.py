@@ -105,14 +105,29 @@ def deliver_opportunity(
         )
         if not content_changed:
             previous_cash_profit = previous_watch.get("last_alerted_cash_profit_usd")
-            if (
-                isinstance(previous_cash_profit, bool)
-                or not isinstance(previous_cash_profit, (int, float))
-                or not math.isfinite(previous_cash_profit)
-                or previous_cash_profit < 0
-            ):
+            try:
+                previous_profit_number = (
+                    float(previous_cash_profit)
+                    if not isinstance(previous_cash_profit, bool)
+                    and isinstance(previous_cash_profit, (int, float))
+                    else None
+                )
+            except OverflowError:
+                previous_profit_number = None
+            if previous_profit_number is None or not math.isfinite(previous_profit_number) or previous_profit_number < 0:
                 previous_cash_profit = context.last_cash_profit_for_listing(trade_id)
+            else:
+                previous_cash_profit = previous_profit_number
             current_cash_profit = opportunity.get("cash_profit_worst")
+            try:
+                current_profit_number = (
+                    float(current_cash_profit)
+                    if not isinstance(current_cash_profit, bool)
+                    and isinstance(current_cash_profit, (int, float))
+                    else None
+                )
+            except OverflowError:
+                current_profit_number = None
             valid_previous_profit = (
                 not isinstance(previous_cash_profit, bool)
                 and isinstance(previous_cash_profit, (int, float))
@@ -120,15 +135,14 @@ def deliver_opportunity(
                 and previous_cash_profit >= 0
             )
             valid_current_profit = (
-                not isinstance(current_cash_profit, bool)
-                and isinstance(current_cash_profit, (int, float))
-                and math.isfinite(current_cash_profit)
-                and current_cash_profit >= 0
+                current_profit_number is not None
+                and math.isfinite(current_profit_number)
+                and current_profit_number >= 0
             )
             if (
                 not valid_previous_profit
                 or not valid_current_profit
-                or current_cash_profit <= previous_cash_profit + 0.009
+                or current_profit_number <= previous_cash_profit + 0.009
             ):
                 context.update_watch_entry(
                     context.watch_state,
