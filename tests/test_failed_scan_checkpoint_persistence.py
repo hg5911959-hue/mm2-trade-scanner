@@ -154,13 +154,13 @@ class FailedScanCheckpointPersistenceTests(unittest.TestCase):
                 "last_successful_scan.json",
             )
         }
-        history_bytes = run_git(
+        history_blob = run_git(
             None,
             "--git-dir",
             str(self.origin),
-            "show",
+            "rev-parse",
             "refs/heads/state:data/market_history.sqlite3",
-        ).stdout
+        ).stdout.strip()
 
         self.write_artifact("alerted.json", {"version": 2, "alerted": ["new-trade"]})
         result = self.run_persister()
@@ -177,10 +177,10 @@ class FailedScanCheckpointPersistenceTests(unittest.TestCase):
                 None,
                 "--git-dir",
                 str(self.origin),
-                "show",
+                "rev-parse",
                 "refs/heads/state:data/market_history.sqlite3",
-            ).stdout,
-            history_bytes,
+            ).stdout.strip(),
+            history_blob,
         )
 
     def test_invalid_or_market_artifact_does_not_change_durable_state(self):
