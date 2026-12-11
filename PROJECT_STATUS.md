@@ -1,3 +1,40 @@
+# Release checkpoint — 2026-12-11 15:52 UTC
+
+**Release state: RECEIVED-SIDE STABILITY GATE MERGED; MAIN TESTS AND CHROMA REFRESH PASSED; POST-MERGE LIVE SCAN RUNNING.** This checkpoint supersedes the older release state below. Do not call the release fully verified until the post-policy production scan and durable-state upload complete successfully.
+
+## Main branch and merged fixes
+
+- Main commit: `4e645fa0bc70936f91b29048d05809d0e3a2ba98`.
+- PR #351 merged: direct ROBASE item-page fetch first, Jina Reader fallback, and full-catalogue regression coverage.
+- PR #352 merged: scheduler continuation after the retryable Chroma-refresh failure path.
+- PR #353 merged: retry direct Jina engine 5xx responses, then try Jina's default renderer; still fail closed if both renderers fail.
+- PR #354 merged: enforce the received-item Stability floor across the dual Supreme + Chroma gate, cash evaluation, and legacy value evaluation.
+
+## Received-item Stability policy
+
+- Every item in `receive_items` must have a verified RBLXValue Stability label in: `Rising`, `Overpaid for`, `Doing well`, `Improving`, or `Stable`.
+- Missing, unknown, `Fluctuating`, `Receding`, `Underpaid for`, `Decreasing`, `Unsafe`, `Untradeable`, `Unstable`, and `Volatile` are rejected on the received side.
+- No Stability quality filter is applied to `give_items`; even a weak or missing Stability label there does not reject the offer.
+- Missing or unknown received Stability fails closed. Do not infer it from Supreme, demand, or another source.
+
+## Verification evidence
+
+- Main-branch run [48815185855](https://github.com/hg5911959-hue/mm2-trade-scanner/actions/runs/48815185855): 1,086 tests passed twice; repository-wide Ruff, F checks, stricter typed-module Ruff, and mypy passed.
+- ROBASE pricing tests on the main merge also passed.
+- Production Chroma snapshot published at `2026-12-11T15:42:06Z`: 222/222 exact catalogue items, 222 verified, zero page failures, 191 cash-eligible; all item pages passed the freshness validation. The refresh used the Jina Reader item-page fallback for 222 items.
+- Production refresh run [48814245707](https://github.com/hg5911959-hue/mm2-trade-scanner/actions/runs/48814245707) completed successfully.
+- Production scan [48814245610](https://github.com/hg5911959-hue/mm2-trade-scanner/actions/runs/48814245610), which ran before PR #354's Stability gate was deployed: 16/16 scan cycles succeeded; identity map 214/214; 8 non-weapons excluded; direct owner profiles parsed 51/51 in a high-volume cycle; zero live RBLXValue API requests; state and safety-ledger persistence completed. No offers qualified for Telegram in that run.
+- The daily RBLXValue archive used by production had 214/214 Supreme numeric values and Stability for 212/214 weapons. The two missing Stability values must remain ineligible when received; the give side remains unrestricted. No live RBLXValue requests were made by the scanner.
+- The post-policy production scan [48815187074](https://github.com/hg5911959-hue/mm2-trade-scanner/actions/runs/48815187074) is running on the merged main commit. Verify its full scan, state persistence, and API safety ledger before changing this status to final.
+- Preserve all 5 quarantined uncertain Telegram deliveries. Do not delete or resend them.
+
+## Remaining verification boundary
+
+- Do not claim that zero offers can ever be missed without an independent feed audit. The verified scan evidence supports catalogue identity coverage and successful polling, not a mathematical no-miss guarantee.
+- Keep fail-closed price handling, 24-hour watch-window behavior, Telegram idempotency, the RBLXValue 60/day budget and 30-request reserve, and zero live RBLXValue requests in the Cash scanner unchanged.
+
+---
+
 # Release checkpoint — 2026-12-09 07:37 UTC
 
 **Release state: RECOVERY PATCH MERGED; LIVE SCAN VERIFICATION IN PROGRESS.** Do not mark the project final until a live scan completes on the new concurrency group and the owner completes the RBLXValue ad-renewal action.
