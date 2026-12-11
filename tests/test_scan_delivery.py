@@ -4,6 +4,7 @@ import os
 import unittest
 from unittest.mock import Mock, patch
 
+from test_support import IsolatedDataTestCase
 from tools.scan_delivery import DeliveryContext, deliver_opportunity
 
 
@@ -11,7 +12,7 @@ class TelegramDeliveryUncertain(Exception):
     pass
 
 
-class OpportunityDeliveryTests(unittest.TestCase):
+class OpportunityDeliveryTests(IsolatedDataTestCase):
     def setUp(self):
         self.env_patch = patch.dict(os.environ, {"DRY_RUN": "false"})
         self.env_patch.start()
