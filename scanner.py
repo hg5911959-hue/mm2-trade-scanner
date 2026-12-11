@@ -5113,6 +5113,7 @@ def update_watch_entry(
     cash_catalog=None,
     *,
     cash_profit_worst=None,
+    alerted=False,
 ):
     """Refresh a listing fingerprint and retain its last actually-alerted cash profit."""
     ad_id = str(listing.get("source_ad_id") or "")
@@ -5135,6 +5136,11 @@ def update_watch_entry(
         "created_at": created,
         "updated_at": now,
     }
+    previous_alerted_content_hash = previous.get("last_alerted_content_hash")
+    if isinstance(previous_alerted_content_hash, str) and previous_alerted_content_hash:
+        entry["last_alerted_content_hash"] = previous_alerted_content_hash
+    if alerted:
+        entry["last_alerted_content_hash"] = content_hash
     previous_profit = previous.get("last_alerted_cash_profit_usd")
     try:
         previous_profit_number = (
