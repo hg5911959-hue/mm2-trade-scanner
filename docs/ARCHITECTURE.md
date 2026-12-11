@@ -22,6 +22,7 @@ back into `scanner.py` where legacy symbol names must remain available.
 | `tools/listing_identity.py` | Durable source listing IDs, normalized item identity and legacy alert-state migration |
 | `tools/telegram_transport.py` | Telegram redirect protection and conservative per-chat pacing |
 | `tools/telegram_delivery.py` | Trusted HTML formatting, attribution, multipart delivery and non-idempotent send safety |
+| `tools/scan_delivery.py` | Per-opportunity delivery state machine; receives scanner state and side-effect callbacks explicitly, owns the pre-send quarantine guard, Telegram outcome handling and finalization |
 | `tools/redaction.py` | Secret discovery, credential scrubbing and line-buffered safe log streams |
 | `tools/retry_after.py` | Shared delta-seconds and HTTP-date parsing for upstream retry responses |
 | `tools/http_retry.py` | Bounded response reads, transient HTTP retries, credential-origin allowlisting and safe 429 handling |
@@ -39,6 +40,8 @@ back into `scanner.py` where legacy symbol names must remain available.
   implementations live in focused modules.
 - Extract one responsibility at a time. Do not rewrite the 6k-line scanner in one change.
 - Keep tests for both the focused module and its compatibility surface.
+- Keep delivery orchestration dependency-injected: the focused module must not import `scanner.py`, own global scanner state, or create its own network clients.
+- Persist the uncertain-delivery guard before Telegram sends; preserve the distinction between uncertain outcomes (quarantine) and definite failures (clear guard and queue retry).
 - Do not weaken parsing, price-source, alert, or state-integrity checks to make a refactor pass.
 
 ## Pricing invariant
