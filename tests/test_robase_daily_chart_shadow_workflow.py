@@ -18,10 +18,18 @@ class DailyChartShadowWorkflowTests(IsolatedDataTestCase):
         cls.core = CORE_WORKFLOW.read_text(encoding="utf-8")
         cls.scan = SCAN_WORKFLOW.read_text(encoding="utf-8")
 
-    def test_shadow_runs_only_after_successful_main_archive(self):
-        self.assertIn('workflows: ["ROBASE Chroma.gg daily history"]', self.shadow)
-        self.assertIn("github.event.workflow_run.conclusion == 'success'", self.shadow)
-        self.assertIn("github.event.workflow_run.head_branch == 'main'", self.shadow)
+    def test_shadow_runs_only_after_both_recent_successful_main_prerequisites(self):
+        self.assertIn('"ROBASE Chroma.gg daily history"', self.shadow)
+        self.assertIn('"ROBASE Chromas 7D Price Refresh"', self.shadow)
+        self.assertIn("types: [completed]", self.shadow)
+        self.assertIn("needs: prerequisites", self.shadow)
+        self.assertIn("needs.prerequisites.outputs.ready == 'true'", self.shadow)
+        self.assertIn("actions/workflows/", self.shadow)
+        self.assertIn('latest.get("status") == "completed"', self.shadow)
+        self.assertIn('latest.get("conclusion") == "success"', self.shadow)
+        self.assertIn('latest.get("head_branch") == "main"', self.shadow)
+        self.assertIn("created_at >= cutoff", self.shadow)
+        self.assertIn("timedelta(hours=24)", self.shadow)
 
     def test_shadow_uses_read_only_core_without_state_writer(self):
         self.assertIn("uses: ./.github/workflows/scan-core.yml", self.shadow)
