@@ -6,7 +6,7 @@ from pathlib import Path
 
 from test_support import IsolatedDataTestCase
 
-from tools.validate_state import validate_state
+from tools.validate_state import validate_checkpoint_state, validate_state
 
 
 class StateValidationTests(IsolatedDataTestCase):
@@ -459,6 +459,126 @@ class StateValidationTests(IsolatedDataTestCase):
     def test_unfinished_atomic_write_blocks_persistence(self):
         (self.root / "seen_ads.json.tmp").write_text("{}", encoding="utf-8")
         self.assertTrue(any("temporary file" in error for error in validate_state(self.root)))
+
+
+    def _write_valid_checkpoints(self):
+        import time
+
+        now = time.time()
+        docs = {
+            "alerted.json": {"version": 2, "alerted": ["trade-1"]},
+            "telegram_uncertain.json": {
+                "version": 2, "ids": ["trade-2"], "created_at": {"trade-2": now - 10},
+            },
+            "telegram_uncertain_context.json": {
+                "version": 1,
+                "details": {
+                    "trade-2": {
+                        "source_ad_id": "ad-2",
+                        "listing_url": "https://bloxswaps.com/trade/ad-2",
+                        "owner_url": "https://bloxswaps.com/user/trader",
+                        "source": "bloxswaps",
+                        "delivery_path": "individual",
+                        "attempted_at_utc": "2026-12-11T18:00:00+00:00",
+                    }
+                },
+            },
+            "seen_ads.json": {"version": 1, "updated_at": "2026-12-11T18:00:00+00:00", "ad_ids": ["ad-1"]},
+            "pending_recheck.json": {"version": 1, "pending": {"ad-2": now - 10}},
+            "pending_recheck_schedule.json": {
+                "version": 1,
+                "schedule": {
+                    "ad-2": {
+                        "attempts": 1,
+                        "next_check_at": now + 300,
+                        "reason": "feed_timestamp_missing",
+                    }
+                },
+            },
+            "first_seen_ads.json": {
+                "version": 1,
+                "updated_at": "2026-12-11T18:00:00+00:00",
+                "first_seen": {"ad-1": "2026-12-11T17:00:00+00:00"},
+            },
+            "watch_ads.json": {
+                "version": 1,
+                "ads": {"ad-1": {"created_at": now - 100, "updated_at": now - 10}},
+            },
+            "maintenance_alerts.json": {"telegram-preflight": now - 30},
+        }
+        for name, document in docs.items():
+            (self.root / name).write_text(json.dumps(document), encoding="utf-8")
+
+    def test_failed_scan_checkpoint_subset_passes_without_market_cache(self):
+        self._write_valid_checkpoints()
+        self.assertEqual(validate_checkpoint_state(self.root), [])
+
+    def test_failed_scan_checkpoint_validator_rejects_market_and_unknown_files(self):
+        self._write_valid_checkpoints()
+        (self.root / "robase_prices.json").write_text("{}", encoding="utf-8")
+        errors = validate_checkpoint_state(self.root)
+        self.assertTrue(any("unexpected files" in error for error in errors))
+
+    def test_failed_scan_checkpoint_validator_rejects_symlinks(self):
+        self._write_valid_checkpoints()
+        target = self.root / "outside.json"
+        target.write_text("{}", encoding="utf-8")
+        (self.root / "alerted.json").unlink()
+        (self.root / "alerted.json").symlink_to(target)
+        errors = validate_checkpoint_state(self.root)
+        self.assertTrue(any("symlink" in error for error in errors))
+
+    def test_failed_scan_checkpoint_validator_rejects_corrupt_dedupe_and_uncertain_state(self):
+        self._write_valid_checkpoints()
+        (self.root / "alerted.json").write_text(
+            json.dumps({"version": 2, "alerted": ["trade-1", ""]}),
+            encoding="utf-8",
+        )
+        (self.root / "telegram_uncertain.json").write_text(
+            json.dumps({"version": 2, "ids": ["trade-2"], "created_at": {"trade-2": True}}),
+            encoding="utf-8",
+        )
+        errors = validate_checkpoint_state(self.root)
+        self.assertTrue(any("alerted checkpoint" in error for error in errors))
+        self.assertTrue(any("uncertain-delivery checkpoint timestamps" in error for error in errors))
+
+    def test_failed_scan_checkpoint_validator_rejects_future_watch_timestamps(self):
+        self._write_valid_checkpoints()
+        import time
+
+        future = time.time() + 3600
+        (self.root / "watch_ads.json").write_text(json.dumps({
+            "version": 1,
+            "ads": {"ad-1": {"created_at": future, "updated_at": future}},
+        }), encoding="utf-8")
+        self.assertTrue(any(
+            "watch-window checkpoint" in error for error in validate_checkpoint_state(self.root)
+        ))
+
+    def test_failed_scan_checkpoint_validator_rejects_private_uncertain_context(self):
+        self._write_valid_checkpoints()
+        (self.root / "telegram_uncertain_context.json").write_text(json.dumps({
+            "version": 1,
+            "details": {
+                "trade-2": {
+                    "source_ad_id": "ad-2",
+                    "listing_url": "",
+                    "owner_url": "",
+                    "source": "discord",
+                    "delivery_path": "individual",
+                    "attempted_at_utc": "2026-12-11T18:00:00+00:00",
+                }
+            },
+        }), encoding="utf-8")
+        self.assertTrue(any(
+            "non-BloxSwaps" in error for error in validate_checkpoint_state(self.root)
+        ))
+
+    def test_failed_scan_checkpoint_validator_rejects_last_success_and_cache_files(self):
+        (self.root / "last_successful_scan.json").write_text("{}", encoding="utf-8")
+        (self.root / "market_history.sqlite3").write_text("not copied", encoding="utf-8")
+        errors = validate_checkpoint_state(self.root)
+        self.assertTrue(any("unexpected files" in error for error in errors))
 
 
 if __name__ == "__main__":

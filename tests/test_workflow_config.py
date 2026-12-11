@@ -296,6 +296,34 @@ class WorkflowReliabilityTests(IsolatedDataTestCase):
         self.assertIn("Persisted only validated API safety files", workflow)
         self.assertIn("hashFiles('api-safety-artifact/data/*.json') != ''", workflow)
 
+    def test_failed_scan_checkpoint_persistence_is_allowlisted_and_never_seeds_state_branch(self):
+        workflow = (ROOT / ".github/workflows/scan.yml").read_text(encoding="utf-8")
+        self.assertIn("Prepare failed-scan checkpoint artifact", workflow)
+        self.assertIn("python tools/validate_state.py --directory checkpoint-artifact/data --checkpoints-only", workflow)
+        self.assertIn("Prepare failed-scan checkpoint artifact", workflow)
+        self.assertIn("Validate failed-scan checkpoints independently", workflow)
+        self.assertIn("Persist validated dedupe checkpoints after failed scan", workflow)
+        self.assertIn("needs.scan.result != 'success'", workflow)
+        self.assertIn("refusing to seed it from a failed partial scan", workflow)
+        self.assertIn("git push origin HEAD:state", workflow)
+        self.assertIn("checkpoint-persist-audit", workflow)
+        self.assertNotIn("git push --force origin HEAD:state", workflow)
+        self.assertNotIn("git checkout --orphan state-safety", workflow)
+        checkpoint = workflow.split(
+            "      - name: Prepare failed-scan checkpoint artifact", 1
+        )[1].split("      - name:", 1)[0]
+        for filename in (
+            "alerted.json", "telegram_uncertain.json", "telegram_uncertain_context.json",
+            "seen_ads.json", "pending_recheck.json", "pending_recheck_schedule.json",
+            "first_seen_ads.json", "watch_ads.json", "maintenance_alerts.json",
+        ):
+            self.assertIn(filename, checkpoint)
+        for forbidden in (
+            "robase_prices.json", "rblxvalue_latest.json", "market_history.sqlite3",
+            "history.csv", "last_successful_scan.json", "discord_messages.json",
+        ):
+            self.assertNotIn(forbidden, checkpoint)
+
     def test_watchdog_restores_inactivity_disabled_scan_schedule_but_respects_manual_disable(self):
         scheduler = (ROOT / ".github/workflows/watchdog-scheduler.yml").read_text(encoding="utf-8")
         self.assertIn("actions: write", scheduler)
