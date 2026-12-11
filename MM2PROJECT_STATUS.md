@@ -1,6 +1,6 @@
 # MM2 Market Intelligence — canonical resume checkpoint
 
-**Updated:** 2026-12-11 21:49 UTC  
+**Updated:** 2026-12-11 21:52 UTC  
 **Repository:** `hg5911959-hue/mm2-trade-scanner`  
 **Main:** `b20ebc8b61f30d6cf0c0dfc5eeefdb6c33d7fc33`  
 **State:** core implementation merged; recent production scan and state persistence verified; run #48872794074 is currently active. Read `PROJECT_STATUS.md` for the detailed historical record.
@@ -30,7 +30,7 @@
 ## Current data
 
 - Chroma snapshot fetched 2026-12-11 20:40:12 UTC; all 222/222 pages passed 900-second freshness validation.
-- 197 weapons have a positive Chroma 7D price; 191 meet the minimum 3 completed sales; 6 have a price but fewer than 3 sales; 25 have no 7D price. Thus 191/214 weapons are price/sample eligible.
+- Identity crosswalk resolves 214/214 weapons; 8 non-weapons are excluded. Of 214 weapons, 190 have a positive Chroma 7D price, 186 meet the minimum 3 completed sales, 24 have no usable 7D price, and 4 have a positive price but fewer than 3 sales. The 28 ineligible weapons remain fail-closed.
 - RBLXValue offline snapshot fetched 19:41:07 UTC: 214 Supreme values, 212 Stability values, 214 exact identities.
 - Cash scanner live RBLXValue API requests: zero.
 - API rolling ledger on `robase-daily-history`: 36 requests; no reset; wait for timestamps to age out before the 23:30 UTC schedule.
