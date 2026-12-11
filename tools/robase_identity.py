@@ -41,11 +41,22 @@ def match_robase_row(row, item_map):
     # An exact source slug is stronger evidence than a name/rarity fallback.
     # Never let iteration order select a Knife/Gun when the same exact identity
     # is also represented by a Pet, an untyped record, or conflicting metadata.
-    exact_records = [
+    image_exact_records = [
         details
         for details in (item_map or {}).values()
         if isinstance(details, dict)
-        and _slug(details.get("slug")) in hints
+        and image_slug
+        and _slug(details.get("slug")) == image_slug
+        and _name(details.get("displayName")) == _name(base_name)
+    ]
+    # The ROBASE image slug carries the more specific item/type hint. Prefer
+    # it over a generic ROBASE slug when the two point at different variants.
+    # A Pet on the image slug must never be replaced by a same-name weapon.
+    exact_records = image_exact_records or [
+        details
+        for details in (item_map or {}).values()
+        if isinstance(details, dict)
+        and _slug(details.get("slug")) == robase_slug
         and _name(details.get("displayName")) == _name(base_name)
     ]
     if exact_records:
