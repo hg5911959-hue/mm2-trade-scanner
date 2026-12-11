@@ -1,7 +1,8 @@
 from __future__ import annotations
 
+import os
 import unittest
-from unittest.mock import Mock
+from unittest.mock import Mock, patch
 
 from tools.scan_delivery import DeliveryContext, deliver_opportunity
 
@@ -12,6 +13,8 @@ class TelegramDeliveryUncertain(Exception):
 
 class OpportunityDeliveryTests(unittest.TestCase):
     def setUp(self):
+        self.env_patch = patch.dict(os.environ, {"DRY_RUN": "false"})
+        self.env_patch.start()
         self.listing = {
             "id": "trade-123",
             "source_ad_id": "post-123",
@@ -67,6 +70,9 @@ class OpportunityDeliveryTests(unittest.TestCase):
             delivery_uncertain_error=TelegramDeliveryUncertain,
             **self.callbacks,
         )
+
+    def tearDown(self):
+        self.env_patch.stop()
 
     def test_success_persists_quarantine_before_send_then_finalizes(self):
         result = deliver_opportunity(self.opportunity, self.context)
