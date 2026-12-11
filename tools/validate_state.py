@@ -566,8 +566,6 @@ def validate_api_safety_state(directory: str | Path) -> list[str]:
     return errors
 
 
-
-
 CHECKPOINT_STATE_FILES = {
     "alerted.json",
     "telegram_uncertain.json",
@@ -787,7 +785,6 @@ def validate_checkpoint_state(directory: str | Path) -> list[str]:
     # Reuse the full validator for the detailed pending-schedule and Telegram
     # context schemas. This directory contains no market/cache files by design.
     return validate_state(root)
-
 
 
 def main() -> int:
