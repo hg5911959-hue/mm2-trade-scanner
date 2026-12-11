@@ -147,5 +147,92 @@ class OpportunityDeliveryTests(IsolatedDataTestCase):
         )
 
 
+    def _prepare_cash_realert(self, *, previous_profit, current_profit, content_changed=False):
+        self.context.cash_filter = True
+        self.context.alerted_set.add("trade-123")
+        self.context.watch_state["post-123"] = {
+            "content_hash": "old-content" if content_changed else "same-content",
+            "values_hash": "old-values",
+            "cash_source_version": 2,
+            **(
+                {"last_alerted_cash_profit_usd": previous_profit}
+                if previous_profit is not None else {}
+            ),
+        }
+        self.callbacks["listing_watch_fingerprints"].return_value = (
+            "new-content" if content_changed else "same-content",
+            "new-values",
+        )
+        self.callbacks["watch_variant_changed"].return_value = True
+        self.opportunity["cash_profit_worst"] = current_profit
+
+    def test_values_only_change_does_not_realert_without_cash_profit_improvement(self):
+        self._prepare_cash_realert(previous_profit=3.0, current_profit=3.0)
+
+        result = deliver_opportunity(self.opportunity, self.context)
+
+        self.assertFalse(result)
+        self.callbacks["send_telegram"].assert_not_called()
+        self.callbacks["update_watch_entry"].assert_called_once_with(
+            self.context.watch_state,
+            self.listing,
+            self.context.values,
+            self.context.aliases,
+            self.context.cash_catalog,
+        )
+        self.ledger.record.assert_called_once_with(
+            "trade-123", "delivery_guard_skipped"
+        )
+
+    def test_values_only_change_realerts_when_cash_profit_improves(self):
+        self._prepare_cash_realert(previous_profit=3.0, current_profit=3.02)
+
+        result = deliver_opportunity(self.opportunity, self.context)
+
+        self.assertTrue(result)
+        self.callbacks["send_telegram"].assert_called_once_with("telegram message")
+        self.callbacks["update_watch_entry"].assert_called_once()
+        self.assertEqual(
+            self.callbacks["update_watch_entry"].call_args.kwargs["cash_profit_worst"],
+            3.02,
+        )
+
+    def test_values_only_change_with_unknown_previous_profit_fails_closed(self):
+        self._prepare_cash_realert(previous_profit=None, current_profit=5.0)
+        self.callbacks["last_cash_profit_for_listing"].return_value = None
+
+        result = deliver_opportunity(self.opportunity, self.context)
+
+        self.assertFalse(result)
+        self.callbacks["send_telegram"].assert_not_called()
+        self.callbacks["update_watch_entry"].assert_called_once()
+
+    def test_material_item_change_is_a_new_offer_even_without_profit_increase(self):
+        self._prepare_cash_realert(
+            previous_profit=3.0,
+            current_profit=3.0,
+            content_changed=True,
+        )
+
+        result = deliver_opportunity(self.opportunity, self.context)
+
+        self.assertTrue(result)
+        self.callbacks["send_telegram"].assert_called_once_with("telegram message")
+        self.assertEqual(
+            self.callbacks["update_watch_entry"].call_args.kwargs["cash_profit_worst"],
+            3.0,
+        )
+
+    def test_legacy_history_can_prove_values_only_profit_improvement(self):
+        self._prepare_cash_realert(previous_profit=None, current_profit=3.02)
+        self.callbacks["last_cash_profit_for_listing"].return_value = 3.0
+
+        result = deliver_opportunity(self.opportunity, self.context)
+
+        self.assertTrue(result)
+        self.callbacks["send_telegram"].assert_called_once_with("telegram message")
+
+
+
 if __name__ == "__main__":
     unittest.main()
