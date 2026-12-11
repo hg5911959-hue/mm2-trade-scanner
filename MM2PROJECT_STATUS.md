@@ -1,57 +1,52 @@
-# MM2 Market Intelligence — project resume checkpoint
+# MM2 Market Intelligence — canonical resume checkpoint
 
-**Updated:** 2026-12-11 20:08 UTC  
+**Updated:** 2026-12-11 21:49 UTC  
 **Repository:** `hg5911959-hue/mm2-trade-scanner`  
-**Current main:** `b20ebc8b61f30d6cf0c0dfc5eeefdb6c33d7fc33`  
-**State:** production candidate; PR #363 API-reserve correction is pending exact-head CI. Read `PROJECT_STATUS.md` for the full release history.
+**Main:** `b20ebc8b61f30d6cf0c0dfc5eeefdb6c33d7fc33`  
+**State:** core implementation merged; recent production scan and state persistence verified; run #48872794074 is currently active. Read `PROJECT_STATUS.md` for the detailed historical record.
 
 ## Non-regression rules
 
-- Chroma.gg Price (7d) is the only cash-price basis.
-- At least 3 completed sales and at least $2 conservative cash profit; no extra margin gate.
-- Same-offer RBLXValue `value_source_b` / Supreme totals must be non-loss (received total >= given total).
-- Received-side Stability must meet the configured minimum; missing/unverified values fail closed.
-- Cash scanning performs zero live RBLXValue requests; use the daily offline snapshot.
-- Hard RBLXValue ceiling 60 requests per rolling 24h, with 30 reserved. PR #363 enforces a 30-request normal cap; current ledger has 36 requests and must not be reset.
-- No guessed prices, no unknown/expired prices, no items outside the 222 ROBASE weapon set.
-- Send qualified Cash alerts immediately and individually.
-- Preserve all five uncertain Telegram deliveries and their context. Never blind-resend or clear.
-- Do not weaken full-state validation, Telegram idempotency, exact identity/quantity matching, or fail-closed pagination.
+- Cash pricing is Chroma.gg Price (7d) only.
+- At least 3 completed sales and at least $2 conservative cash profit; no extra percentage margin gate.
+- Same-offer Supreme from RBLXValue `value_source_b` must be non-loss (received >= given).
+- Received-side Stability must meet the approved-label floor; missing/unverified fails closed. Do not filter the give side by Stability.
+- Cash scanning performs zero live RBLXValue API requests; use only the daily offline snapshot.
+- RBLXValue hard cap 60 requests per rolling 24h; normal collection cap 30; 30 reserved. Persistent ledger currently has 36 requests and must not be reset. At 23:30 UTC, 24 are predicted to remain, leaving 6 slots for the four baseline calls.
+- Never guess missing, expired, unsupported, unmapped, or insufficiently sampled prices. Only the exact 222-item ROBASE catalogue is eligible (214 weapons + 8 non-weapons excluded).
+- Qualified Cash alerts are immediate and individual.
+- Preserve all five uncertain Telegram deliveries and context records. Never clear or blind-resend.
+- Preserve exact item identity, quantity, dedupe, pagination, and failed-scan state safeguards.
 
-## Merged work
+## Merged changes
 
-- PR #358: authoritative Pet/weapon identity collision hardening.
-- PR #360: failure-only checkpoint allowlist persistence.
-- PR #361: last-delivered offer fingerprint and cash-profit baseline; values-only re-alerts require >$0.01 profit improvement; material item/quantity changes remain eligible; uncertain sends remain quarantined.
-- PR #362: real-Git integration tests for failed-scan checkpoint persistence.
-- PR #363: enforce the 30-request normal RBLXValue budget while preserving the 60 hard ceiling and 30 reserved; workflow-only edits do not trigger an immediate collection.
-- Main CI after PR #362: 1,127 tests passed twice; PR #363 exact-head CI: 1,129 tests passed twice, Ruff/F and mypy passed.
+- PR #358: Pet/weapon slug collision hardening.
+- PR #360: failure-only checkpoint persistence.
+- PR #361: durable last-delivered fingerprint and cash-profit baseline; values-only duplicate alerts suppressed; material changes can requalify.
+- PR #362: real-Git integration tests for failure-only persistence.
+- PR #363: 30-request normal RBLXValue budget with 60 hard cap and 30 reserve; workflow-only edits do not trigger an immediate collection.
+- PR #363 exact-head CI: 1,129 tests passed twice, Ruff/F and mypy passed. Main post-merge scanner CI #48863490984 passed.
 
 ## Current data
 
-- Chroma: 222/222 pages checked; 214 weapons, 8 non-weapons; 190 positive 7D prices; 186 meet 3-sale minimum; 28 weapon rows fail price/sample gates and stay ineligible.
-- RBLXValue snapshot: 214 Supreme values, 212 Stability, 214 exact identities, fetched 2026-12-11 19:41 UTC.
-- Current RBLXValue rolling ledger: 36 requests/60 hard ceiling. PR #363 is merged: normal use is capped at30 and 30 are preserved. At the next 23:30 UTC schedule, 24 requests are predicted to remain, leaving 6 slots for the 4 baseline snapshot calls.
+- Chroma snapshot fetched 2026-12-11 20:40:12 UTC; all 222/222 pages passed 900-second freshness validation.
+- 197 weapons have a positive Chroma 7D price; 191 meet the minimum 3 completed sales; 6 have a price but fewer than 3 sales; 25 have no 7D price. Thus 191/214 weapons are price/sample eligible.
+- RBLXValue offline snapshot fetched 19:41:07 UTC: 214 Supreme values, 212 Stability values, 214 exact identities.
+- Cash scanner live RBLXValue API requests: zero.
+- API rolling ledger on `robase-daily-history`: 36 requests; no reset; wait for timestamps to age out before the 23:30 UTC schedule.
 
-## Latest live runs
+## Verified production runs
 
-- [48857120924](https://github.com/hg5911959-hue/mm2-trade-scanner/actions/runs/48857120924): 16 cycles, complete pagination, zero raw duplicates, 214/214 identity coverage, 6 Telegram-accepted Cash alerts ($2.60–$8.93), five uncertain sends preserved.
-- [48860529509](https://github.com/hg5911959-hue/mm2-trade-scanner/actions/runs/48860529509): post-PR #361, 16 cycles, complete pagination, zero raw duplicates, one `already_alerted` skip, no replay of the six earlier alerts, five uncertain sends preserved, state persisted.
-- [48861127501](https://github.com/hg5911959-hue/mm2-trade-scanner/actions/runs/48861127501): post-PR #362; was still running at checkpoint time. Verify final status and durable state before counting it as a completed live run.
-- Post-PR #363 main test run [48863490984](https://github.com/hg5911959-hue/mm2-trade-scanner/actions/runs/48863490984) was in progress; post-merge scheduler run [48863491087](https://github.com/hg5911959-hue/mm2-trade-scanner/actions/runs/48863491087) was queued. No RBLXValue collector run was triggered by the workflow-only policy merge.
+- [48867291702](https://github.com/hg5911959-hue/mm2-trade-scanner/actions/runs/48867291702): 16 cycles; one qualified Cash alert accepted by Telegram; profit $3.38; first-seen-to-alert 30.54s, feed-refresh-to-alert 92.88s.
+- [48869075477](https://github.com/hg5911959-hue/mm2-trade-scanner/actions/runs/48869075477): 16/16 cycles; complete pagination + bounded lookahead; 0 raw duplicates; 214/214 identity; pending backlog 0; no new Cash opportunity qualified; all five uncertain deliveries preserved. Maintenance notice was for 25 no-price Chroma rows, not Telegram delivery failure. Durable state persisted and timestamp verified at 20:48:22.945 UTC.
+- [48872794074](https://github.com/hg5911959-hue/mm2-trade-scanner/actions/runs/48872794074): current run; Chroma freshness gate passed; scanner step active. Verify full completion and state/API-ledger persistence before counting it.
 
 ## Remaining gates
 
-- **PR #363:** finish exact-head CI (full suite twice, Ruff/F, mypy); merge only if green. Do not trigger manual RBLXValue collection.
-- **#326:** code and isolated bare-Git integration tests are merged. Wait for a naturally failed production scan to validate the failure-only path; do not induce a live failure.
-- **#245:** continue repeated feed coverage audit across cursor boundaries, outages, backlog growth, and 24-hour watch expiry. Internal accounting is strong, but do not claim mathematical zero missed external-feed posts.
-- **#332:** closed after post-merge idempotency verification.
-- **#333:** closed; current Stability gate supersedes the earlier no-Stability wording.
-
-## Immediate next steps
-
-1. Verify main post-merge CI run #48863490984 completes green.
-2. Verify runs #48861127501 and #48863491087 complete and persist state.
-3. Verify the next scheduled RBLXValue refresh at 23:30 UTC respects the 30-request normal cap and 30-request reserve; never reset request timestamps.
-4. Keep #326 and #245 open until their operational evidence gates are met.
+1. **#245 feed coverage:** continue live audits over cursor boundaries, outages, backlog growth, and 24h watch expiry. Internal accounting is strong but does not prove an external zero-miss guarantee.
+2. **#326 failed-scan persistence:** implementation and isolated Git integration tests are merged; wait for a naturally failed production scan. Do not induce failure.
+3. **#327 API warning:** old pure-policy PR #341 is not compatible with the new normal 30-request cap; revise it to warn at 24/30 and wire throttled notification/persistence safely. No live API requests from Cash scanning.
+4. **#328 fallback scheduler:** still open; review independently to avoid unsafe concurrency changes.
+5. **#364 docs checkpoint:** this branch updates both status files; merge only after exact-head checks pass.
+6. Verify the 23:30 UTC RBLXValue refresh uses <=30 rolling requests and preserves the reserve; never reset the ledger.
 
