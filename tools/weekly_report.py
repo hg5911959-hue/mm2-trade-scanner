@@ -31,6 +31,34 @@ def build_report(metrics, discord_status=None, key_state=None, daily_limit=60, n
     key_label = "permanently blocked" if key_state and key_state.get("permanent") else ("blocked" if blocked else "not blocked")
     stale = bool(discord_status is None or discord_status.get("stale", True))
     trend = " | ".join(f"{day[5:]}:{int(metrics.get(day, {}).get('alerts_sent', 0))}" for day in days)
+    feed_age_total = sum(int(row.get("feed_age_at_alert_seconds_total", 0)) for row in rows)
+    feed_age_samples = sum(int(row.get("feed_age_at_alert_samples", 0)) for row in rows)
+    scanner_age_total = sum(int(row.get("scanner_observed_to_alert_seconds_total", 0)) for row in rows)
+    scanner_age_samples = sum(int(row.get("scanner_observed_to_alert_samples", 0)) for row in rows)
+
+    def format_age(seconds):
+        value = max(0, int(round(seconds)))
+        days, remainder = divmod(value, 86400)
+        hours, remainder = divmod(remainder, 3600)
+        minutes, secs = divmod(remainder, 60)
+        if days:
+            return f"{days}d {hours}h"
+        if hours:
+            return f"{hours}h {minutes}m"
+        if minutes:
+            return f"{minutes}m {secs}s"
+        return f"{secs}s"
+
+    if feed_age_samples or scanner_age_samples:
+        offer_age_summary = (
+            f"Alert age (7d): avg feed age "
+            f"{format_age(feed_age_total / feed_age_samples) if feed_age_samples else 'unknown'} "
+            f"(n={feed_age_samples}); avg scanner-observed delay "
+            f"{format_age(scanner_age_total / scanner_age_samples) if scanner_age_samples else 'unknown'} "
+            f"(n={scanner_age_samples}); per-alert seconds in history.csv"
+        )
+    else:
+        offer_age_summary = "Alert age (7d): unavailable (no verified samples)"
     watch_samples = [
         (day, int(metrics[day]["watch_index_size"]))
         for day in days
@@ -61,6 +89,7 @@ def build_report(metrics, discord_status=None, key_state=None, daily_limit=60, n
             f"Cash prices: {cash_summary or 'catalogue unavailable'}\n"
             f"Last 7 days alerts: {trend}\n"
             f"{watch_summary}"
+            f"\n{offer_age_summary}"
             + (f"\n\n{blocker_summary}" if blocker_summary else "")
             + (f"\n\n{ineligible_summary}" if ineligible_summary else "")
             + ("\n\nPreflight checks: " + "; ".join(preflight_checks) if preflight_checks else "\n\nPreflight checks: PASS"))
