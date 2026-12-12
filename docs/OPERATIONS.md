@@ -58,7 +58,7 @@ Never commit or share these secrets. The scanner does not print API keys or Tele
 - Manual run: **Actions → MM2 Trade Scanner → Run workflow**.
 - Telegram connection test: **Actions → Telegram Connection Test → Run workflow**. This sends one explicit test message without changing scanner state or triggering a trade scan.
 - Logs: open the workflow run and download the `mm2-scanner-diagnostics` artifact.
-- External scheduler fallback: use the workflow-dispatch endpoint and payload documented above. Do not use repository-dispatch for this repository; no workflow currently subscribes to that event. Keep the PAT in cron-job.org's secret configuration only, never in the repository, workflow YAML, request URL, logs, or chat.
+- External scheduler fallback: use the workflow-dispatch endpoint and payload documented above. Do not use repository-dispatch for this repository; no workflow currently subscribes to that event. Do not enter a GitHub PAT into cron-job.org unless its secret-storage and request-log handling have been independently verified; the provider's published terms currently warn against transmitting security-critical secrets in headers or payloads. Never put the PAT in the repository, workflow YAML, request URL, logs, or chat.
 - `history.csv` records detected opportunities and calculated values; it cannot confirm that a Roblox trade was accepted or completed.
 
 ## SQLite market history and public dashboard
