@@ -132,27 +132,24 @@ def main():
     try: key = json.loads((data / "api_key_blocked.json").read_text(encoding="utf-8"))
     except (OSError, ValueError): key = None
     cash_filter = os.environ.get("CASH_FILTER", "false").strip().casefold() in {"1", "true", "yes", "on"}
-    cash_summary = "catalogue unavailable"
+    cash_summary = "not included in this weekly report (production scanner remains cash-first)"
     blocker_summary = None
     ineligible_summary = None
-    if not cash_filter:
-        cash_summary = "not included in this weekly report (production scanner remains cash-first)"
-    else:
-        try:
-            cash = load_robase_price_catalog(
-                data / "robase_prices.json"
-            )
+    try:
+        # The eligibility explanation is a Chroma-only report section. It does
+        # not enable cash valuation in the weekly report or alter scanner mode.
+        cash = load_robase_price_catalog(data / "robase_prices.json")
+        identity_map = json.loads((data / "weapon_identity_map.json").read_text(encoding="utf-8"))
+        ineligible_summary = build_ineligible_weapon_summary(cash, identity_map)
+        if cash_filter:
             cash_summary = (
                 f"verified={cash['verified_count']}/{cash['expected_count']}, "
                 f"oldest_verified_at={cash['oldest_verified_at'] or 'none'}"
             )
             blocker_summary = format_blockers(metrics, cash, limit=10)
-            try:
-                identity_map = json.loads((data / "weapon_identity_map.json").read_text(encoding="utf-8"))
-                ineligible_summary = build_ineligible_weapon_summary(cash, identity_map)
-            except (OSError, ValueError, RuntimeError, TypeError, KeyError) as exc:
-                ineligible_summary = f"Weapon cash eligibility breakdown unavailable ({type(exc).__name__})."
-        except (OSError, ValueError, RuntimeError, TypeError, KeyError, OverflowError) as exc:
+    except (OSError, ValueError, RuntimeError, TypeError, KeyError, OverflowError) as exc:
+        ineligible_summary = f"Weapon cash eligibility breakdown unavailable ({type(exc).__name__})."
+        if cash_filter:
             cash_summary = f"unavailable ({type(exc).__name__})"
             blocker_summary = "Cash-price blocker ranking unavailable."
     try:
