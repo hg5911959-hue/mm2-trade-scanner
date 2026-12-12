@@ -188,7 +188,10 @@ def append_alert_freshness(
         if old_time >= cutoff:
             records.append(old)
     key = (record["listing_id"], record["alerted_at_utc"])
-    if not any((item["listing_id"], item["alerted_at_utc"]) == key for item in records):
+    if (
+        record_time >= cutoff
+        and not any((item["listing_id"], item["alerted_at_utc"]) == key for item in records)
+    ):
         records.append(record)
     records.sort(key=lambda item: item["alerted_at_utc"])
     document = {
