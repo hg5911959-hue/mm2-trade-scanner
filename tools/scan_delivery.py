@@ -287,17 +287,26 @@ def deliver_opportunity(
     if listing.get("source") != "discord":
         context.append_history(listing, opportunity)
 
-    first_seen_ts = context.parse_feed_timestamp(listing.get("first_seen_at_utc"))
-    refreshed_ts = context.parse_feed_timestamp(listing.get("posted_at"))
+    scanner_first_seen_raw = (
+        listing.get("first_seen_at_utc")
+        if listing.get("source") == "discord"
+        else listing.get("scanner_first_seen_at_utc") or listing.get("first_seen_at_utc")
+    )
+    feed_first_seen_raw = (
+        listing.get("feed_first_seen_at_utc")
+        or listing.get("posted_at")
+    )
+    first_seen_ts = context.parse_feed_timestamp(scanner_first_seen_raw)
+    refreshed_ts = context.parse_feed_timestamp(feed_first_seen_raw)
     alerted_ts = context.parse_feed_timestamp(listing["alerted_at_utc"])
     detection_latency = (
-        max(0.0, alerted_ts - first_seen_ts)
-        if first_seen_ts is not None and alerted_ts is not None
+        alerted_ts - first_seen_ts
+        if first_seen_ts is not None and alerted_ts is not None and alerted_ts >= first_seen_ts
         else None
     )
     refresh_latency = (
-        max(0.0, alerted_ts - refreshed_ts)
-        if refreshed_ts is not None and alerted_ts is not None
+        alerted_ts - refreshed_ts
+        if refreshed_ts is not None and alerted_ts is not None and alerted_ts >= refreshed_ts
         else None
     )
     detection_label = f"{detection_latency:.2f}s" if detection_latency is not None else "unknown"
@@ -305,11 +314,22 @@ def deliver_opportunity(
     print(
         f"[timing] listing={listing.get('source_ad_id') or trade_id} "
         f"first_seen={listing.get('first_seen_at_utc', 'unknown')} "
-        f"feed_refreshed_at={listing.get('posted_at', 'unknown')} "
+        f"scanner_first_seen={scanner_first_seen_raw or 'unknown'} "
+        f"feed_first_seen={feed_first_seen_raw or 'unknown'} "
         f"alerted={listing['alerted_at_utc']} "
         f"scanner_first_seen_to_alert={detection_label} "
-        f"feed_refresh_to_alert={refresh_label}"
+        f"feed_refresh_to_alert={refresh_label} "
+        f"scanner_observed_to_alert={detection_label} "
+        f"feed_age_at_alert={refresh_label}"
     )
-    context.update_metrics(increments={"alerts_sent": 1})
+    metric_increments = {"alerts_sent": 1}
+    if listing.get("source") != "discord":
+        if refresh_latency is not None:
+            metric_increments["feed_age_at_alert_seconds_total"] = int(round(refresh_latency))
+            metric_increments["feed_age_at_alert_samples"] = 1
+        if detection_latency is not None:
+            metric_increments["scanner_observed_to_alert_seconds_total"] = int(round(detection_latency))
+            metric_increments["scanner_observed_to_alert_samples"] = 1
+    context.update_metrics(increments=metric_increments)
     context.outcome_ledger.record(trade_id, "alert_sent")
     return True

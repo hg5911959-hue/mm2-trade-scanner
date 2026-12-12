@@ -92,6 +92,22 @@ class MetricsReportTests(IsolatedDataTestCase):
         report = build_report({}, now=datetime(2026, 11, 13, tzinfo=timezone.utc))
         self.assertIn("Watch index growth: unavailable", report)
 
+    def test_report_summarizes_feed_age_and_scanner_latency_separately(self):
+        report = build_report(
+            {
+                "2026-11-13": {
+                    "feed_age_at_alert_seconds_total": 172800,
+                    "feed_age_at_alert_samples": 2,
+                    "scanner_observed_to_alert_seconds_total": 60,
+                    "scanner_observed_to_alert_samples": 2,
+                }
+            },
+            now=datetime(2026, 11, 13, tzinfo=timezone.utc),
+        )
+        self.assertIn("avg feed age 1d 0h (n=2)", report)
+        self.assertIn("avg scanner-observed delay 30s (n=2)", report)
+        self.assertIn("per-alert seconds in history.csv", report)
+
     def test_report_with_empty_metrics(self):
         self.assertIn("Scan success: 0.0%", build_report({}, now=datetime(2026, 11, 13, tzinfo=timezone.utc)))
 
