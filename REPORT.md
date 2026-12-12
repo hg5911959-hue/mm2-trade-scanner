@@ -1,13 +1,29 @@
-# Historical engineering report (archived)
+# Current engineering report
 
-The full historical phase log is preserved at [docs/archive/REPORT.md](docs/archive/REPORT.md).
-This root-level pointer remains for compatibility with existing repository checks and old links.
-It is not the current operating specification; use [README.md](README.md) and
-[docs/CONFIGURATION.md](docs/CONFIGURATION.md) for current behavior.
+**Canonical operating checkpoint:** [MM2PROJECT_STATUS.md](MM2PROJECT_STATUS.md)  
+**Latest functional main commit before this documentation-only cleanup:** `5784aab91911722ba997c134c5399a7b8117287d`
 
-Baseline test suite: **387 tests** (historical pre-v13 baseline; retained for comparison and not the current suite count).
+## Latest verified quality gate
 
-Latest verified CI on main-based documentation PR #331 head `bfa9c260b49c6b592a8c093289030707c6677ce9` (2026-12-06): **1,013 tests passed twice**, repository-wide Ruff checks passed, configured mypy passed, and dashboard JavaScript validation passed. PR #324 adds three workflow tests and its head `41713e750bdb87b3927624843ef49ad503f2c915` passed **1,016 tests twice**, plus the ROBASE Pricing workflow. Neither PR is merged. Claude's earlier local count of 1,015 vs PR #324 CI's 1,016 remains an unresolved one-test discrepancy.
+PR #384 exact-head CI completed successfully:
+- **1,172 tests passed twice**.
+- Repository Ruff correctness checks passed.
+- Configured mypy checks passed.
+- Dashboard JavaScript validation passed.
+- The data-directory hash remained unchanged. The post-merge main run [#48907599691](https://github.com/hg5911959-hue/mm2-trade-scanner/actions/runs/48907599691) independently passed the same 1,172-test suite twice and all checks.
 
-The `before-v13` baseline tag remains uncreated because this integration does not expose
-a GitHub tag creation operation. Do not substitute a branch and describe it as a tag.
+The 1,015-versus-1,016 test-count discrepancy in the older report is historical and superseded by later full-suite runs. Baseline test suite: **387 tests** (before-v13 historical baseline, not the current suite size).
+
+## Operational snapshot
+
+- Chroma.gg 7D snapshot fetched at 2026-12-12 00:29:49 UTC; 222/222 catalogue rows present.
+- 185/214 weapons pass the price and minimum-sales gates; 24 have no usable 7D price and 5 have fewer than 3 completed sales.
+- Latest offline RBLXValue snapshot contains 214 Supreme values and 212 Stability values. Cash scanning makes zero live RBLXValue requests.
+- The rolling budget ledger had 24 requests in the last 24 hours at 00:40 UTC; 30-request routine cap, 60-request hard cap, and 30-request reserve remain in force.
+- Production chain #48904650439 completed scan, state persistence, and scheduler continuation successfully. Feed pagination, identity coverage, duplicate accounting, pending backlog, and uncertain-delivery quarantine checks were healthy.
+
+## Historical records
+
+The historical engineering phase log is preserved at [docs/archive/REPORT.md](docs/archive/REPORT.md). The former stacked project checkpoints are preserved at [docs/archive/PROJECT_STATUS_HISTORY.md](docs/archive/PROJECT_STATUS_HISTORY.md).
+
+The baseline tag note is historical: the old checkpoint recorded that the integration did not expose a tag-creation operation. Do not describe a branch as a tag.

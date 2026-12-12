@@ -42,8 +42,18 @@ class WorkflowReliabilityTests(IsolatedDataTestCase):
     def test_report_records_verified_baseline_and_unresolved_tag_operation(self):
         report = (ROOT / "REPORT.md").read_text(encoding="utf-8")
         self.assertIn("Baseline test suite: **387 tests**", report)
+        self.assertIn("1,172 tests passed twice", report)
+        self.assertIn("MM2PROJECT_STATUS.md", report)
         self.assertIn("before-v13", report)
-        self.assertIn("tag creation operation", report)
+        self.assertIn("tag-creation operation", report)
+        status_pointer = (ROOT / "PROJECT_STATUS.md").read_text(encoding="utf-8")
+        self.assertIn("MM2PROJECT_STATUS.md", status_pointer)
+        self.assertNotIn("Release checkpoint", status_pointer)
+        canonical = (ROOT / "MM2PROJECT_STATUS.md").read_text(encoding="utf-8")
+        self.assertIn("canonical resume checkpoint", canonical)
+        self.assertTrue((ROOT / "docs/archive/PROJECT_STATUS_HISTORY.md").is_file())
+        readme = (ROOT / "README.md").read_text(encoding="utf-8")
+        self.assertIn("[MM2PROJECT_STATUS.md](MM2PROJECT_STATUS.md)", readme)
 
     def test_operations_docs_only_reference_dispatch_events_with_workflow_listeners(self):
         operations = (ROOT / "docs/OPERATIONS.md").read_text(encoding="utf-8")
