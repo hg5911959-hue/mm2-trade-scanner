@@ -48,7 +48,7 @@ class WorkflowReliabilityTests(IsolatedDataTestCase):
     def test_operations_docs_only_reference_dispatch_events_with_workflow_listeners(self):
         operations = (ROOT / "docs/OPERATIONS.md").read_text(encoding="utf-8")
         workflow_dir = ROOT / ".github/workflows"
-        workflows = "\\n".join(
+        workflows = "\n".join(
             path.read_text(encoding="utf-8")
             for path in sorted(workflow_dir.glob("*.yml"))
         )
@@ -56,7 +56,7 @@ class WorkflowReliabilityTests(IsolatedDataTestCase):
         # If operational docs ever recommend repository_dispatch again, at
         # least one workflow must explicitly subscribe to that event.
         if "repository_dispatch" in operations:
-            self.assertRegex(workflows, r"(?m)^  repository_dispatch:\\s*(?:#.*)?$")
+            self.assertRegex(workflows, r"(?m)^  repository_dispatch:\s*(?:#.*)?$")
 
         self.assertIn(
             "/actions/workflows/scan-scheduler.yml/dispatches",
