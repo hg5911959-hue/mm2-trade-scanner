@@ -5842,10 +5842,18 @@ def _assign_first_seen_timestamps(
             changed = True
     for listing in listings:
         source_ad_id = str(listing.get("source_ad_id") or "")
+        feed_timestamp = _parse_feed_timestamp_impl(listing.get("posted_at"))
+        listing["feed_first_seen_at_utc"] = (
+            datetime.fromtimestamp(feed_timestamp, timezone.utc).isoformat()
+            if feed_timestamp is not None else ""
+        )
         if listing.get("source") == "discord":
             listing["first_seen_at_utc"] = listing.get("posted_at") or observed_at
+            listing["scanner_first_seen_at_utc"] = observed_at
         else:
-            listing["first_seen_at_utc"] = first_seen_ads.get(source_ad_id, observed_at)
+            scanner_first_seen = first_seen_ads.get(source_ad_id, observed_at)
+            listing["first_seen_at_utc"] = scanner_first_seen
+            listing["scanner_first_seen_at_utc"] = scanner_first_seen
     return first_seen_ads, changed
 
 
@@ -6780,7 +6788,9 @@ def compare_secondary_values(items, values):
 def append_history(listing, op):
     from io import StringIO
     fieldnames = [
-        "detected_at_utc", "first_seen_at_utc", "alert_attempted_at_utc",
+        "detected_at_utc", "first_seen_at_utc", "feed_first_seen_at_utc",
+        "scanner_first_seen_at_utc", "feed_age_at_alert_seconds",
+        "scanner_observed_to_alert_seconds", "alert_attempted_at_utc",
         "alerted_at_utc", "listing_id", "profit_supreme", "profit_cash_usd", "profit_basis",
         "profit_margin_percent", "you_give", "you_receive", "listing_url", "owner_url",
     ]
@@ -6803,9 +6813,28 @@ def append_history(listing, op):
         migrated["alerted_at_utc"] = migrated["alerted_at_utc"] or old_row.get("detected_at_utc", "")
         writer.writerow(migrated)
     alerted_at = listing.get("alerted_at_utc") or datetime.now(timezone.utc).isoformat()
+    feed_first_seen = listing.get("feed_first_seen_at_utc") or listing.get("posted_at") or ""
+    scanner_first_seen = listing.get("scanner_first_seen_at_utc") or listing.get("first_seen_at_utc", "")
+    alerted_ts = _parse_feed_timestamp_impl(alerted_at)
+    feed_seen_ts = _parse_feed_timestamp_impl(feed_first_seen)
+    scanner_seen_ts = _parse_feed_timestamp_impl(scanner_first_seen)
+    feed_age_seconds = (
+        round(alerted_ts - feed_seen_ts, 2)
+        if alerted_ts is not None and feed_seen_ts is not None and alerted_ts >= feed_seen_ts
+        else ""
+    )
+    scanner_latency_seconds = (
+        round(alerted_ts - scanner_seen_ts, 2)
+        if alerted_ts is not None and scanner_seen_ts is not None and alerted_ts >= scanner_seen_ts
+        else ""
+    )
     writer.writerow({
         "detected_at_utc": alerted_at,
         "first_seen_at_utc": listing.get("first_seen_at_utc", ""),
+        "feed_first_seen_at_utc": feed_first_seen,
+        "scanner_first_seen_at_utc": scanner_first_seen,
+        "feed_age_at_alert_seconds": feed_age_seconds,
+        "scanner_observed_to_alert_seconds": scanner_latency_seconds,
         "alert_attempted_at_utc": listing.get("alert_attempted_at_utc", alerted_at),
         "alerted_at_utc": alerted_at,
         "listing_id": listing["id"],
