@@ -5849,11 +5849,15 @@ def _assign_first_seen_timestamps(
         )
         if listing.get("source") == "discord":
             listing["first_seen_at_utc"] = listing.get("posted_at") or observed_at
-            listing["scanner_first_seen_at_utc"] = observed_at
+            scanner_first_seen = observed_at
         else:
             scanner_first_seen = first_seen_ads.get(source_ad_id, observed_at)
             listing["first_seen_at_utc"] = scanner_first_seen
-            listing["scanner_first_seen_at_utc"] = scanner_first_seen
+        scanner_timestamp = _parse_feed_timestamp_impl(scanner_first_seen)
+        listing["scanner_first_seen_at_utc"] = (
+            datetime.fromtimestamp(scanner_timestamp, timezone.utc).isoformat()
+            if scanner_timestamp is not None else ""
+        )
     return first_seen_ads, changed
 
 
