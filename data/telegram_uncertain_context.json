@@ -1,0 +1,53 @@
+{
+  "details": {
+    "06ef51a43392f56dcd1586d5": {
+      "attempted_at_utc": "2026-12-10T18:42:07.366511+00:00",
+      "delivery_path": "recovered",
+      "listing_url": "https://bloxswaps.com/trade-mm2?trade-type=P2P&view=messages&with=ichliebe319&id=7096309852&name=IZZ_Maja&ad=cmxhwj4zu3f6dma01ifrthhl9",
+      "owner_url": "https://bloxswaps.com/fr/users/7096309852",
+      "source": "bloxswaps",
+      "source_ad_id": "cmxhwj4zu3f6dma01ifrthhl9"
+    },
+    "0dbaa6db34961211ce3d4f37": {
+      "attempted_at_utc": "2026-12-05T13:02:36.566099+00:00",
+      "delivery_path": "recovered",
+      "listing_url": "https://bloxswaps.com/trade-mm2?trade-type=P2P&view=messages&with=danielrocks2020&id=647212073&name=shogun&ad=cmxaf7myy2bm2ma01y1te3gvp",
+      "owner_url": "https://bloxswaps.com/fr/users/647212073",
+      "source": "bloxswaps",
+      "source_ad_id": "cmxaf7myy2bm2ma01y1te3gvp"
+    },
+    "13380c31461052dc399c39c9": {
+      "attempted_at_utc": "2026-12-07T08:04:31.379084+00:00",
+      "delivery_path": "recovered",
+      "listing_url": "https://bloxswaps.com/trade-mm2?trade-type=P2P&view=messages&with=gabrielburffy&id=4335097439&name=Gahenn&ad=cmxczgcs82t70nm01v4a6w347",
+      "owner_url": "https://bloxswaps.com/fr/users/4335097439",
+      "source": "bloxswaps",
+      "source_ad_id": "cmxczgcs82t70nm01v4a6w347"
+    },
+    "23fabd79a7f5947c330f0662": {
+      "attempted_at_utc": "2026-12-10T07:06:06.615679+00:00",
+      "delivery_path": "recovered",
+      "listing_url": "https://bloxswaps.com/trade-mm2?trade-type=P2P&view=messages&with=YourGirlyPop079&id=11448516205&name=%E3%83%AC%E3%83%BB%E3%83%98%E3%83%BB%E3%83%9E&ad=cmxh7ougu3c9knr01xgkz7utr",
+      "owner_url": "https://bloxswaps.com/fr/users/11448516205",
+      "source": "bloxswaps",
+      "source_ad_id": "cmxh7ougu3c9knr01xgkz7utr"
+    },
+    "57c2ae3b0512e7241ed6fabe": {
+      "attempted_at_utc": "2026-12-12T06:17:05.898205+00:00",
+      "delivery_path": "recovered",
+      "listing_url": "https://bloxswaps.com/trade-mm2?trade-type=P2P&view=messages&with=Rodrigprokk34&id=2060330766&name=Rodri_J&ad=cmxk0t2mh3l59nr01xsvohz81",
+      "owner_url": "https://bloxswaps.com/fr/users/2060330766",
+      "source": "bloxswaps",
+      "source_ad_id": "cmxk0t2mh3l59nr01xsvohz81"
+    },
+    "e3a966503125904fb869fb2d": {
+      "attempted_at_utc": "2026-12-10T07:47:56.756667+00:00",
+      "delivery_path": "recovered",
+      "listing_url": "https://bloxswaps.com/trade-mm2?trade-type=P2P&view=messages&with=MoccaKittyCat123&id=7895305896&name=muffzz&ad=cmxdk0l6s2vv2m401zp7t1pwd",
+      "owner_url": "https://bloxswaps.com/fr/users/7895305896",
+      "source": "bloxswaps",
+      "source_ad_id": "cmxdk0l6s2vv2m401zp7t1pwd"
+    }
+  },
+  "version": 1
+}

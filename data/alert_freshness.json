@@ -1,0 +1,150 @@
+{
+  "schema_version": 1,
+  "window_days": 7,
+  "records": [
+    {
+      "listing_id": "0cd8fde9f6b12e4928bc368f",
+      "source_ad_id": "cmxkfkr5y3m6anj01f8v61aw4",
+      "feed_first_seen_at_utc": "2026-12-12T13:08:33.286000+00:00",
+      "scanner_first_seen_at_utc": "2026-12-12T13:08:42.393664+00:00",
+      "alerted_at_utc": "2026-12-12T13:08:43.063452+00:00",
+      "feed_age_at_alert_seconds": 10,
+      "scanner_observed_to_alert_seconds": 1
+    },
+    {
+      "listing_id": "8b63f0dcd042288853132c59",
+      "source_ad_id": "cmxkhe5k23mdpnj01y0uaqjko",
+      "feed_first_seen_at_utc": "2026-12-12T13:59:24.578000+00:00",
+      "scanner_first_seen_at_utc": "2026-12-12T13:59:29.169353+00:00",
+      "alerted_at_utc": "2026-12-12T13:59:29.843991+00:00",
+      "feed_age_at_alert_seconds": 5,
+      "scanner_observed_to_alert_seconds": 1
+    },
+    {
+      "listing_id": "bcbb2cf0259c5b8d77898d2b",
+      "source_ad_id": "cmxkib8vl3ly7m401w4ryn926",
+      "feed_first_seen_at_utc": "2026-12-12T14:25:08.529000+00:00",
+      "scanner_first_seen_at_utc": "2026-12-12T14:27:45.622261+00:00",
+      "alerted_at_utc": "2026-12-12T14:30:46.420799+00:00",
+      "feed_age_at_alert_seconds": 338,
+      "scanner_observed_to_alert_seconds": 181
+    },
+    {
+      "listing_id": "2f34d322782b881e7446bcd3",
+      "source_ad_id": "cmxkijglq3lzfm4018c6lburm",
+      "feed_first_seen_at_utc": "2026-12-12T14:31:31.790000+00:00",
+      "scanner_first_seen_at_utc": "2026-12-12T14:31:45.906120+00:00",
+      "alerted_at_utc": "2026-12-12T14:31:46.528350+00:00",
+      "feed_age_at_alert_seconds": 15,
+      "scanner_observed_to_alert_seconds": 1
+    },
+    {
+      "listing_id": "532764297dea1e38378dd4aa",
+      "source_ad_id": "cmxkis2su3m0rm401x6n4ug2i",
+      "feed_first_seen_at_utc": "2026-12-12T14:38:13.807000+00:00",
+      "scanner_first_seen_at_utc": "2026-12-12T14:38:42.452162+00:00",
+      "alerted_at_utc": "2026-12-12T14:38:43.303607+00:00",
+      "feed_age_at_alert_seconds": 29,
+      "scanner_observed_to_alert_seconds": 1
+    },
+    {
+      "listing_id": "1e4967f7dda55604f7db1f46",
+      "source_ad_id": "cmxkj2ago3msoma01go8wgjwm",
+      "feed_first_seen_at_utc": "2026-12-12T14:46:10.296000+00:00",
+      "scanner_first_seen_at_utc": "2026-12-12T14:59:11.732936+00:00",
+      "alerted_at_utc": "2026-12-12T14:59:15.514581+00:00",
+      "feed_age_at_alert_seconds": 785,
+      "scanner_observed_to_alert_seconds": 4
+    },
+    {
+      "listing_id": "14e1dd0b79659fd78a4bbda2",
+      "source_ad_id": "cmxkle65o3maqm401krfk8f2c",
+      "feed_first_seen_at_utc": "2026-12-12T15:51:23.821000+00:00",
+      "scanner_first_seen_at_utc": "2026-12-12T16:01:38.753234+00:00",
+      "alerted_at_utc": "2026-12-12T16:01:40.897383+00:00",
+      "feed_age_at_alert_seconds": 617,
+      "scanner_observed_to_alert_seconds": 2
+    },
+    {
+      "listing_id": "8ddfcd48ed68fe67cd66332d",
+      "source_ad_id": "cmxksdd7p3o1tnm01vwm5wrzw",
+      "feed_first_seen_at_utc": "2026-12-12T19:06:43.621000+00:00",
+      "scanner_first_seen_at_utc": "2026-12-12T19:07:13.553110+00:00",
+      "alerted_at_utc": "2026-12-12T19:07:14.337880+00:00",
+      "feed_age_at_alert_seconds": 31,
+      "scanner_observed_to_alert_seconds": 1
+    },
+    {
+      "listing_id": "0ccb5b971790c3f412d68ca6",
+      "source_ad_id": "cmxkse4fz3n2um401bp13fc2u",
+      "feed_first_seen_at_utc": "2026-12-12T19:07:18.912000+00:00",
+      "scanner_first_seen_at_utc": "2026-12-12T19:07:43.639747+00:00",
+      "alerted_at_utc": "2026-12-12T19:07:44.294185+00:00",
+      "feed_age_at_alert_seconds": 25,
+      "scanner_observed_to_alert_seconds": 1
+    },
+    {
+      "listing_id": "6dcf4643f6f67748fc7eaf78",
+      "source_ad_id": "cmxksdygs3n2qm40113dsfe6q",
+      "feed_first_seen_at_utc": "2026-12-12T19:07:11.165000+00:00",
+      "scanner_first_seen_at_utc": "2026-12-12T19:07:43.639747+00:00",
+      "alerted_at_utc": "2026-12-12T19:07:45.326153+00:00",
+      "feed_age_at_alert_seconds": 34,
+      "scanner_observed_to_alert_seconds": 2
+    },
+    {
+      "listing_id": "6360f5b9127f8c8097819a40",
+      "source_ad_id": "cmxksg6rj3n3am401peca40od",
+      "feed_first_seen_at_utc": "2026-12-12T19:08:55.231000+00:00",
+      "scanner_first_seen_at_utc": "2026-12-12T19:09:13.401338+00:00",
+      "alerted_at_utc": "2026-12-12T19:09:14.067177+00:00",
+      "feed_age_at_alert_seconds": 19,
+      "scanner_observed_to_alert_seconds": 1
+    },
+    {
+      "listing_id": "c590c5b326f44eeb49871908",
+      "source_ad_id": "cmxitq3fs3hepma01twu8vyyt",
+      "feed_first_seen_at_utc": "2026-12-12T19:10:52.881000+00:00",
+      "scanner_first_seen_at_utc": "2026-12-11T10:09:25.296573+00:00",
+      "alerted_at_utc": "2026-12-12T19:11:46.739315+00:00",
+      "feed_age_at_alert_seconds": 54,
+      "scanner_observed_to_alert_seconds": 118941
+    },
+    {
+      "listing_id": "80b95c49161083a159fe1e4f",
+      "source_ad_id": "cmxkslxqp3nn4nj01dmluxuzt",
+      "feed_first_seen_at_utc": "2026-12-12T19:13:23.474000+00:00",
+      "scanner_first_seen_at_utc": "2026-12-12T19:13:38.231236+00:00",
+      "alerted_at_utc": "2026-12-12T19:13:39.052764+00:00",
+      "feed_age_at_alert_seconds": 16,
+      "scanner_observed_to_alert_seconds": 1
+    },
+    {
+      "listing_id": "47a16751f08979848950f54f",
+      "source_ad_id": "cmxksmv5x3nn6nj014dax14yc",
+      "feed_first_seen_at_utc": "2026-12-12T19:14:06.789000+00:00",
+      "scanner_first_seen_at_utc": "2026-12-12T19:14:38.580770+00:00",
+      "alerted_at_utc": "2026-12-12T19:14:39.438785+00:00",
+      "feed_age_at_alert_seconds": 33,
+      "scanner_observed_to_alert_seconds": 1
+    },
+    {
+      "listing_id": "4219e5c09916270f8ca489c9",
+      "source_ad_id": "cmxksnoeg3nsynr01bp663u6k",
+      "feed_first_seen_at_utc": "2026-12-12T19:14:44.680000+00:00",
+      "scanner_first_seen_at_utc": "2026-12-12T19:15:29.561983+00:00",
+      "alerted_at_utc": "2026-12-12T19:15:30.499513+00:00",
+      "feed_age_at_alert_seconds": 46,
+      "scanner_observed_to_alert_seconds": 1
+    },
+    {
+      "listing_id": "8d5b14003b289bd97b3c8c46",
+      "source_ad_id": "cmxkt2vvd3n69m4011sbuq6no",
+      "feed_first_seen_at_utc": "2026-12-12T19:26:34.202000+00:00",
+      "scanner_first_seen_at_utc": "2026-12-12T19:33:47.057064+00:00",
+      "alerted_at_utc": "2026-12-12T19:33:48.531864+00:00",
+      "feed_age_at_alert_seconds": 434,
+      "scanner_observed_to_alert_seconds": 1
+    }
+  ]
+}
