@@ -534,6 +534,19 @@ class StateValidationTests(IsolatedDataTestCase):
                 "ads": {"ad-1": {"created_at": now - 100, "updated_at": now - 10}},
             },
             "maintenance_alerts.json": {"telegram-preflight": now - 30},
+            "alert_freshness.json": {
+                "schema_version": 1,
+                "window_days": 7,
+                "records": [{
+                    "listing_id": "trade-1",
+                    "source_ad_id": "ad-1",
+                    "feed_first_seen_at_utc": "2026-12-10T00:00:00+00:00",
+                    "scanner_first_seen_at_utc": "2026-12-11T00:00:00+00:00",
+                    "alerted_at_utc": "2026-12-12T00:00:00+00:00",
+                    "feed_age_at_alert_seconds": 172800,
+                    "scanner_observed_to_alert_seconds": 86400,
+                }],
+            },
         }
         for name, document in docs.items():
             (self.root / name).write_text(json.dumps(document), encoding="utf-8")
