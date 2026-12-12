@@ -6854,7 +6854,8 @@ def append_history(listing, op):
         "owner_url": listing.get("owner_url", ""),
     })
     atomic_write_text(HISTORY_FILE, buffer.getvalue())
-    append_alert_freshness(ALERT_FRESHNESS_FILE, listing, alerted_at=alerted_at)
+    if listing.get("source") != "discord":
+        append_alert_freshness(ALERT_FRESHNESS_FILE, listing, alerted_at=alerted_at)
 
 
 def record_success():
