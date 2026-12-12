@@ -13,6 +13,11 @@ from pathlib import Path
 from typing import Any
 from urllib.parse import urlsplit
 
+try:
+    from .alert_freshness import validate_alert_freshness_document
+except ImportError:  # Support direct execution: python tools/validate_state.py
+    from alert_freshness import validate_alert_freshness_document
+
 REQUIRED_MARKET_TABLES = {
     "market_snapshots",
     "market_values",
@@ -336,8 +341,14 @@ def validate_state(directory: str | Path, *, require_cache: bool = False) -> lis
                 errors.append("metrics daily row must be an object")
                 break
             if any(type(row.get(field, 0)) is not int or row.get(field, 0) < 0
-                   for field in ("scans", "scan_failures", "alerts_sent", "alerts_deferred",
-                                 "rblxvalue_requests", "key_blocked_seconds", "parse_empty")):
+                   for field in (
+                       "scans", "scan_failures", "alerts_sent", "alerts_deferred",
+                       "rblxvalue_requests", "key_blocked_seconds", "parse_empty",
+                       "watch_index_size", "oldest_watch_age_minutes",
+                       "feed_age_at_alert_seconds_total", "feed_age_at_alert_samples",
+                       "scanner_observed_to_alert_seconds_total",
+                       "scanner_observed_to_alert_samples",
+                   )):
                 errors.append("metrics contains an invalid counter")
                 break
             blockers = row.get("cash_blockers", {})
@@ -358,6 +369,12 @@ def validate_state(directory: str | Path, *, require_cache: bool = False) -> lis
             ):
                 errors.append("metrics contains invalid cash blocker groups")
                 break
+
+    alert_freshness_path = root / "alert_freshness.json"
+    if alert_freshness_path.exists():
+        errors.extend(
+            validate_alert_freshness_document(documents.get("alert_freshness.json"))
+        )
 
     pending_schedule = documents.get("pending_recheck_schedule.json")
     pending_schedule_path = root / "pending_recheck_schedule.json"
@@ -576,6 +593,7 @@ CHECKPOINT_STATE_FILES = {
     "first_seen_ads.json",
     "watch_ads.json",
     "maintenance_alerts.json",
+    "alert_freshness.json",
 }
 MAX_CHECKPOINT_IDS = 50_000
 

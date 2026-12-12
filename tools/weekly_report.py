@@ -9,14 +9,65 @@ from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
 from tools.cash_market import load_robase_price_catalog
+from tools.alert_freshness import validate_alert_freshness_document
 from tools.next_to_verify import format_blockers
 from tools.preflight import collect_preflight_checks
 from tools.scanner_config import CONFIG
 from tools.telegram_transport import TELEGRAM_OPENER
 
 DATA_DIR = Path("data")
+MAX_ALERT_AGE_ROWS = 35
 
-def build_report(metrics, discord_status=None, key_state=None, daily_limit=60, now=None, cash_summary=None, blocker_summary=None, preflight_checks=None, ineligible_summary=None):
+
+def _format_age_seconds(seconds):
+    if type(seconds) is not int or seconds < 0:
+        return "unknown"
+    days, remainder = divmod(seconds, 86400)
+    hours, remainder = divmod(remainder, 3600)
+    minutes, secs = divmod(remainder, 60)
+    if days:
+        return f"{days}d {hours}h"
+    if hours:
+        return f"{hours}h {minutes}m"
+    if minutes:
+        return f"{minutes}m {secs}s"
+    return f"{secs}s"
+
+
+def build_alert_age_details(records, *, now=None):
+    if records is None:
+        return "Per-offer alert age (7d): unavailable (invalid state)"
+    current = now or datetime.now(UTC)
+    cutoff = current - timedelta(days=7)
+    recent = []
+    for record in records:
+        try:
+            alerted_at = datetime.fromisoformat(
+                record["alerted_at_utc"].replace("Z", "+00:00")
+            )
+        except (AttributeError, KeyError, TypeError, ValueError):
+            continue
+        if alerted_at.tzinfo is None:
+            continue
+        alerted_at = alerted_at.astimezone(UTC)
+        if cutoff <= alerted_at <= current + timedelta(minutes=5):
+            recent.append((alerted_at, record))
+    if not recent:
+        return "Per-offer alert age (7d): no verified alert records"
+    recent.sort(key=lambda pair: pair[0], reverse=True)
+    lines = []
+    for _alerted_at, record in recent[:MAX_ALERT_AGE_ROWS]:
+        identifier = str(record.get("listing_id") or record.get("source_ad_id") or "unknown")[-8:]
+        feed_age = _format_age_seconds(record.get("feed_age_at_alert_seconds"))
+        scanner_age = _format_age_seconds(record.get("scanner_observed_to_alert_seconds"))
+        lines.append(f"{identifier}: feed {feed_age}; scanner delay {scanner_age}")
+    omitted = len(recent) - len(lines)
+    if omitted:
+        lines.append(f"+{omitted} more retained in alert_freshness.json")
+    return "Per-offer alert age (7d):\n" + "\n".join(lines)
+
+
+def build_report(metrics, discord_status=None, key_state=None, daily_limit=60, now=None, cash_summary=None, blocker_summary=None, preflight_checks=None, ineligible_summary=None, alert_age_records=None):
     current = now or datetime.now(UTC)
     days = [(current.date() - timedelta(days=i)).isoformat() for i in range(6, -1, -1)]
     rows = [metrics.get(day, {}) for day in days]
@@ -36,29 +87,18 @@ def build_report(metrics, discord_status=None, key_state=None, daily_limit=60, n
     scanner_age_total = sum(int(row.get("scanner_observed_to_alert_seconds_total", 0)) for row in rows)
     scanner_age_samples = sum(int(row.get("scanner_observed_to_alert_samples", 0)) for row in rows)
 
-    def format_age(seconds):
-        value = max(0, int(round(seconds)))
-        days, remainder = divmod(value, 86400)
-        hours, remainder = divmod(remainder, 3600)
-        minutes, secs = divmod(remainder, 60)
-        if days:
-            return f"{days}d {hours}h"
-        if hours:
-            return f"{hours}h {minutes}m"
-        if minutes:
-            return f"{minutes}m {secs}s"
-        return f"{secs}s"
 
     if feed_age_samples or scanner_age_samples:
         offer_age_summary = (
             f"Alert age (7d): avg feed age "
-            f"{format_age(feed_age_total / feed_age_samples) if feed_age_samples else 'unknown'} "
+            f"{_format_age_seconds(int(round(feed_age_total / feed_age_samples))) if feed_age_samples else 'unknown'} "
             f"(n={feed_age_samples}); avg scanner-observed delay "
-            f"{format_age(scanner_age_total / scanner_age_samples) if scanner_age_samples else 'unknown'} "
-            f"(n={scanner_age_samples}); per-alert seconds in history.csv"
+            f"{_format_age_seconds(int(round(scanner_age_total / scanner_age_samples))) if scanner_age_samples else 'unknown'} "
+            f"(n={scanner_age_samples}); per-offer details below"
         )
     else:
         offer_age_summary = "Alert age (7d): unavailable (no verified samples)"
+    offer_age_details = build_alert_age_details(alert_age_records, now=current)
     watch_samples = [
         (day, int(metrics[day]["watch_index_size"]))
         for day in days
@@ -90,6 +130,7 @@ def build_report(metrics, discord_status=None, key_state=None, daily_limit=60, n
             f"Last 7 days alerts: {trend}\n"
             f"{watch_summary}"
             f"\n{offer_age_summary}"
+            f"\n{offer_age_details}"
             + (f"\n\n{blocker_summary}" if blocker_summary else "")
             + (f"\n\n{ineligible_summary}" if ineligible_summary else "")
             + ("\n\nPreflight checks: " + "; ".join(preflight_checks) if preflight_checks else "\n\nPreflight checks: PASS"))
@@ -181,6 +222,16 @@ def main():
     except (OSError, ValueError): discord = None
     try: key = json.loads((data / "api_key_blocked.json").read_text(encoding="utf-8"))
     except (OSError, ValueError): key = None
+    freshness_path = data / "alert_freshness.json"
+    if freshness_path.exists():
+        try:
+            freshness_document = json.loads(freshness_path.read_text(encoding="utf-8"))
+            freshness_errors = validate_alert_freshness_document(freshness_document)
+            alert_age_records = None if freshness_errors else freshness_document["records"]
+        except (OSError, ValueError, TypeError, KeyError):
+            alert_age_records = None
+    else:
+        alert_age_records = []
     cash_filter = os.environ.get("CASH_FILTER", "false").strip().casefold() in {"1", "true", "yes", "on"}
     cash_summary = "catalogue unavailable"
     blocker_summary = None
@@ -213,6 +264,7 @@ def main():
         metrics, discord, key, CONFIG.rblxvalue_daily_request_limit,
         cash_summary=cash_summary, blocker_summary=blocker_summary,
         preflight_checks=preflight_checks, ineligible_summary=ineligible_summary,
+        alert_age_records=alert_age_records,
     )
     print("[weekly-report] " + report.replace("\n", " | "))
     token, chat = os.environ.get("TELEGRAM_BOT_TOKEN", ""), os.environ.get("TELEGRAM_CHAT_ID", "")

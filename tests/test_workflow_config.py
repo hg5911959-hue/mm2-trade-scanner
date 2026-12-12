@@ -347,6 +347,9 @@ class WorkflowReliabilityTests(IsolatedDataTestCase):
         self.assertIn("state-artifact/data/last_successful_scan.json", workflow)
         self.assertIn("refs/remotes/origin/state:data/last_successful_scan.json", workflow)
         self.assertIn("Durable last_successful_scan timestamp does not match", workflow)
+        artifact = workflow.split("      - name: Prepare state artifact", 1)[1].split("      - name:", 1)[0]
+        self.assertIn("state-bundle/data/history.csv", artifact)
+        self.assertNotIn("rm -f state-bundle/data/alert_freshness.json", artifact)
 
     def test_api_safety_ledger_is_persisted_when_scan_fails_without_replacing_cache(self):
         workflow = (ROOT / ".github/workflows/scan.yml").read_text(encoding="utf-8")
@@ -379,7 +382,7 @@ class WorkflowReliabilityTests(IsolatedDataTestCase):
         for filename in (
             "alerted.json", "telegram_uncertain.json", "telegram_uncertain_context.json",
             "seen_ads.json", "pending_recheck.json", "pending_recheck_schedule.json",
-            "first_seen_ads.json", "watch_ads.json", "maintenance_alerts.json",
+            "first_seen_ads.json", "watch_ads.json", "maintenance_alerts.json", "alert_freshness.json",
         ):
             self.assertIn(filename, checkpoint)
         for forbidden in (
