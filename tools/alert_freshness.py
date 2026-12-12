@@ -108,8 +108,9 @@ def validate_alert_freshness_document(document: object) -> list[str]:
         ):
             errors.append("alert freshness identifiers are invalid")
             break
-        alerted_at = _parse_utc(record.get("alerted_at_utc"))
-        if alerted_at is None:
+        alerted_value = record.get("alerted_at_utc")
+        alerted_at = _parse_utc(alerted_value)
+        if not isinstance(alerted_value, str) or alerted_at is None:
             errors.append("alert freshness alert timestamp is invalid")
             break
         feed_at = record.get("feed_first_seen_at_utc")
@@ -128,12 +129,13 @@ def validate_alert_freshness_document(document: object) -> list[str]:
             if age is not None and (type(age) is not int or age < 0 or age > 10 * 365 * 86400):
                 errors.append("alert freshness age value is invalid")
                 break
-            if age is not None and not timestamp:
-                errors.append("alert freshness age has no corresponding first-seen timestamp")
-                break
-            if age is not None and _age_seconds(timestamp, record["alerted_at_utc"]) != age:
-                errors.append("alert freshness age does not match its timestamps")
-                break
+            if age is not None:
+                if not isinstance(timestamp, str) or not timestamp:
+                    errors.append("alert freshness age has no corresponding first-seen timestamp")
+                    break
+                if _age_seconds(timestamp, alerted_value) != age:
+                    errors.append("alert freshness age does not match its timestamps")
+                    break
         if errors:
             break
         key = (listing_id, record["alerted_at_utc"])
