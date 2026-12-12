@@ -7,7 +7,8 @@ from pathlib import Path
 
 FIELDS = ("scans", "scan_failures", "alerts_sent", "alerts_deferred",
           "alerts_digest_messages", "alerts_digest_items",
-          "rblxvalue_requests", "key_blocked_seconds", "parse_empty")
+          "rblxvalue_requests", "key_blocked_seconds", "parse_empty",
+          "watch_index_size", "oldest_watch_age_minutes")
 
 DEFAULT_METRICS_FILE = Path("data/metrics.json")
 
