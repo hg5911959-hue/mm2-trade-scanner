@@ -155,8 +155,12 @@ def append_alert_freshness(
         raise ValueError("alert freshness clock must be UTC-aware")
     record = build_alert_freshness_record(listing, alerted_at=alerted_at)
     record_time = _parse_utc(record["alerted_at_utc"])
-    if record_time is None or record_time > current + timedelta(minutes=5):
-        raise ValueError("alert freshness alert timestamp is future-dated")
+    if (
+        record_time is None
+        or record_time > current + timedelta(minutes=5)
+        or record_time < current - timedelta(days=WINDOW_DAYS)
+    ):
+        raise ValueError("alert freshness alert timestamp is outside the valid window")
     if path.exists():
         try:
             document = json.loads(path.read_text(encoding="utf-8"))
