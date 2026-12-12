@@ -125,6 +125,16 @@ python tools/check_discord_import.py discord-messages.json
 
 The checker validates the schema and row cap and reports the file size. It warns above 45 KB to leave headroom below GitHub's 48 KB secret limit. Paste the JSON file contents into either secret in **Settings → Secrets and variables → Actions**, save, and run the scanner. Keep each secret below the size limit. The workflow records only the newest-message timestamp and a stale flag; if the newest imported message is older than 48 hours, it logs `[discord-manual] import is stale` and includes that status in the weekly report without sending a per-scan alert.
 
+## Uncertain Telegram deliveries — manual review only
+
+The files `data/telegram_uncertain.json` and `data/telegram_uncertain_context.json` are safety state, not a retry queue. A read-only review design and operator procedure are documented in [docs/telegram-quarantine-review.md](telegram-quarantine-review.md).
+
+- Never delete, edit, reset, or bulk-reconcile an unresolved ID.
+- Never automatically resend an uncertain message. A timeout or lost response does not prove Telegram rejected the send.
+- A report must read the state files only and write its output somewhere outside durable scanner state.
+- If evidence is incomplete or the Telegram result is ambiguous, leave the ID and its context quarantined.
+- The existing maintenance-alert cooldown and confirmed-delivery reconciliation behavior must remain unchanged.
+
 ## Daily metrics and weekly health report
 
 - `data/metrics.json` stores UTC daily counters: scans, scan failures, sent/deferred alerts, RBLXValue requests, breaker duration and empty parses. It is written atomically and retains the latest 14 days. It is optional during state validation for compatibility with existing state branches.
