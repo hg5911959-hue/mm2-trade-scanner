@@ -563,7 +563,7 @@ class WorkflowReliabilityTests(IsolatedDataTestCase):
     def test_chroma_refresh_has_live_schema_and_freshness_canaries(self):
         workflow = (ROOT / ".github/workflows/robase-chromas-7d-refresh.yml").read_text(encoding="utf-8")
         for required in (
-            'assert len(rows) == 222',
+            'assert isinstance(rows, list) and len(rows) == 222',
             'row.get("price_basis") == "chromas_gg_7d_price"',
             'market = (row.get("marketplace_prices") or {}).get("chromas.gg")',
             'assert isinstance(sold, int) and sold >= 0',
