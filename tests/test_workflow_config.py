@@ -560,6 +560,17 @@ class WorkflowReliabilityTests(IsolatedDataTestCase):
         self.assertIn("group: robase-pricing-tests-${{ github.event.pull_request.number || github.ref }}", workflow)
         self.assertIn("cancel-in-progress: ${{ github.event_name == 'pull_request' }}", workflow)
 
+    def test_chroma_refresh_has_live_schema_and_freshness_canaries(self):
+        workflow = (ROOT / ".github/workflows/robase-chromas-7d-refresh.yml").read_text(encoding="utf-8")
+        for required in (
+            'assert len(rows) == 222',
+            'row.get("price_basis") == "chromas_gg_7d_price"',
+            'market = (row.get("marketplace_prices") or {}).get("chromas.gg")',
+            'assert isinstance(sold, int) and sold >= 0',
+            'assert catalog["cash_eligible_count"] >= 8',
+        ):
+            self.assertIn(required, workflow)
+
     def test_robase_live_refresh_is_scoped_to_price_source_and_loader_changes(self):
         workflow = (ROOT / ".github/workflows/robase-pricing-tests.yml").read_text(encoding="utf-8")
         gate = workflow.split('if printf \'%s\\n\' "$changed_files" | grep -Fxq', 1)[1].split("; then", 1)[0]
