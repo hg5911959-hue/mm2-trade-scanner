@@ -28,11 +28,11 @@ class BudgetWarningNotifierTests(IsolatedDataTestCase):
         self.state = root / "rblxvalue_budget_warning.json"
         self.persisted = []
 
-    def write_ledger(self, timestamps, *, updated_at=NOW):
+    def write_ledger(self, timestamps, *, updated_at=NOW, limit=30):
         self.ledger.write_text(json.dumps({
             "schema_version": 1,
             "window": "rolling_24_hours",
-            "limit": 60,
+            "limit": limit,
             "request_timestamps_epoch": timestamps,
             "request_workflows": ["RBLXValue Daily Weapon History"] * len(timestamps),
             "request_counts_by_workflow": {"RBLXValue Daily Weapon History": len(timestamps)},
@@ -61,6 +61,44 @@ class BudgetWarningNotifierTests(IsolatedDataTestCase):
         ]
         self.write_ledger(stamps)
         self.assertEqual(load_rolling_request_count(self.ledger, now=NOW), 2)
+
+    def test_rolling_count_accepts_legacy_hard_limit_ledger(self):
+        self.write_ledger([NOW.timestamp() - 5], limit=60)
+        self.assertEqual(load_rolling_request_count(self.ledger, now=NOW), 1)
+
+    def test_invalid_budget_limit_fails_closed(self):
+        for invalid_limit in (29, 31, 61):
+            with self.subTest(limit=invalid_limit):
+                self.write_ledger([NOW.timestamp()], limit=invalid_limit)
+                with self.assertRaisesRegex(ValueError, "schema"):
+                    load_rolling_request_count(self.ledger, now=NOW)
+
+    def test_100_percent_warning_persists_and_is_not_resent_after_restart(self):
+        self.write_ledger([NOW.timestamp() - index for index in range(30)], limit=30)
+        sent = []
+
+        def send(_token, _chat, message):
+            sent.append(message)
+            self.assertIn("30/30 (100%)", message)
+            self.assertIn("30/30", message)
+            return {"ok": True, "result": {"message_id": 777}}
+
+        first = process_budget_warning(
+            self.ledger, self.state, now=NOW, token="test-token", chat_id="test-chat",
+            send_message=send,
+            persist_state=lambda path: self.persisted.append(json.loads(path.read_text(encoding="utf-8"))),
+        )
+        self.assertEqual(first["status"], "sent")
+        self.assertEqual(first["bucket"], 100)
+        self.assertEqual(len(sent), 1)
+        self.assertIsNone(json.loads(self.state.read_text(encoding="utf-8"))["pending"])
+
+        second = process_budget_warning(
+            self.ledger, self.state, now=NOW, token="test-token", chat_id="test-chat",
+            send_message=send, persist_state=lambda _path: None,
+        )
+        self.assertEqual(second["status"], "not_needed")
+        self.assertEqual(len(sent), 1)
 
     def test_stale_ledger_fails_closed(self):
         self.write_ledger([NOW.timestamp()] * 24, updated_at=NOW - timedelta(hours=37))
