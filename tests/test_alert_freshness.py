@@ -158,6 +158,13 @@ class AlertFreshnessHistoryTests(IsolatedDataTestCase):
                 "window_days": 7,
                 "records": [old_record],
             }), encoding="utf-8")
+            stale = append_alert_freshness(
+                path,
+                {"id": "stale-trade"},
+                alerted_at=old_alerted,
+                now=now,
+            )
+            self.assertEqual(stale["records"], [])
             listing = {
                 "id": "new-trade",
                 "source_ad_id": "new-post",
