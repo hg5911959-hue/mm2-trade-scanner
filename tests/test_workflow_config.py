@@ -69,7 +69,7 @@ class WorkflowReliabilityTests(IsolatedDataTestCase):
 
     def test_watchdog_reenables_all_scheduled_workflows_but_respects_manual_disable(self):
         watchdog = (ROOT / ".github/workflows/watchdog-scheduler.yml").read_text(encoding="utf-8")
-        enable_job = watchdog.split("  enable-schedules:\\n", 1)[1].split("  watchdog:\\n", 1)[0]
+        enable_job = watchdog.split("  enable-schedules:\n", 1)[1].split("  watchdog:\n", 1)[0]
         expected = (
             "scan-scheduler.yml",
             "watchdog-scheduler.yml",
