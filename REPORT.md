@@ -10,7 +10,7 @@ PR #384 exact-head CI completed successfully:
 - Repository Ruff correctness checks passed.
 - Configured mypy checks passed.
 - Dashboard JavaScript validation passed.
-- The data-directory hash remained unchanged.
+- The data-directory hash remained unchanged. The post-merge main run [#48907599691](https://github.com/hg5911959-hue/mm2-trade-scanner/actions/runs/48907599691) independently passed the same 1,172-test suite twice and all checks.
 
 The 1,015-versus-1,016 test-count discrepancy in the older report is historical and superseded by later full-suite runs. Baseline test suite: **387 tests** (before-v13 historical baseline, not the current suite size).
 
