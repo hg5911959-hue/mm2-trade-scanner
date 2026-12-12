@@ -41,6 +41,15 @@ class MetricsReportTests(IsolatedDataTestCase):
         self.assertIn("oldest watched offer: 3.0h", report)
         self.assertNotIn("\\n", report)
 
+    def test_report_uses_latest_available_watch_age_when_today_has_no_scan(self):
+        report = build_report(
+            {
+                "2026-11-12": {"watch_index_size": 150, "oldest_watch_age_minutes": 90},
+            },
+            now=datetime(2026, 11, 13, tzinfo=timezone.utc),
+        )
+        self.assertIn("oldest watched offer: 1.5h", report)
+
     def test_report_marks_watch_growth_unavailable_without_samples(self):
         report = build_report({}, now=datetime(2026, 11, 13, tzinfo=timezone.utc))
         self.assertIn("Watch index growth: unavailable", report)
