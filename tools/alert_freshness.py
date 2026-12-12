@@ -161,12 +161,8 @@ def append_alert_freshness(
         raise ValueError("alert freshness temporary path is a symlink")
     record = build_alert_freshness_record(listing, alerted_at=alerted_at)
     record_time = _parse_utc(record["alerted_at_utc"])
-    if (
-        record_time is None
-        or record_time > current + timedelta(minutes=5)
-        or record_time < current - timedelta(days=WINDOW_DAYS)
-    ):
-        raise ValueError("alert freshness alert timestamp is outside the valid window")
+    if record_time is None or record_time > current + timedelta(minutes=5):
+        raise ValueError("alert freshness alert timestamp is invalid or future-dated")
     if path.exists():
         try:
             if path.stat().st_size > MAX_STATE_BYTES:
