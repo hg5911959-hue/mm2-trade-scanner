@@ -66,6 +66,8 @@ class WorkflowReliabilityTests(IsolatedDataTestCase):
         self.assertIn("Actions: Read and write only", operations)
         self.assertNotIn("Contents: read and write", operations)
         self.assertIn("mm2-trade-scanner-v2", operations)
+        self.assertIn("independently verified", operations)
+        self.assertNotIn("cron-job.org's secret configuration only", operations)
 
     def test_watchdog_reenables_all_scheduled_workflows_but_respects_manual_disable(self):
         watchdog = (ROOT / ".github/workflows/watchdog-scheduler.yml").read_text(encoding="utf-8")
