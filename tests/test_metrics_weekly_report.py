@@ -4,7 +4,7 @@ from pathlib import Path
 from datetime import datetime, timezone
 from unittest.mock import patch
 from tools.metrics import update_metrics
-from tools.weekly_report import build_report, send_report
+from tools.weekly_report import build_ineligible_weapon_summary, build_report, send_report
 
 
 class MetricsReportTests(IsolatedDataTestCase):
@@ -26,6 +26,46 @@ class MetricsReportTests(IsolatedDataTestCase):
         self.assertIn("Alerts sent: 8 | deferred: 3", report)
         self.assertIn("12/60", report)
         self.assertIn("fresh", report)
+
+    def test_ineligible_weapon_summary_reports_missing_price_and_low_sales(self):
+        items = {}
+        identities = {}
+        for index in range(222):
+            slug = f"item-{index}"
+            items[slug] = {
+                "name": f"Item {index}",
+                "cash_price_usd": 10.0,
+                "selected_marketplace": "chromas.gg",
+                "price_sample_count": 3,
+                "status": "verified",
+            }
+            if index < 214:
+                identities[slug] = {
+                    "robase_slug": slug,
+                    "robase_name": f"Weapon {index}",
+                    "bloxswaps_type": "knife" if index % 2 else "gun",
+                }
+        for index in range(24):
+            row = items[f"item-{index}"]
+            row["cash_price_usd"] = None
+            row["selected_marketplace"] = None
+            row["price_sample_count"] = 0
+        for index in range(24, 28):
+            items[f"item-{index}"]["price_sample_count"] = 2
+        summary = build_ineligible_weapon_summary(
+            {"expected_count": 222, "items_by_slug": items}, identities
+        )
+        self.assertIn("186/214 eligible; 28 ineligible", summary)
+        self.assertIn("No Chroma.gg Price (7d) (24)", summary)
+        self.assertIn("Fewer than 3 completed sales (4)", summary)
+        self.assertIn("Weapon 0", summary)
+        self.assertIn("Weapon 24 (2/3 sales)", summary)
+
+    def test_ineligible_weapon_summary_fails_closed_on_incomplete_identity_map(self):
+        with self.assertRaisesRegex(RuntimeError, "complete 222-item"):
+            build_ineligible_weapon_summary(
+                {"expected_count": 222, "items_by_slug": {}}, {}
+            )
 
     def test_report_with_empty_metrics(self):
         self.assertIn("Scan success: 0.0%", build_report({}, now=datetime(2026, 11, 13, tzinfo=timezone.utc)))
