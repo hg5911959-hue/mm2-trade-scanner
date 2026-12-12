@@ -67,6 +67,7 @@ from tools.html_tree import (
     walk_nodes,
 )
 from tools.metrics import update_metrics
+from tools.alert_freshness import append_alert_freshness
 from tools.alert_policy import rank_and_split
 from tools.cash_market import calculate_cash_side, cash_profit_bounds, normalize_cash_name, cash_price_is_fresh, strict_quantity
 from tools.robase_identity import build_robase_bloxswaps_map
@@ -158,6 +159,7 @@ RBLXVALUE_KEY_HEALTH_INTERVAL_SECONDS = 6 * 60 * 60
 RBLXVALUE_KEY_HEALTH_RETRY_SECONDS = 3 * 60 * 60
 FAILURE_FILE = Path("data/failure_state.json")
 HISTORY_FILE = Path("data/history.csv")
+ALERT_FRESHNESS_FILE = Path("data/alert_freshness.json")
 MAX_SEEN_ADS = 50000
 MAX_ALERTED = MAX_SEEN_ADS
 ALERTED_FILE = Path("data/alerted.json")
@@ -6852,6 +6854,7 @@ def append_history(listing, op):
         "owner_url": listing.get("owner_url", ""),
     })
     atomic_write_text(HISTORY_FILE, buffer.getvalue())
+    append_alert_freshness(ALERT_FRESHNESS_FILE, listing, alerted_at=alerted_at)
 
 
 def record_success():
