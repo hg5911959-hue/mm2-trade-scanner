@@ -288,8 +288,9 @@ def deliver_opportunity(
         context.append_history(listing, opportunity)
 
     scanner_first_seen_raw = (
-        listing.get("scanner_first_seen_at_utc")
-        or listing.get("first_seen_at_utc")
+        listing.get("first_seen_at_utc")
+        if listing.get("source") == "discord"
+        else listing.get("scanner_first_seen_at_utc") or listing.get("first_seen_at_utc")
     )
     feed_first_seen_raw = (
         listing.get("feed_first_seen_at_utc")
@@ -299,13 +300,13 @@ def deliver_opportunity(
     refreshed_ts = context.parse_feed_timestamp(feed_first_seen_raw)
     alerted_ts = context.parse_feed_timestamp(listing["alerted_at_utc"])
     detection_latency = (
-        max(0.0, alerted_ts - first_seen_ts)
-        if first_seen_ts is not None and alerted_ts is not None
+        alerted_ts - first_seen_ts
+        if first_seen_ts is not None and alerted_ts is not None and alerted_ts >= first_seen_ts
         else None
     )
     refresh_latency = (
-        max(0.0, alerted_ts - refreshed_ts)
-        if refreshed_ts is not None and alerted_ts is not None
+        alerted_ts - refreshed_ts
+        if refreshed_ts is not None and alerted_ts is not None and alerted_ts >= refreshed_ts
         else None
     )
     detection_label = f"{detection_latency:.2f}s" if detection_latency is not None else "unknown"
