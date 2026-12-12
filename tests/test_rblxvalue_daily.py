@@ -22,6 +22,40 @@ class RBLXValueDailyTests(IsolatedDataTestCase):
         return {"robase_slug":slug,"robase_name":name,"bloxswaps_slug":slug,"bloxswaps_rarity":rarity,"bloxswaps_type":kind,"bloxswaps_chroma":chroma}
     def source(self, name="Bat", slug="bat", category="godly", kind="Knife", **extra):
         return {"name":name,"slug":slug,"category":category,"type":kind,"value":155,"value_source_a":150,"value_source_b":160,"stability":"Stable","demand":5,"rarity":4,"range":"150-165","last_updated":"2026-11-25 05:00:00",**extra}
+    def test_fetch_dataset_uses_canonical_response_fixtures_and_detects_schema_drift(self):
+        fixture_dir = Path(__file__).parent / "fixtures"
+        meta = json.loads((fixture_dir / "rblxvalue_meta_response.json").read_text(encoding="utf-8"))
+        sample = json.loads((fixture_dir / "rblxvalue_item_response.json").read_text(encoding="utf-8"))
+        items = [
+            {**sample, "name": f"Weapon {index}", "slug": f"weapon-{index}"}
+            for index in range(214)
+        ]
+        client = RBLXValueClient("fixture-key")
+        with patch.object(daily, "PAGE_SIZE", 214), patch.object(
+            client, "_get_json", side_effect=[meta, {"items": items}]
+        ):
+            fetched, metadata = client.fetch_dataset()
+        self.assertEqual(len(fetched), 214)
+        self.assertEqual(metadata["total_items"], 214)
+
+        for field in ("value_source_b", "stability"):
+            changed = [dict(item) for item in items]
+            for item in changed:
+                item.pop(field, None)
+            with self.subTest(field=field), patch.object(
+                daily, "PAGE_SIZE", 214
+            ), patch.object(client, "_get_json", side_effect=[meta, {"items": changed}]):
+                with self.assertRaisesRegex(daily.RblxValueSchemaError, field):
+                    client.fetch_dataset()
+
+        changed = [dict(item) for item in items]
+        changed[0].pop("category")
+        with patch.object(daily, "PAGE_SIZE", 214), patch.object(
+            client, "_get_json", side_effect=[meta, {"items": changed}]
+        ):
+            with self.assertRaisesRegex(daily.RblxValueSchemaError, "category"):
+                client.fetch_dataset()
+
     def test_exact_name_category_and_type_match(self):
         self.assertEqual(len(candidate_matches(self.identity(),[self.source()])),1)
 

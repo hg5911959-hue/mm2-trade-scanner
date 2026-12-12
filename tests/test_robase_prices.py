@@ -76,6 +76,18 @@ class RobasePriceParserTests(IsolatedDataTestCase):
             {"https://robase.gg/item/harvester", "https://robase.gg/item/chroma-emberscythe"},
         )
 
+    def test_canonical_chroma_7d_detail_fixture_preserves_required_schema(self):
+        fixture = Path(__file__).parent / "fixtures" / "chroma_7d_item_detail.html"
+        html = fixture.read_text(encoding="utf-8")
+        item = _parse_item_detail(
+            "https://robase.gg/item/sweet", html, "2026-11-26T12:00:00Z"
+        )
+        self.assertEqual(item["price_basis"], "chromas_gg_7d_price")
+        self.assertEqual(item["selected_marketplace"], "chromas.gg")
+        self.assertEqual(item["cash_price_usd"], 2.80)
+        self.assertEqual(item["selected_marketplace_sold_7d"], 86)
+        self.assertEqual(set(item["marketplace_prices"]), {"chromas.gg"})
+
     def test_item_detail_uses_chromas_gg_price_7d_only_even_when_starpets_is_cheaper(self):
         html = """
         <main>

@@ -63,6 +63,42 @@ def parse_number(value):
     value = str(value).strip().replace(",", "")
     return int(value) if re.fullmatch(r"\d+", value) else None
 
+
+
+class RblxValueSchemaError(ValueError):
+    """Upstream RBLXValue response no longer matches the verified API shape."""
+
+
+def validate_item_schema(items):
+    if not isinstance(items, list) or not items:
+        raise RblxValueSchemaError("RBLXValue item schema canary failed: no item records")
+    identity_fields = ("name", "slug", "category", "type")
+    for index, item in enumerate(items):
+        if not isinstance(item, dict):
+            raise RblxValueSchemaError(
+                f"RBLXValue item schema canary failed at item {index}: record is not an object"
+            )
+        missing = [field for field in identity_fields if field not in item]
+        if missing:
+            raise RblxValueSchemaError(
+                f"RBLXValue item schema canary failed at item {index}: missing {', '.join(missing)}"
+            )
+        if not isinstance(item.get("name"), str) or not item["name"].strip():
+            raise RblxValueSchemaError(
+                f"RBLXValue item schema canary failed at item {index}: empty name"
+            )
+        if not isinstance(item.get("slug"), str) or not item["slug"].strip():
+            raise RblxValueSchemaError(
+                f"RBLXValue item schema canary failed at item {index}: empty slug"
+            )
+    for field in ("value_source_b", "stability"):
+        if not any(field in item for item in items):
+            raise RblxValueSchemaError(
+                f"RBLXValue item schema canary failed: field {field} is absent from all records"
+            )
+    return True
+
+
 class RBLXValueClient:
     def __init__(self, api_key, *, timeout=20, sleep=time.sleep):
         if not api_key or not api_key.strip():
@@ -130,22 +166,23 @@ class RBLXValueClient:
     def fetch_dataset(self):
         response = self._get_json("/meta")
         meta = response.get("meta", response)
-        if not isinstance(meta, dict): raise ValueError("RBLXValue /meta metadata is invalid")
+        if not isinstance(meta, dict): raise RblxValueSchemaError("RBLXValue /meta schema canary failed: metadata is not an object")
         total = parse_number((meta.get("totals") or {}).get("items"))
         updated = str(meta.get("last_updated") or "").strip()
         if total is None or total < 214 or not updated:
-            raise ValueError("RBLXValue /meta is incomplete or reports fewer than 214 items")
+            raise RblxValueSchemaError("RBLXValue /meta schema canary failed: last_updated or totals.items is invalid")
         items = []
         for offset in range(0, total, PAGE_SIZE):
             page_response = self._get_json("/items", {"limit": PAGE_SIZE, "offset": offset})
             page = page_response.get("items")
             if not isinstance(page, list) or (not page and offset < total):
-                raise ValueError(f"Invalid or prematurely empty RBLXValue page at offset {offset}")
-            if any(not isinstance(item, dict) for item in page): raise ValueError("Malformed RBLXValue item")
+                raise RblxValueSchemaError(f"RBLXValue /items schema canary failed: invalid or prematurely empty page at offset {offset}")
+            if any(not isinstance(item, dict) for item in page): raise RblxValueSchemaError("RBLXValue /items schema canary failed: malformed item record")
             items.extend(page)
-        if len(items) != total: raise ValueError(f"Pagination mismatch: expected {total}, received {len(items)}")
+        if len(items) != total: raise RblxValueSchemaError(f"RBLXValue pagination canary failed: expected {total}, received {len(items)}")
         slugs = [str(x.get("slug") or "").casefold() for x in items]
-        if any(not x for x in slugs) or len(slugs) != len(set(slugs)): raise ValueError("Missing or duplicate API item slugs")
+        if any(not x for x in slugs) or len(slugs) != len(set(slugs)): raise RblxValueSchemaError("RBLXValue item schema canary failed: missing or duplicate API item slugs")
+        validate_item_schema(items)
         return items, {"last_updated": updated, "total_items": total}
 
 def expected_category(identity):
@@ -259,6 +296,9 @@ def main():
     try:
         try:
             snapshot = collect_snapshot(args.identity_map, os.environ.get(args.api_key_env, ""))
+        except RblxValueSchemaError as exc:
+            print(f"::error title=RBLXValue API schema canary failed::{exc}")
+            raise
         except rblxvalue_guard.RblxValueAdRenewalRequired:
             try:
                 marker = write_ad_renewal_marker()
