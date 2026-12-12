@@ -361,7 +361,7 @@ class WorkflowReliabilityTests(IsolatedDataTestCase):
         self.assertIn("actions: write", scheduler)
         self.assertIn("disabled_inactivity)", scheduler)
         self.assertIn("disabled_manually)", scheduler)
-        self.assertIn("respecting manual disable for scan-scheduler", scheduler)
+        self.assertIn("respecting manual disable for $workflow", scheduler)
         self.assertIn("needs: enable-schedules", scheduler)
         self.assertIn("  enable-schedules:", scheduler)
 
