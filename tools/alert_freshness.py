@@ -13,6 +13,7 @@ SCHEMA_VERSION = 1
 WINDOW_DAYS = 7
 MAX_RECORDS = 500
 MAX_IDENTIFIER_LENGTH = 256
+MAX_STATE_BYTES = 512 * 1024
 RECORD_FIELDS = frozenset({
     "listing_id",
     "source_ad_id",
@@ -153,6 +154,11 @@ def append_alert_freshness(
     current = now or datetime.now(UTC)
     if current.tzinfo is None or current.utcoffset() != timedelta(0):
         raise ValueError("alert freshness clock must be UTC-aware")
+    if path.is_symlink():
+        raise ValueError("alert freshness state path is a symlink")
+    temporary = path.with_suffix(path.suffix + ".tmp")
+    if temporary.is_symlink():
+        raise ValueError("alert freshness temporary path is a symlink")
     record = build_alert_freshness_record(listing, alerted_at=alerted_at)
     record_time = _parse_utc(record["alerted_at_utc"])
     if (
@@ -163,6 +169,8 @@ def append_alert_freshness(
         raise ValueError("alert freshness alert timestamp is outside the valid window")
     if path.exists():
         try:
+            if path.stat().st_size > MAX_STATE_BYTES:
+                raise ValueError("alert freshness state is oversized")
             document = json.loads(path.read_text(encoding="utf-8"))
         except (OSError, json.JSONDecodeError) as exc:
             raise ValueError("alert freshness state is unreadable") from exc
@@ -196,7 +204,6 @@ def append_alert_freshness(
     if errors:
         raise ValueError(errors[0])
     path.parent.mkdir(parents=True, exist_ok=True)
-    temporary = path.with_suffix(path.suffix + ".tmp")
     temporary.write_text(
         json.dumps(document, ensure_ascii=False, indent=2) + "\n",
         encoding="utf-8",
