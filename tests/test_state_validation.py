@@ -447,14 +447,43 @@ class StateValidationTests(IsolatedDataTestCase):
             "2026-11-14": {
                 "cash_blockers": {"spirit": 2},
                 "cash_blocker_groups": {"bat|spirit": 1},
+                "watch_index_size": 5784,
+                "oldest_watch_age_minutes": 1439,
+                "feed_age_at_alert_seconds_total": 172800,
+                "feed_age_at_alert_samples": 1,
+                "scanner_observed_to_alert_seconds_total": 86400,
+                "scanner_observed_to_alert_samples": 1,
             }
         }), encoding="utf-8")
+        freshness = {
+            "schema_version": 1,
+            "window_days": 7,
+            "records": [{
+                "listing_id": "trade-1",
+                "source_ad_id": "post-1",
+                "feed_first_seen_at_utc": "2026-12-10T00:00:00+00:00",
+                "scanner_first_seen_at_utc": "2026-12-11T00:00:00+00:00",
+                "alerted_at_utc": "2026-12-12T00:00:00+00:00",
+                "feed_age_at_alert_seconds": 172800,
+                "scanner_observed_to_alert_seconds": 86400,
+            }],
+        }
+        (self.root / "alert_freshness.json").write_text(json.dumps(freshness), encoding="utf-8")
         self.assertEqual(validate_state(self.root, require_cache=True), [])
         (self.root / "metrics.json").write_text(json.dumps({
             "2026-11-14": {"cash_blockers": {"Bad Name": True}}
         }), encoding="utf-8")
         errors = validate_state(self.root, require_cache=True)
         self.assertTrue(any("cash blocker counters" in error for error in errors))
+        (self.root / "metrics.json").write_text(json.dumps({
+            "2026-11-14": {"watch_index_size": -1}
+        }), encoding="utf-8")
+        errors = validate_state(self.root, require_cache=True)
+        self.assertTrue(any("invalid counter" in error for error in errors))
+        freshness["records"][0]["profit_cash_usd"] = 12.0
+        (self.root / "alert_freshness.json").write_text(json.dumps(freshness), encoding="utf-8")
+        errors = validate_state(self.root, require_cache=True)
+        self.assertTrue(any("disallowed fields" in error for error in errors))
 
     def test_unfinished_atomic_write_blocks_persistence(self):
         (self.root / "seen_ads.json.tmp").write_text("{}", encoding="utf-8")
