@@ -590,6 +590,7 @@ CHECKPOINT_STATE_FILES = {
     "first_seen_ads.json",
     "watch_ads.json",
     "maintenance_alerts.json",
+    "alert_freshness.json",
 }
 MAX_CHECKPOINT_IDS = 50_000
 
