@@ -45,6 +45,28 @@ class WorkflowReliabilityTests(IsolatedDataTestCase):
         self.assertIn("before-v13", report)
         self.assertIn("tag creation operation", report)
 
+    def test_operations_docs_only_reference_dispatch_events_with_workflow_listeners(self):
+        operations = (ROOT / "docs/OPERATIONS.md").read_text(encoding="utf-8")
+        workflow_dir = ROOT / ".github/workflows"
+        workflows = "\n".join(
+            path.read_text(encoding="utf-8")
+            for path in sorted(workflow_dir.glob("*.yml"))
+        )
+
+        # If operational docs ever recommend repository_dispatch again, at
+        # least one workflow must explicitly subscribe to that event.
+        if "repository_dispatch" in operations:
+            self.assertRegex(workflows, r"(?m)^  repository_dispatch:\s*(?:#.*)?$")
+
+        self.assertIn(
+            "/actions/workflows/scan-scheduler.yml/dispatches",
+            operations,
+        )
+        self.assertIn('"ref":"main","inputs":{"dry_run":"false"}', operations)
+        self.assertIn("Actions: Read and write only", operations)
+        self.assertNotIn("Contents: read and write", operations)
+        self.assertIn("mm2-trade-scanner-v2", operations)
+
     def test_scanner_is_reusable_and_scheduler_owns_the_cron(self):
         workflow = (ROOT / ".github/workflows/scan.yml").read_text(encoding="utf-8")
         scheduler = (ROOT / ".github/workflows/scan-scheduler.yml").read_text(encoding="utf-8")
