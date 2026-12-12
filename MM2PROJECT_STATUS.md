@@ -26,7 +26,8 @@
 - **#378** — added a strict Chroma eligibility formatter for the exact 214 weapons and their failed gates. It runs only when the report's cash-summary mode is enabled; weekly report remains disabled and `CASH_FILTER=false`.
 - **#380** — added daily watch-index size and oldest-entry-age metrics plus weekly growth/peak reporting. No watch TTL, pruning, pagination, or selection behavior changed.
 - **#384** — separated feed first-seen from scanner first-seen; per-alert ages are recorded in `history.csv`, daily metrics, and the weekly summary. Missing, invalid, and future timestamps are excluded rather than treated as zero.
-- PR #384 exact-head CI: **1,172 tests passed twice**; Ruff, mypy, dashboard JavaScript, and data-directory integrity checks passed. Post-merge main CI was started separately and must be checked for its final conclusion.
+- PR #384 exact-head CI: **1,172 tests passed twice**; Ruff, mypy, dashboard JavaScript, and data-directory integrity checks passed.
+- Post-merge main CI [#48907599691](https://github.com/hg5911959-hue/mm2-trade-scanner/actions/runs/48907599691) completed successfully: 1,172 tests passed twice, all Ruff/mypy/JS checks passed, and the data-directory hash was unchanged.
 
 ## Current verified data
 
