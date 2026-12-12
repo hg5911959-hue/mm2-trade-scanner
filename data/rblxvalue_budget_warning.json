@@ -1,0 +1,12 @@
+{
+  "schema_version": 1,
+  "last_warned": null,
+  "pending": {
+    "status": "pending",
+    "utc_date": "2026-12-12",
+    "bucket": 100,
+    "requests_used": 30,
+    "attempted_at_utc": "2026-12-12T04:23:28.225671+00:00"
+  },
+  "last_failure": null
+}
