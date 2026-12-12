@@ -1,0 +1,14 @@
+{
+  "name": "Bat",
+  "slug": "bat",
+  "category": "godly",
+  "type": "Knife",
+  "value": 155,
+  "value_source_a": 150,
+  "value_source_b": 160,
+  "stability": "Stable",
+  "demand": 5,
+  "rarity": 4,
+  "range": "150-165",
+  "last_updated": "2026-11-25 05:00:00"
+}
