@@ -31,6 +31,26 @@ def build_report(metrics, discord_status=None, key_state=None, daily_limit=60, n
     key_label = "permanently blocked" if key_state and key_state.get("permanent") else ("blocked" if blocked else "not blocked")
     stale = bool(discord_status is None or discord_status.get("stale", True))
     trend = " | ".join(f"{day[5:]}:{int(metrics.get(day, {}).get('alerts_sent', 0))}" for day in days)
+    watch_samples = [
+        (day, int(metrics[day]["watch_index_size"]))
+        for day in days
+        if isinstance(metrics.get(day), dict)
+        and type(metrics[day].get("watch_index_size")) is int
+        and metrics[day]["watch_index_size"] >= 0
+    ]
+    if watch_samples:
+        first_watch, last_watch = watch_samples[0][1], watch_samples[-1][1]
+        growth = last_watch - first_watch
+        growth_label = f"+{growth}" if growth >= 0 else str(growth)
+        watch_summary = (
+            f"Watch index: {first_watch:,} -> {last_watch:,} ({growth_label} over sampled days); "
+            f"daily peak: {max(value for _day, value in watch_samples):,}"
+        )
+        oldest_minutes = today.get("oldest_watch_age_minutes")
+        if type(oldest_minutes) is int and oldest_minutes > 0:
+            watch_summary += f"; oldest watched offer: {oldest_minutes / 60:.1f}h"
+    else:
+        watch_summary = "Watch index growth: unavailable (no daily samples)"
     return ("MM2 Market Intelligence — weekly report\n"
             f"Scan success: {success:.1f}% ({max(0, scans-failures)}/{scans})\n"
             f"Alerts sent: {sent} | deferred: {deferred}\n"
@@ -39,7 +59,8 @@ def build_report(metrics, discord_status=None, key_state=None, daily_limit=60, n
             f"Key state: {key_label}\n"
             f"Discord manual import: {'STALE / missing' if stale else 'fresh'}\n"
             f"Cash prices: {cash_summary or 'catalogue unavailable'}\n"
-            f"Last 7 days alerts: {trend}"
+            f"Last 7 days alerts: {trend}\\n"
+            f"{watch_summary}"
             + (f"\n\n{blocker_summary}" if blocker_summary else "")
             + ("\n\nPreflight checks: " + "; ".join(preflight_checks) if preflight_checks else "\n\nPreflight checks: PASS"))
 
