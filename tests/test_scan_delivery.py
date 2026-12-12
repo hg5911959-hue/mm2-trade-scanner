@@ -121,6 +121,25 @@ class OpportunityDeliveryTests(IsolatedDataTestCase):
         self.assertGreater(increments["feed_age_at_alert_seconds_total"], 24 * 3600)
         self.assertGreater(increments["scanner_observed_to_alert_seconds_total"], 0)
 
+    def test_future_feed_and_scanner_timestamps_are_not_counted_as_zero_age(self):
+        self.listing.update({
+            "scanner_first_seen_at_utc": "2026-12-13T00:00:00Z",
+            "feed_first_seen_at_utc": "2026-12-14T00:00:00Z",
+        })
+
+        def parse_timestamp(value):
+            if not value:
+                return None
+            from datetime import datetime
+            return datetime.fromisoformat(value.replace("Z", "+00:00")).timestamp()
+
+        self.callbacks["parse_feed_timestamp"].side_effect = parse_timestamp
+        result = deliver_opportunity(self.opportunity, self.context)
+
+        self.assertTrue(result)
+        increments = self.callbacks["update_metrics"].call_args.kwargs["increments"]
+        self.assertEqual(increments, {"alerts_sent": 1})
+
     def test_uncertain_delivery_remains_quarantined(self):
         self.callbacks["send_telegram"].side_effect = TelegramDeliveryUncertain("timeout")
 
