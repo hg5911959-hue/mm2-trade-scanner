@@ -12,7 +12,7 @@ PR #384 exact-head CI completed successfully:
 - Dashboard JavaScript validation passed.
 - The data-directory hash remained unchanged.
 
-The 1,015-versus-1,016 test-count discrepancy in the older report is historical and superseded by later full-suite runs. The pre-v13 baseline of 387 tests remains a historical baseline, not the current suite size.
+The 1,015-versus-1,016 test-count discrepancy in the older report is historical and superseded by later full-suite runs. Baseline test suite: **387 tests** (before-v13 historical baseline, not the current suite size).
 
 ## Operational snapshot
 
