@@ -45,6 +45,34 @@ class WorkflowReliabilityTests(IsolatedDataTestCase):
         self.assertIn("before-v13", report)
         self.assertIn("tag creation operation", report)
 
+    def test_watchdog_reenables_all_scheduled_workflows_but_respects_manual_disable(self):
+        watchdog = (ROOT / ".github/workflows/watchdog-scheduler.yml").read_text(encoding="utf-8")
+        enable_job = watchdog.split("  enable-schedules:\n", 1)[1].split("  watchdog:\n", 1)[0]
+        expected = (
+            "scan-scheduler.yml",
+            "watchdog-scheduler.yml",
+            "rblxvalue-daily-history.yml",
+            "robase-chromas-7d-refresh.yml",
+            "robase-daily-history.yml",
+            "weekly-report.yml",
+            "keepalive.yml",
+        )
+        workflow_files = ROOT / ".github/workflows"
+        scheduled = {
+            path.name
+            for path in workflow_files.glob("*.yml")
+            if "  schedule:" in path.read_text(encoding="utf-8")
+        }
+        self.assertEqual(scheduled, set(expected))
+        for name in expected:
+            self.assertIn(name, enable_job)
+        self.assertIn("disabled_inactivity)", enable_job)
+        self.assertIn('gh api --method PUT "/repos/$GITHUB_REPOSITORY/actions/workflows/$workflow_id/enable"', enable_job)
+        self.assertIn("disabled_manually)", enable_job)
+        manual_branch = enable_job.split("disabled_manually)", 1)[1].split(";;", 1)[0]
+        self.assertNotIn("/enable", manual_branch)
+        self.assertIn("actions: write", watchdog.split("  enable-schedules:\n", 1)[1].split("  watchdog:\n", 1)[0])
+
     def test_scanner_is_reusable_and_scheduler_owns_the_cron(self):
         workflow = (ROOT / ".github/workflows/scan.yml").read_text(encoding="utf-8")
         scheduler = (ROOT / ".github/workflows/scan-scheduler.yml").read_text(encoding="utf-8")
