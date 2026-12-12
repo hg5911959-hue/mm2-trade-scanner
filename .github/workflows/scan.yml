@@ -376,7 +376,7 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p checkpoint-artifact/data
-          for file in alerted.json telegram_uncertain.json telegram_uncertain_context.json seen_ads.json pending_recheck.json pending_recheck_schedule.json first_seen_ads.json watch_ads.json maintenance_alerts.json; do
+          for file in alerted.json telegram_uncertain.json telegram_uncertain_context.json seen_ads.json pending_recheck.json pending_recheck_schedule.json first_seen_ads.json watch_ads.json maintenance_alerts.json alert_freshness.json; do
             source="state-artifact/data/$file"
             if [ -L "$source" ]; then
               echo "::error::Scanner state artifact contains a symlinked checkpoint: $file"
