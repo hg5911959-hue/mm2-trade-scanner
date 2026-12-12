@@ -6424,6 +6424,10 @@ def scan_once(include_backlog_rechecks=True):
         mapping_audit=mapping_audit,
         now_epoch=time.time(),
     )
+    update_metrics(set_values={
+        "watch_index_size": state_diagnostics["watch_index_size"],
+        "oldest_watch_age_minutes": int(round((state_diagnostics["oldest_watch_age_hours"] or 0) * 60)),
+    })
     identity_coverage = (
         f"{state_diagnostics['identity_map_mapped']}/{state_diagnostics['identity_map_expected']} "
         f"({state_diagnostics['identity_map_coverage_percent']:.1f}%)"
