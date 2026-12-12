@@ -1,29 +1,39 @@
 # Current engineering report
 
 **Canonical operating checkpoint:** [MM2PROJECT_STATUS.md](MM2PROJECT_STATUS.md)  
-**Latest functional main commit before this documentation-only cleanup:** `5784aab91911722ba997c134c5399a7b8117287d`
+**Main SHA at this checkpoint:** `e5b3d3d18bd557c385becfa831be4296bfdae381`
 
-## Latest verified quality gate
+## Latest verified quality gates
 
-PR #384 exact-head CI completed successfully:
-- **1,172 tests passed twice**.
-- Repository Ruff correctness checks passed.
-- Configured mypy checks passed.
-- Dashboard JavaScript validation passed.
-- The data-directory hash remained unchanged. The post-merge main run [#48907599691](https://github.com/hg5911959-hue/mm2-trade-scanner/actions/runs/48907599691) independently passed the same 1,172-test suite twice and all checks.
+- PR #386: **1,175 tests passed twice**; Ruff, mypy, dashboard JavaScript, and data-directory integrity passed.
+- PR #388: **1,178 tests passed twice**; Ruff, mypy, dashboard JavaScript, and data-directory integrity passed.
+- PR #389: **1,179 tests passed twice**; Ruff, mypy, dashboard JavaScript, and data-directory integrity passed.
+- PR #389 post-merge main CI was still running at the time of this checkpoint. Do not mark it green until completed.
+- Historical 1,015-versus-1,016 discrepancy is superseded. Historical pre-v13 baseline: **387 tests**.
 
-The 1,015-versus-1,016 test-count discrepancy in the older report is historical and superseded by later full-suite runs. Baseline test suite: **387 tests** (before-v13 historical baseline, not the current suite size).
+## Operational snapshot — 2026-12-12
 
-## Operational snapshot
+- Chroma 7D refresh #48971867192 succeeded at 12:02 UTC; a later refresh and dependent scanner chain were still in progress at 12:35 UTC.
+- Last fully inspected 222-item snapshot: 185/214 weapons pass, 24 have no usable Chroma 7D price, and 5 have fewer than 3 completed sales.
+- Offline RBLXValue snapshot fetched 2026-12-11 19:41:07 UTC: 214 Supreme values, 212 Stability values. No newer Dec 12 snapshot was published.
+- Scheduled RBLXValue event #48930411020 failed safely at the 30/30 routine cap. The next API request was refused before transmission; the 30-request reserve was preserved.
+- One budget warning was sent and durably recorded at bucket 100 (message ID 13182); pending is null. The intended 80% bucket and production restart-dedupe remain unverified.
+- That scheduled event began at 04:22:59 UTC, inconsistent with the configured 11:30/23:30 UTC cron. Schedule timing remains under investigation.
+- Latest persisted daily metrics: 861 scans, 19 alerts, 0 scan failures, 0 live RBLXValue requests; watch index 4,292; oldest watch age ~21.1h. Among 18 valid alert-age samples, average feed age at alert was ~3m25s and average scanner-observed delay ~1.2s.
 
-- Chroma.gg 7D snapshot fetched at 2026-12-12 00:29:49 UTC; 222/222 catalogue rows present.
-- 185/214 weapons pass the price and minimum-sales gates; 24 have no usable 7D price and 5 have fewer than 3 completed sales.
-- Latest offline RBLXValue snapshot contains 214 Supreme values and 212 Stability values. Cash scanning makes zero live RBLXValue requests.
-- The rolling budget ledger had 24 requests in the last 24 hours at 00:40 UTC; 30-request routine cap, 60-request hard cap, and 30-request reserve remain in force.
-- Production chain #48904650439 completed scan, state persistence, and scheduler continuation successfully. Feed pagination, identity coverage, duplicate accounting, pending backlog, and uncertain-delivery quarantine checks were healthy.
+## Open verification gates
+
+- #245: cursor/feed coverage and zero-silent-drop guarantee remain unproven.
+- #326: wait for a naturally failed production scan to verify failure-only persistence; do not induce one.
+- #327: schedule timing, 80% bucket, and production restart dedupe remain open.
+- #328: external fallback scheduler not deployed; Cloudflare Workers Free requires explicit owner approval.
+- #330: weekly report remains disabled pending authorization.
+- #377: Telegram stale marker remains a proposal only.
+- #383: ineligible weapon list is not yet surfaced in the weekly report.
+- Five uncertain Telegram deliveries remain quarantined. #387 documents manual review; no automatic clearing or resend.
+- `scanner.py` remains a 7,026-line monolith. Continue small behavior-preserving extractions.
+- `market_intelligence/` contains trading, portfolio, downgrade-planner, and AI-advisor modules but is not wired into production. Any future wiring must start behind feature flags in shadow/report-only mode.
 
 ## Historical records
 
-The historical engineering phase log is preserved at [docs/archive/REPORT.md](docs/archive/REPORT.md). The former stacked project checkpoints are preserved at [docs/archive/PROJECT_STATUS_HISTORY.md](docs/archive/PROJECT_STATUS_HISTORY.md).
-
-The baseline tag note is historical: the old checkpoint recorded that the integration did not expose a tag-creation operation. Do not describe a branch as a tag.
+Historical engineering phases are preserved in [docs/archive/REPORT.md](docs/archive/REPORT.md) and [docs/archive/PROJECT_STATUS_HISTORY.md](docs/archive/PROJECT_STATUS_HISTORY.md).
