@@ -67,6 +67,16 @@ class MetricsReportTests(IsolatedDataTestCase):
                 {"expected_count": 222, "items_by_slug": {}}, {}
             )
 
+    def test_ineligible_weapon_summary_is_independent_of_cash_summary(self):
+        report = build_report(
+            {},
+            now=datetime(2026, 11, 13, tzinfo=timezone.utc),
+            cash_summary="not included in this weekly report",
+            ineligible_summary="Weapon cash eligibility: 186/214 eligible; 28 ineligible.",
+        )
+        self.assertIn("Cash prices: not included in this weekly report", report)
+        self.assertIn("Weapon cash eligibility: 186/214 eligible; 28 ineligible.", report)
+
     def test_report_with_empty_metrics(self):
         self.assertIn("Scan success: 0.0%", build_report({}, now=datetime(2026, 11, 13, tzinfo=timezone.utc)))
 
