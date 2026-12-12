@@ -379,7 +379,7 @@ class WorkflowReliabilityTests(IsolatedDataTestCase):
         for filename in (
             "alerted.json", "telegram_uncertain.json", "telegram_uncertain_context.json",
             "seen_ads.json", "pending_recheck.json", "pending_recheck_schedule.json",
-            "first_seen_ads.json", "watch_ads.json", "maintenance_alerts.json",
+            "first_seen_ads.json", "watch_ads.json", "maintenance_alerts.json", "alert_freshness.json",
         ):
             self.assertIn(filename, checkpoint)
         for forbidden in (
