@@ -39,6 +39,7 @@ class MetricsReportTests(IsolatedDataTestCase):
         self.assertIn("Watch index: 100 -> 160 (+60 over sampled days)", report)
         self.assertIn("daily peak: 160", report)
         self.assertIn("oldest watched offer: 3.0h", report)
+        self.assertNotIn("\\n", report)
 
     def test_report_marks_watch_growth_unavailable_without_samples(self):
         report = build_report({}, now=datetime(2026, 11, 13, tzinfo=timezone.utc))
