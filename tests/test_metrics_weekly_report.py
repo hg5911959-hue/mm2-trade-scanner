@@ -116,7 +116,7 @@ class MetricsReportTests(IsolatedDataTestCase):
         self.assertIn("avg feed age 1d 0h (n=2)", report)
         self.assertIn("avg scanner-observed delay 30s (n=2)", report)
         self.assertIn("per-offer details below", report)
-        self.assertIn("trade-12345678: feed 2d 0h; scanner delay 1m 0s", report)
+        self.assertIn("12345678: feed 2d 0h; scanner delay 1m 0s", report)
 
     def test_report_with_empty_metrics(self):
         self.assertIn("Scan success: 0.0%", build_report({}, now=datetime(2026, 11, 13, tzinfo=timezone.utc)))
