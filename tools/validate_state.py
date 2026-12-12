@@ -13,7 +13,10 @@ from pathlib import Path
 from typing import Any
 from urllib.parse import urlsplit
 
-from tools.alert_freshness import validate_alert_freshness_document
+try:
+    from .alert_freshness import validate_alert_freshness_document
+except ImportError:  # Support direct execution: python tools/validate_state.py
+    from alert_freshness import validate_alert_freshness_document
 
 REQUIRED_MARKET_TABLES = {
     "market_snapshots",
