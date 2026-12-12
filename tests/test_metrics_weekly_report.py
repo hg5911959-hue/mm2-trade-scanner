@@ -103,10 +103,20 @@ class MetricsReportTests(IsolatedDataTestCase):
                 }
             },
             now=datetime(2026, 11, 13, tzinfo=timezone.utc),
+            alert_age_records=[{
+                "listing_id": "trade-12345678",
+                "source_ad_id": "post-123",
+                "feed_first_seen_at_utc": "2026-11-11T00:00:00+00:00",
+                "scanner_first_seen_at_utc": "2026-11-12T23:59:00+00:00",
+                "alerted_at_utc": "2026-11-13T00:00:00+00:00",
+                "feed_age_at_alert_seconds": 172800,
+                "scanner_observed_to_alert_seconds": 60,
+            }],
         )
         self.assertIn("avg feed age 1d 0h (n=2)", report)
         self.assertIn("avg scanner-observed delay 30s (n=2)", report)
-        self.assertIn("per-alert seconds in history.csv", report)
+        self.assertIn("per-offer details below", report)
+        self.assertIn("trade-12345678: feed 2d 0h; scanner delay 1m 0s", report)
 
     def test_report_with_empty_metrics(self):
         self.assertIn("Scan success: 0.0%", build_report({}, now=datetime(2026, 11, 13, tzinfo=timezone.utc)))
