@@ -27,6 +27,23 @@ class MetricsReportTests(IsolatedDataTestCase):
         self.assertIn("12/60", report)
         self.assertIn("fresh", report)
 
+    def test_report_includes_watch_index_growth_and_oldest_age(self):
+        report = build_report(
+            {
+                "2026-11-09": {"watch_index_size": 100, "oldest_watch_age_minutes": 120},
+                "2026-11-10": {"watch_index_size": 125},
+                "2026-11-13": {"watch_index_size": 160, "oldest_watch_age_minutes": 180},
+            },
+            now=datetime(2026, 11, 13, tzinfo=timezone.utc),
+        )
+        self.assertIn("Watch index: 100 -> 160 (+60 over sampled days)", report)
+        self.assertIn("daily peak: 160", report)
+        self.assertIn("oldest watched offer: 3.0h", report)
+
+    def test_report_marks_watch_growth_unavailable_without_samples(self):
+        report = build_report({}, now=datetime(2026, 11, 13, tzinfo=timezone.utc))
+        self.assertIn("Watch index growth: unavailable", report)
+
     def test_report_with_empty_metrics(self):
         self.assertIn("Scan success: 0.0%", build_report({}, now=datetime(2026, 11, 13, tzinfo=timezone.utc)))
 
