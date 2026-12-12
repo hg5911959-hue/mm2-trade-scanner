@@ -46,7 +46,7 @@ def build_report(metrics, discord_status=None, key_state=None, daily_limit=60, n
             f"Watch index: {first_watch:,} -> {last_watch:,} ({growth_label} over sampled days); "
             f"daily peak: {max(value for _day, value in watch_samples):,}"
         )
-        oldest_minutes = today.get("oldest_watch_age_minutes")
+        oldest_minutes = metrics[watch_samples[-1][0]].get("oldest_watch_age_minutes")
         if type(oldest_minutes) is int and oldest_minutes > 0:
             watch_summary += f"; oldest watched offer: {oldest_minutes / 60:.1f}h"
     else:
