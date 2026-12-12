@@ -48,7 +48,7 @@ def load_rolling_request_count(ledger_path: Path, *, now: datetime) -> int:
         or ledger.get("window") != "rolling_24_hours"
         or isinstance(ledger.get("limit"), bool)
         or not isinstance(ledger.get("limit"), int)
-        or ledger.get("limit") != 60
+        or ledger.get("limit") not in (30, 60)
     ):
         raise ValueError("RBLXValue request ledger schema is invalid")
     updated = _parse_utc(ledger.get("updated_at_utc"), "ledger updated_at_utc")
