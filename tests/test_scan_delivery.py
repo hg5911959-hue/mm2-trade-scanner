@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import os
 import unittest
+from datetime import datetime, timedelta, timezone
 from unittest.mock import Mock, patch
 
 from test_support import IsolatedDataTestCase
@@ -122,9 +123,10 @@ class OpportunityDeliveryTests(IsolatedDataTestCase):
         self.assertGreater(increments["scanner_observed_to_alert_seconds_total"], 0)
 
     def test_future_feed_and_scanner_timestamps_are_not_counted_as_zero_age(self):
+        future = (datetime.now(timezone.utc) + timedelta(days=1)).isoformat()
         self.listing.update({
-            "scanner_first_seen_at_utc": "2026-12-13T00:00:00Z",
-            "feed_first_seen_at_utc": "2026-12-14T00:00:00Z",
+            "scanner_first_seen_at_utc": future,
+            "feed_first_seen_at_utc": future,
         })
 
         def parse_timestamp(value):
