@@ -97,6 +97,30 @@ class OpportunityDeliveryTests(IsolatedDataTestCase):
         self.callbacks["mark_seen_ad"].assert_called_once_with(self.listing)
         self.ledger.record.assert_called_with("trade-123", "alert_sent")
 
+    def test_success_records_separate_feed_age_and_scanner_observed_latency(self):
+        self.listing.update({
+            "scanner_first_seen_at_utc": "2026-12-11T00:00:00Z",
+            "feed_first_seen_at_utc": "2026-12-10T00:00:00Z",
+        })
+
+        def parse_timestamp(value):
+            if not value:
+                return None
+            from datetime import datetime
+            return datetime.fromisoformat(value.replace("Z", "+00:00")).timestamp()
+
+        self.callbacks["parse_feed_timestamp"].side_effect = parse_timestamp
+        result = deliver_opportunity(self.opportunity, self.context)
+
+        self.assertTrue(result)
+        calls = self.callbacks["update_metrics"].call_args_list
+        increments = calls[-1].kwargs["increments"]
+        self.assertEqual(increments["alerts_sent"], 1)
+        self.assertEqual(increments["feed_age_at_alert_samples"], 1)
+        self.assertEqual(increments["scanner_observed_to_alert_samples"], 1)
+        self.assertGreater(increments["feed_age_at_alert_seconds_total"], 24 * 3600)
+        self.assertGreater(increments["scanner_observed_to_alert_seconds_total"], 0)
+
     def test_uncertain_delivery_remains_quarantined(self):
         self.callbacks["send_telegram"].side_effect = TelegramDeliveryUncertain("timeout")
 
