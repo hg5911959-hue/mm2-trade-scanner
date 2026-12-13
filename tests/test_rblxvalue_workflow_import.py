@@ -1,11 +1,13 @@
 import unittest
 from pathlib import Path
 
+from test_support import IsolatedDataTestCase
+
 
 ROOT = Path(__file__).resolve().parents[1]
 
 
-class RblxValueWorkflowImportTests(unittest.TestCase):
+class RblxValueWorkflowImportTests(IsolatedDataTestCase):
     def test_temporary_validator_copies_its_sibling_import_in_both_jobs(self):
         workflow = (
             ROOT / ".github/workflows/rblxvalue-daily-history.yml"
