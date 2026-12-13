@@ -17,6 +17,8 @@ A natural failed scan [#49118140525](https://github.com/hg5911959-hue/mm2-trade-
 **Canonical operating checkpoint:** [MM2PROJECT_STATUS.md](MM2PROJECT_STATUS.md)  
 **Functional main SHA at this checkpoint:** `3bdab68a1562b6a8a92c88adf11f3e78d7675498`
 
+Post-merge main CI after #396 [#49144354862](https://github.com/hg5911959-hue/mm2-trade-scanner/actions/runs/49144354862) passed **1,188 tests twice** plus Ruff, mypy, dashboard JavaScript, and data integrity. The latest documentation-only checkpoint update also passed main CI [#49144627278](https://github.com/hg5911959-hue/mm2-trade-scanner/actions/runs/49144627278).
+
 ## Latest verified quality gates
 
 - PR #386: **1,175 tests passed twice**; Ruff, mypy, dashboard JavaScript, and data-directory integrity passed.
