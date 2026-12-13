@@ -41,7 +41,7 @@ class WorkflowReliabilityTests(IsolatedDataTestCase):
 
     def test_report_records_verified_baseline_and_unresolved_tag_operation(self):
         report = (ROOT / "REPORT.md").read_text(encoding="utf-8")
-        self.assertIn("Baseline test suite: **387 tests**", report)
+        self.assertIn("Historical pre-v13 baseline: **387 tests**", report)
         self.assertIn("1,179 tests passed twice", report)
         self.assertIn("MM2PROJECT_STATUS.md", report)
         self.assertIn("before-v13", report)
