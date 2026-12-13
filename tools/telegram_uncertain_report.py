@@ -5,6 +5,7 @@ from __future__ import annotations
 import argparse
 import json
 import math
+import re
 import sys
 from datetime import datetime, timezone
 from pathlib import Path
@@ -61,7 +62,11 @@ def build_uncertain_report(
     if (
         not isinstance(ids, list)
         or len(ids) > 500
-        or any(not isinstance(value, str) or not value.strip() or len(value) > 256 for value in ids)
+        or any(
+            not isinstance(value, str)
+            or not re.fullmatch(r"[A-Za-z0-9_-]{1,256}", value)
+            for value in ids
+        )
         or len(set(ids)) != len(ids)
     ):
         raise ValueError("uncertain state IDs are invalid")
@@ -105,8 +110,15 @@ def build_uncertain_report(
                 if attempted is not None else None
             ),
             "age_hours": age_hours,
-            "source": str(row.get("source") or "unknown")[:32],
-            "delivery_path": str(row.get("delivery_path") or "unknown")[:32],
+            "source": (
+                str(row.get("source"))
+                if row.get("source") in {"bloxswaps"} else "unknown"
+            ),
+            "delivery_path": (
+                str(row.get("delivery_path"))
+                if row.get("delivery_path") in {"individual", "digest", "recovered"}
+                else "unknown"
+            ),
             "context_present": has_context,
             "confirmed_in_alerted_history": trade_id in alerted_ids,
             "action": "manual_review_only",
