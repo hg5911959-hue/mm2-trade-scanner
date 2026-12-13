@@ -21,6 +21,7 @@ class DailyChartShadowWorkflowTests(IsolatedDataTestCase):
     def test_shadow_runs_only_after_both_recent_successful_main_prerequisites(self):
         self.assertIn('"ROBASE Chroma.gg daily history"', self.shadow)
         self.assertIn('"ROBASE Chromas 7D Price Refresh"', self.shadow)
+        self.assertIn('"RBLXValue Daily Weapon History"', self.shadow)
         self.assertIn("types: [completed]", self.shadow)
         self.assertIn("needs: prerequisites", self.shadow)
         self.assertIn("needs.prerequisites.outputs.ready == 'true'", self.shadow)
