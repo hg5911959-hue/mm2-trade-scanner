@@ -30,7 +30,6 @@ class TelegramUncertainReadOnlyReportTests(unittest.TestCase):
                 },
                 "trade-b": {
                     "attempted_at_utc": "2026-12-11T12:00:00+00:00",
-                    "delivery_path": "individual",
                     "source": "https://untrusted.example/source",
                     "delivery_path": "https://untrusted.example/path",
                 },
