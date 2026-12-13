@@ -4,7 +4,7 @@
 
 The production scanner remains fail-closed because its offline RBLXValue snapshot is stale (last fetched 2026-12-11 19:41:07 UTC). Two scanner runs recorded 16 failed cycles each with zero live RBLXValue requests and no trade alerts. The Dec 13 collector run failed before the API step because its temporary validator was copied without the sibling `alert_freshness.py` import. **PR #391 is now merged** (`f985970778cd3670379846f6d9d78ea26efc3d46`); exact-head CI passed 1,180 tests twice, Ruff, mypy, dashboard JavaScript, data integrity, and ROBASE Pricing Tests. The optional ROBASE chart shadow also attempted to restore a Chroma snapshot older than its 30-minute limit. **PR #392 is now merged** (`69861f20409ff522df101430eccbae1ae153461d`); exact-head CI passed 1,180 tests twice and ROBASE Pricing Tests. Its new preflight skips stale optional inputs without weakening production checks.
 
-The Chroma 7D snapshot is complete (222/222) but was last fetched at 14:07:05 UTC and is stale at this checkpoint. The RBLXValue request ledger and 30-request reserve remain intact; no ledger reset or manual API call was made. The five uncertain Telegram deliveries remain quarantined. Production recovery still requires fresh validated RBLXValue and Chroma 7D snapshots. Post-merge main CI run [#49138457420](https://github.com/hg5911959-hue/mm2-trade-scanner/actions/runs/49138457420) was still in progress at 17:08 UTC.
+The Chroma 7D snapshot is complete (222/222) but was last fetched at 14:07:05 UTC and is stale at this checkpoint. The RBLXValue request ledger and 30-request reserve remain intact; no ledger reset or manual API call was made. The five uncertain Telegram deliveries remain quarantined. Production recovery still requires fresh validated RBLXValue and Chroma 7D snapshots. Post-merge main CI run [#49138457420](https://github.com/hg5911959-hue/mm2-trade-scanner/actions/runs/49138457420) completed successfully at 17:10 UTC with 1,181 tests passed twice plus Ruff, mypy, dashboard JavaScript, and data-integrity checks. A further shadow-only follow-up, PR #393, is open to include the 36-hour offline RBLXValue freshness requirement; it is not yet merged.
 
 
 **Canonical operating checkpoint:** [MM2PROJECT_STATUS.md](MM2PROJECT_STATUS.md)  
@@ -18,7 +18,7 @@ The Chroma 7D snapshot is complete (222/222) but was last fetched at 14:07:05 UT
 - PR #391: **1,180 tests passed twice**; Ruff, mypy, dashboard JavaScript, data-directory integrity, and ROBASE Pricing Tests passed.
 - PR #392: **1,180 tests passed twice**; ROBASE Pricing Tests passed.
 - PR #389 post-merge main CI run [#48975033679](https://github.com/hg5911959-hue/mm2-trade-scanner/actions/runs/48975033679) completed successfully.
-- Post-merge main CI after #392 is run #49138457420 and was still in progress at this checkpoint.
+- Post-merge main CI after #392, run [#49138457420](https://github.com/hg5911959-hue/mm2-trade-scanner/actions/runs/49138457420), passed **1,181 tests twice**, Ruff, mypy, dashboard JavaScript, and data integrity.
 - Historical 1,015-versus-1,016 discrepancy is superseded. Historical pre-v13 baseline: **387 tests**.
 
 ## Operational snapshot — 2026-12-12
