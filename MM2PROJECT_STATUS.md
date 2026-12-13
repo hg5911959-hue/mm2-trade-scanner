@@ -1,6 +1,6 @@
 # MM2 Market Intelligence — canonical resume checkpoint
 
-**Updated:** 2026-12-13 18:08 UTC
+**Updated:** 2026-12-13 18:11 UTC
 **Repository:** `hg5911959-hue/mm2-trade-scanner`  
 **Functional main SHA at this checkpoint:** `3bdab68a1562b6a8a92c88adf11f3e78d7675498`
 
@@ -58,12 +58,14 @@
 - The latest scanner chain [#48974722387](https://github.com/hg5911959-hue/mm2-trade-scanner/actions/runs/48974722387) was waiting on a fresh Chroma snapshot at 12:35 UTC. The new main-push scanner run after #389 was also pending. Do not claim those scans completed.
 - Watch metrics improve observability but do not prove zero silent drops or complete feed coverage.
 
-## Live incident and recovery checkpoint — 2026-12-13 17:49 UTC
+## Live incident and recovery checkpoint — 2026-12-13 18:10 UTC
 
-- **Production scanner remains intentionally fail-closed; no fresh trade scan has been verified yet.** The latest offline RBLXValue snapshot was fetched at `2026-12-11T19:41:07Z`, approximately **46.1 hours old** at this checkpoint, beyond the 36-hour production limit. It contains 214 Supreme values and 212 Stability values; the source dataset was last updated Dec 9. Do not relax freshness or substitute stale values.
+- **Production scanner remains intentionally fail-closed; no fresh trade scan has been verified yet.** The latest offline RBLXValue snapshot was fetched at `2026-12-11T19:41:07Z`, approximately **46.5 hours old** at this checkpoint, beyond the 36-hour production limit. It contains 214 Supreme values and 212 Stability values; the source dataset was last updated Dec 9. Do not relax freshness or substitute stale values.
 - The latest dedicated Chroma 7D snapshot is complete (222/222) but was fetched at `2026-12-13T14:07:05Z`, approximately **3.65 hours old**, beyond the 30-minute production limit. It cannot be used for live alerts until a new successful refresh publishes all 222 verified item pages.
 - **PR #394 is merged** as `da9c0ac87a99ac92593c2dda907ba27c67a18867`. It adds a preflight before the Chroma refresh and scanner jobs. The first post-merge production scheduler run [#49142653961](https://github.com/hg5911959-hue/mm2-trade-scanner/actions/runs/49142653961) rejected the 46.1-hour RBLXValue snapshot (diagnostic age: 165,989 seconds), skipped the Chroma refresh and scanner jobs, and entered the normal ten-minute continuation path. This is the expected safe behavior: no stale-value scan was launched and no trade alert was sent.
+- The automatic retry [#49144872774](https://github.com/hg5911959-hue/mm2-trade-scanner/actions/runs/49144872774) repeated the same safe preflight at 18:08 UTC: the offline snapshot was 167,243 seconds old, the scanner remained skipped, and the ten-minute continuation loop ran again. No API request or trade alert was produced.
 - Exact-head PR #394 CI [#49142410107](https://github.com/hg5911959-hue/mm2-trade-scanner/actions/runs/49142410107) passed **1,182 tests twice**, Ruff, mypy, dashboard JavaScript, and data-integrity checks. Post-merge main CI [#49142654016](https://github.com/hg5911959-hue/mm2-trade-scanner/actions/runs/49142654016) independently passed the same **1,182 tests twice** and all checks.
+- Post-merge main CI after #396 [#49144354862](https://github.com/hg5911959-hue/mm2-trade-scanner/actions/runs/49144354862) and the latest documentation-only main CI [#49144870878](https://github.com/hg5911959-hue/mm2-trade-scanner/actions/runs/49144870878) both passed **1,188 tests twice** with Ruff, mypy, dashboard JavaScript, and data integrity.
 - RBLXValue collector failures [#49059611216](https://github.com/hg5911959-hue/mm2-trade-scanner/actions/runs/49059611216) and [#49085169211](https://github.com/hg5911959-hue/mm2-trade-scanner/actions/runs/49085169211) occurred before the API step because the temporary validator lacked its sibling `alert_freshness.py` import. **PR #391** has fixed both workflow jobs and passed exact-head CI; a natural post-fix collection is still required to prove the provider path and publish a fresh snapshot.
 - The watchdog's 12-hour recovery-dispatch cooldown from run #49085169211 (08:05 UTC) expires at **20:05 UTC**. If the watchdog runs and its budget preflight still passes, it may dispatch the RBLXValue collector automatically. The next configured collector cron is **23:30 UTC**. Do not manually dispatch to force collection. If the provider returns HTTP 403, the owner must view the required ad manually and explicitly confirm the renewal input; no ad interaction is automated.
 - The durable request ledger remains untouched: 30 stored historical timestamps, **0 requests in the rolling last 24 hours**, 30-request routine headroom, 60-request hard cap, and 30-request reserve. The latest recorded API request timestamp is 2026-12-12 00:51:28 UTC. No ledger reset, manual API call, or reserve use was made.
