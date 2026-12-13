@@ -2,7 +2,7 @@
 
 **Updated:** 2026-12-13 17:49 UTC
 **Repository:** `hg5911959-hue/mm2-trade-scanner`  
-**Main SHA at this checkpoint:** `da9c0ac87a99ac92593c2dda907ba27c67a18867`
+**Functional main SHA at this checkpoint:** `da9c0ac87a99ac92593c2dda907ba27c67a18867`
 
 ## Non-regression rules
 
@@ -71,7 +71,7 @@
 ## Remaining verification and work
 
 1. **#245 — feed coverage:** keep auditing cursor boundaries, outages, backlog growth, and 24h expiry. Metrics improve observability but do not prove an external zero-miss guarantee.
-2. **#326 — failed-scan persistence:** implementation and isolated Git integration tests are merged. Wait for a naturally failed production scan; do not induce one.
+2. **#326 — failed-scan persistence:** first natural failure [#49118140525](https://github.com/hg5911959-hue/mm2-trade-scanner/actions/runs/49118140525) passed checkpoint validation; persistence audit was `unchanged` with no files updated. Safe no-op behavior is verified; the changed-checkpoint write path remains unproven until a natural failed scan produces a changed checkpoint. Do not induce one.
 3. **#327 — RBLXValue budget warning:** one production warning is now confirmed and durably recorded at bucket 100; the collector stopped at 30/30 and preserved the reserve. Keep open: investigate the off-cron schedule event, observe the 80% bucket on a future natural cycle, and verify restart dedupe in production. Do not reset or manually spend the ledger.
 4. **#328 — fallback scheduler:** no external service deployed. Cloudflare Workers Free is a researched candidate (encrypted secret binding and free Cron Triggers), but requires explicit approval and a test plan before account setup/deployment. cron-job.org PAT storage is not verified safe.
 5. **#377 — Telegram stale marker:** separate feed age and scanner-observed latency are implemented; the proposed Telegram stale marker remains unimplemented until its threshold and wording are approved.
