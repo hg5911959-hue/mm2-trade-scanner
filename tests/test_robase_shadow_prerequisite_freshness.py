@@ -20,6 +20,10 @@ class RobaseShadowPrerequisiteFreshnessTests(IsolatedDataTestCase):
             '("robase-daily-history.yml", timedelta(hours=24))',
             workflow,
         )
+        self.assertIn(
+            '("rblxvalue-daily-history.yml", timedelta(hours=36))',
+            workflow,
+        )
         self.assertIn("for workflow, max_age in workflows:", workflow)
         self.assertIn('latest.get("updated_at") or latest.get("created_at")', workflow)
         self.assertIn("updated_at >= now - max_age", workflow)
