@@ -10,7 +10,7 @@ Exact-head PR #394 CI [#49142410107](https://github.com/hg5911959-hue/mm2-trade-
 
 The earlier RBLXValue collector failures [#49059611216](https://github.com/hg5911959-hue/mm2-trade-scanner/actions/runs/49059611216) and [#49085169211](https://github.com/hg5911959-hue/mm2-trade-scanner/actions/runs/49085169211) failed before any API dataset request because the temporary validator was missing its sibling import. PR #391 fixed both workflow jobs, but the provider path still needs a natural successful collection. The watchdog's 12-hour recovery cooldown from the 08:05 UTC dispatch expires at 20:05 UTC; if the watchdog runs and the shared budget check passes, it may dispatch automatically. The next configured RBLXValue cron is 23:30 UTC. Do not force a manual dispatch or reset the budget. If HTTP 403 occurs, a human must view the provider's required ad and explicitly confirm renewal; no ad interaction is automated.
 
-The rolling ledger has 30 stored historical timestamps but zero requests in the last 24 hours; 30 routine requests are available while the hard cap remains 60 and the 30-request reserve is protected. No manual API call, ledger reset, or reserve use occurred. The five uncertain Telegram deliveries remain quarantined.
+The rolling ledger has 30 stored historical timestamps but zero requests in the last 24 hours; 30 routine requests are available while the hard cap remains 60 and the 30-request reserve is protected. No manual API call, ledger reset, or reserve use occurred. The durable state branch currently contains six uncertain Telegram IDs and six matching context records (the previous checkpoint said five); none overlaps the confirmed alerted-ID set, so all six remain quarantined and untouched.
 
 A natural failed scan [#49118140525](https://github.com/hg5911959-hue/mm2-trade-scanner/actions/runs/49118140525) passed failed-checkpoint validation; its persistence audit was unchanged, so the changed-checkpoint write path still needs a naturally occurring case.
 
@@ -51,7 +51,7 @@ A natural failed scan [#49118140525](https://github.com/hg5911959-hue/mm2-trade-
 - #330: weekly report remains disabled pending authorization.
 - #377: Telegram stale marker remains a proposal only.
 - #383: ineligible weapon list is not yet surfaced in the weekly report.
-- Five uncertain Telegram deliveries remain quarantined. #387 documents manual review; no automatic clearing or resend.
+- Six uncertain Telegram IDs and six matching context records are currently persisted; the earlier checkpoint's count of five was incomplete. #387 documents manual review; no automatic clearing or resend.
 - `scanner.py` remains a 7,026-line monolith. Continue small behavior-preserving extractions.
 - `market_intelligence/` contains trading, portfolio, downgrade-planner, and AI-advisor modules but is not wired into production. Any future wiring must start behind feature flags in shadow/report-only mode.
 
