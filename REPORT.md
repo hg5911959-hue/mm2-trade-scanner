@@ -1,5 +1,12 @@
 # Current engineering report
 
+## Live incident — 2026-12-13 17:00 UTC
+
+The production scanner is currently fail-closed because its offline RBLXValue snapshot is stale (last fetched 2026-12-11 19:41:07 UTC). Two scanner runs recorded 16 failed cycles each with zero live RBLXValue requests and no trade alerts. The Dec 13 collector run failed before the API step because its temporary validator was copied without the sibling `alert_freshness.py` import; PR #391 fixes this in both workflow jobs and adds a regression test. The optional ROBASE chart shadow also attempted to restore a Chroma snapshot older than its 30-minute limit; PR #392 makes its preflight skip stale inputs without weakening production checks.
+
+The Chroma 7D snapshot is complete (222/222) but was last fetched at 14:07:05 UTC and is stale at this checkpoint. The RBLXValue request ledger and 30-request reserve remain intact; no ledger reset or manual API call was made. The five uncertain Telegram deliveries remain quarantined. Neither repair PR is considered complete until exact-head CI passes; production recovery still requires fresh validated RBLXValue and Chroma 7D snapshots.
+
+
 **Canonical operating checkpoint:** [MM2PROJECT_STATUS.md](MM2PROJECT_STATUS.md)  
 **Main SHA at this checkpoint:** `e5b3d3d18bd557c385becfa831be4296bfdae381`
 
