@@ -31,7 +31,8 @@ class TelegramUncertainReadOnlyReportTests(unittest.TestCase):
                 "trade-b": {
                     "attempted_at_utc": "2026-12-11T12:00:00+00:00",
                     "delivery_path": "individual",
-                    "source": "bloxswaps",
+                    "source": "https://untrusted.example/source",
+                    "delivery_path": "https://untrusted.example/path",
                 },
                 "orphan-context": {
                     "attempted_at_utc": "2026-12-10T12:00:00+00:00",
@@ -74,6 +75,8 @@ class TelegramUncertainReadOnlyReportTests(unittest.TestCase):
         self.assertEqual(report["entries"][0]["id"], "trade-a")
         self.assertTrue(report["entries"][0]["confirmed_in_alerted_history"])
         self.assertEqual(report["entries"][0]["age_hours"], 24.0)
+        self.assertEqual(report["entries"][1]["source"], "unknown")
+        self.assertEqual(report["entries"][1]["delivery_path"], "unknown")
         self.assertEqual(report["entries"][2]["attempted_at_utc"], "2026-12-11T14:40:00Z")
 
         rendered = json.dumps(report)
@@ -98,12 +101,14 @@ class TelegramUncertainReadOnlyReportTests(unittest.TestCase):
             build_uncertain_report(self.root)
 
     def test_duplicate_or_invalid_ids_fail_closed(self):
-        self._write(
-            "telegram_uncertain.json",
-            {"version": 2, "ids": ["same", "same"], "created_at": {}},
-        )
-        with self.assertRaisesRegex(ValueError, "IDs are invalid"):
-            build_uncertain_report(self.root)
+        for ids in (["same", "same"], ["https://untrusted.example/private"]):
+            with self.subTest(ids=ids):
+                self._write(
+                    "telegram_uncertain.json",
+                    {"version": 2, "ids": ids, "created_at": {}},
+                )
+                with self.assertRaisesRegex(ValueError, "IDs are invalid"):
+                    build_uncertain_report(self.root)
 
     def test_naive_report_time_is_rejected(self):
         with self.assertRaisesRegex(ValueError, "timezone-aware"):
