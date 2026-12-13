@@ -1,8 +1,8 @@
 # MM2 Market Intelligence — canonical resume checkpoint
 
-**Updated:** 2026-12-13 17:11 UTC  
+**Updated:** 2026-12-13 17:12 UTC  
 **Repository:** `hg5911959-hue/mm2-trade-scanner`  
-**Main SHA at this checkpoint:** `69861f20409ff522df101430eccbae1ae153461d`
+**Main SHA at this checkpoint:** `a0613386875b429dc2bc0de3cdee42ce7abeba53`
 
 ## Non-regression rules
 
@@ -32,6 +32,7 @@
 - **#389** — added bounded seven-day sanitized per-offer freshness state and weekly per-offer age rows, while keeping `history.csv` excluded from durable state. Exact-head CI passed **1,179 tests twice**, Ruff, mypy, dashboard JS, and data-integrity checks.
 - **#391** — fixed the RBLXValue collector's temporary-validator import by copying `tools/alert_freshness.py` alongside `tools/validate_state.py` in both jobs. Merged as `f985970`; exact-head CI passed **1,180 tests twice**, Ruff, mypy, dashboard JS, data integrity, and ROBASE Pricing Tests.
 - **#392** — made the optional daily-chart shadow require a completed Chroma 7D refresh within 30 minutes and the daily chart archive within 24 hours, using workflow completion time. Stale optional shadows now skip instead of failing; production freshness gates are unchanged. Merged as `69861f2`; exact-head CI passed **1,180 tests twice** and ROBASE Pricing Tests.
+- **#393** — added the offline RBLXValue Daily Weapon History run as a third chart-shadow prerequisite, requiring a successful run within 36 hours to match the scanner's Supreme snapshot freshness contract. Merged as `a061338`; exact-head CI passed **1,181 tests twice** and ROBASE Pricing Tests.
 - **#389 post-merge main CI** completed successfully in run [#48975033679](https://github.com/hg5911959-hue/mm2-trade-scanner/actions/runs/48975033679).
 
 ## Data snapshot recorded at 2026-12-12 12:35 UTC (historical)
@@ -61,10 +62,11 @@
 - The durable request ledger remains intact on robase-daily-history: 30 stored timestamps, routine cap 30, hard cap 60, reserve 30, last updated 2026-12-12T04:23:06Z. No reset or manual budget mutation was performed. At this checkpoint those stored timestamps are outside the rolling 24-hour window and will be pruned by normal guard logic. The bucket-100 warning remains durably recorded (message_id=13182, pending=null).
 - The latest dedicated Chroma 7D snapshot is complete (222/222 rows) but its fetched_at_utc is 2026-12-13T14:07:05Z; the last successful dedicated refresh is [#49118163764](https://github.com/hg5911959-hue/mm2-trade-scanner/actions/runs/49118163764). It is older than the 30-minute production freshness limit at this checkpoint. Do not use it for live alerts until the next successful refresh.
 - Optional chart-shadow run [#49134195795](https://github.com/hg5911959-hue/mm2-trade-scanner/actions/runs/49134195795) failed while restoring the stale Chroma snapshot. **PR #392** is merged as `69861f20409ff522df101430eccbae1ae153461d`; exact-head CI passed 1,180 tests twice and ROBASE Pricing Tests. Stale optional shadows now skip cleanly; production freshness enforcement is unchanged.
-- **PR #393** is open: it adds the offline RBLXValue workflow as a third chart-shadow prerequisite and requires a successful snapshot run within 36 hours, matching the scanner's Supreme snapshot limit. This is optional-shadow preflight only; exact-head CI is pending.
+- **PR #393** is merged as `a0613386875b429dc2bc0de3cdee42ce7abeba53`; exact-head CI passed 1,181 tests twice and ROBASE Pricing Tests. The optional chart shadow now skips unless Chroma 7D is within 30 minutes, daily chart archive within 24 hours, and RBLXValue Supreme snapshot within 36 hours.
 - The schedule discrepancy for RBLXValue remains unresolved. The configured cron is 30 11,23 * * * UTC, but the latest observed manual run was at 08:05 UTC and the earlier schedule event did not match the configured slot. Do not manually dispatch to force collection, reset the ledger, or spend the 30-request reserve. Wait for the next natural scheduled event unless an owner explicitly confirms the provider's ad-renewal step and authorizes a one-time dispatch.
 - Five uncertain Telegram deliveries remain quarantined and untouched. The merged recovery fixes do not change alert idempotency, offer dedupe, or delivery state.
 - Post-merge main CI after #392, run [#49138457420](https://github.com/hg5911959-hue/mm2-trade-scanner/actions/runs/49138457420), completed successfully at 17:10 UTC: **1,181 tests passed twice**, Ruff, mypy, dashboard JavaScript, and data integrity all passed.
+- Post-merge main CI after #393 is run [#49138929384](https://github.com/hg5911959-hue/mm2-trade-scanner/actions/runs/49138929384); it was still in progress at 17:12 UTC.
 
 ## Remaining verification and work
 
