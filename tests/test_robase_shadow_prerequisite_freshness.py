@@ -1,11 +1,13 @@
 import unittest
 from pathlib import Path
 
+from test_support import IsolatedDataTestCase
+
 
 ROOT = Path(__file__).resolve().parents[1]
 
 
-class RobaseShadowPrerequisiteFreshnessTests(unittest.TestCase):
+class RobaseShadowPrerequisiteFreshnessTests(IsolatedDataTestCase):
     def test_chart_shadow_uses_source_specific_freshness_windows(self):
         workflow = (
             ROOT / ".github/workflows/robase-daily-chart-shadow.yml"
