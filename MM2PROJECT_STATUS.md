@@ -1,6 +1,6 @@
 # MM2 Market Intelligence — canonical resume checkpoint
 
-**Updated:** 2026-12-13 17:49 UTC
+**Updated:** 2026-12-13 17:50 UTC
 **Repository:** `hg5911959-hue/mm2-trade-scanner`  
 **Functional main SHA at this checkpoint:** `da9c0ac87a99ac92593c2dda907ba27c67a18867`
 
@@ -13,7 +13,7 @@
 - RBLXValue routine cap 30 requests per rolling 24h; hard cap 60; preserve 30-request reserve. Never reset the ledger or manually spend it to force a test.
 - Never guess missing, expired, unmapped, unsupported, or under-sampled prices. Exact catalogue: 222 items (214 weapons; 8 non-weapons excluded).
 - Qualified Cash alerts are immediate and individual.
-- Preserve all five uncertain Telegram deliveries and context; never clear or blind-resend.
+- Preserve every persisted uncertain Telegram delivery and its context; never clear or blind-resend. The current durable state branch contains six quarantined IDs; an earlier checkpoint recorded five, so retain all six until individually verified.
 - Preserve exact identity, quantities, dedupe, pagination, and failed-scan safeguards.
 - No secrets in repo, workflow YAML, URLs, logs, or chat. No paid services. Do not deliberately break a live scan.
 
@@ -27,7 +27,7 @@
 - **#384** — separated feed first-seen from scanner first-seen and added per-alert age metrics.
 - **#385** — consolidated project documentation: `MM2PROJECT_STATUS.md` is canonical, historical checkpoints are archived, and `PROJECT_STATUS.md` is a compatibility pointer.
 - **#386** — added Chroma.gg and RBLXValue response-schema canaries and sanitized fixtures. Exact-head CI passed **1,175 tests twice** plus Ruff, mypy, dashboard JS, and data-integrity checks.
-- **#387** — documented a read-only manual-review design for the five uncertain Telegram deliveries; no report implementation, state mutation, or resend was added.
+- **#387** — documented a read-only manual-review design for quarantined Telegram deliveries; no report implementation, state mutation, or resend was added.
 - **#388** — fixed the budget notifier's incorrect assumption that the persisted normal-cap ledger must say `limit=60`; it now accepts the 30-request routine-cap ledger and preserves the 60-request hard ceiling. Exact-head CI passed **1,178 tests twice**.
 - **#389** — added bounded seven-day sanitized per-offer freshness state and weekly per-offer age rows, while keeping `history.csv` excluded from durable state. Exact-head CI passed **1,179 tests twice**, Ruff, mypy, dashboard JS, and data-integrity checks.
 - **#391** — fixed the RBLXValue collector's temporary-validator import by copying `tools/alert_freshness.py` alongside `tools/validate_state.py` in both jobs. Merged as `f985970`; exact-head CI passed **1,180 tests twice**, Ruff, mypy, dashboard JS, data integrity, and ROBASE Pricing Tests.
@@ -65,7 +65,7 @@
 - The watchdog's 12-hour recovery-dispatch cooldown from run #49085169211 (08:05 UTC) expires at **20:05 UTC**. If the watchdog runs and its budget preflight still passes, it may dispatch the RBLXValue collector automatically. The next configured collector cron is **23:30 UTC**. Do not manually dispatch to force collection. If the provider returns HTTP 403, the owner must view the required ad manually and explicitly confirm the renewal input; no ad interaction is automated.
 - The durable request ledger remains untouched: 30 stored historical timestamps, **0 requests in the rolling last 24 hours**, 30-request routine headroom, 60-request hard cap, and 30-request reserve. The latest recorded API request timestamp is 2026-12-12 00:51:28 UTC. No ledger reset, manual API call, or reserve use was made.
 - A natural failed scanner run [#49118140525](https://github.com/hg5911959-hue/mm2-trade-scanner/actions/runs/49118140525) exercised the failed-scan checkpoint path: checkpoint artifact validation passed and the persistence audit reported `unchanged` with no files updated. This confirms safe no-op handling, but the write path for a failure that actually changes a checkpoint remains unproven.
-- Five uncertain Telegram deliveries remain quarantined and untouched. The new preflight does not change alert idempotency, offer dedupe, delivery state, or the quarantine.
+- The durable state branch currently contains **six** uncertain Telegram IDs and six matching context records (the prior checkpoint said five). None overlaps the confirmed alerted-ID set. All six remain quarantined and untouched; the new preflight does not change alert idempotency, offer dedupe, delivery state, or quarantine.
 - The optional chart shadow remains gated on Chroma 7D <=30 minutes, daily chart archive <=24 hours, and RBLXValue Supreme <=36 hours. Production freshness requirements are unchanged.
 
 ## Remaining verification and work
@@ -79,7 +79,7 @@
 7. **#330 — weekly report authorization:** weekly-report workflow remains disabled. Do not enable it without resolving the existing approval gate.
 8. **Source canaries:** #386 is merged. Chroma.gg and RBLXValue required-field schema canaries and sanitized response fixtures are in place. Continue monitoring for real upstream layout changes; preserve the existing maintenance-alert cooldown.
 9. **Scanner modularity:** continue one small behavior-preserving extraction per PR. Keep public entry points and workflow commands unchanged; run the full suite twice.
-10. **Quarantined Telegram deliveries:** #387 documents the read-only report and manual-review procedure. The report itself is not implemented; all five uncertain IDs and contexts remain untouched.
+10. **Quarantined Telegram deliveries:** #387 documents the read-only report and manual-review procedure. The report itself is not implemented; six IDs and six context records are currently persisted, while an earlier checkpoint recorded five. Preserve all six; do not infer delivery or clear any ID without positive confirmation.
 11. **Documentation:** #385 consolidated the history. This file is the single canonical checkpoint; historical stacked checkpoints are archived under `docs/archive/`; `PROJECT_STATUS.md` is only a compatibility pointer.
 12. **Code quality and planned features:** expand mypy/Ruff module by module without mass reformatting. `market_intelligence/` is not yet wired into production; any integration must start in feature-flagged shadow/report-only mode. Telegram search and buy→swap→sell suggestions must use only verified data and the offline Supreme snapshot.
 
@@ -87,5 +87,5 @@
 
 - Never induce a live failure or manually dispatch RBLXValue just to test a notification.
 - Never reset the rolling API ledger.
-- Never clear or resend the five uncertain Telegram deliveries.
+- Never clear or resend any uncertain Telegram delivery; all six currently persisted IDs remain quarantined.
 - Never enable the weekly report or external scheduler as a side effect of documentation work.
