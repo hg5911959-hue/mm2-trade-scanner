@@ -14,7 +14,7 @@ class TelegramUncertainReportWorkflowTests(IsolatedDataTestCase):
         ).read_text(encoding="utf-8")
         self.assertIn("workflow_dispatch:", workflow)
         self.assertNotIn("schedule:", workflow)
-        self.assertIn("permissions:\\n  contents: read", workflow)
+        self.assertIn("permissions:\n  contents: read", workflow)
         self.assertIn("refs/heads/state:refs/remotes/origin/state", workflow)
         self.assertIn("python -m tools.telegram_uncertain_report --directory data", workflow)
         self.assertIn("actions/upload-artifact@", workflow)
