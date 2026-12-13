@@ -120,6 +120,67 @@ jobs:
             done <<< "$stale_queued_ids"
           done
 
+      - name: Require a fresh offline RBLXValue Supreme snapshot before live scan
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          encoded="$RUNNER_TEMP/rblxvalue-latest.b64"
+          snapshot="$RUNNER_TEMP/rblxvalue-latest.json"
+          if ! gh api "/repos/$GITHUB_REPOSITORY/contents/data/rblxvalue_latest.json?ref=robase-daily-history" --jq '.content' > "$encoded"; then
+            echo "::error::Required offline RBLXValue archive is unavailable; live scan withheld."
+            exit 1
+          fi
+          if ! base64 --decode "$encoded" > "$snapshot" 2>/dev/null; then
+            echo "::error::Required offline RBLXValue archive could not be decoded; live scan withheld."
+            exit 1
+          fi
+          python - "$snapshot" <<'PY'
+          import json
+          import sys
+          from datetime import datetime, timezone
+
+          from pathlib import Path
+
+          path = Path(sys.argv[1])
+          try:
+              snapshot = json.loads(path.read_text(encoding="utf-8"))
+              if not isinstance(snapshot, dict) or snapshot.get("schema_version") != 1:
+                  raise ValueError("unsupported or malformed snapshot")
+              if snapshot.get("source") != "RBLXValue official API v2":
+                  raise ValueError("snapshot source is not the official RBLXValue API")
+              if snapshot.get("expected_weapons") != 214:
+                  raise ValueError("snapshot does not cover exactly 214 ROBASE weapons")
+              rows = snapshot.get("items")
+              if not isinstance(rows, list) or len(rows) != 214:
+                  raise ValueError("snapshot does not contain exactly 214 weapon rows")
+              fields = snapshot.get("source_fields") or {}
+              if fields.get("value_source_b") != (
+                  "Supreme Values (exclusive item-value source; used only for the non-loss "
+                  "eligibility gate, never for USD cash pricing or profit)"
+              ):
+                  raise ValueError("snapshot does not identify Supreme as the non-loss-only source")
+              if fields.get("stability") != "RBLXValue":
+                  raise ValueError("snapshot does not identify RBLXValue as the Stability source")
+              fetched_raw = str(snapshot.get("fetched_at_utc") or "").strip()
+              fetched = datetime.fromisoformat(fetched_raw.replace("Z", "+00:00"))
+              now = datetime.now(timezone.utc)
+              if fetched.tzinfo is None or fetched.utcoffset() is None:
+                  raise ValueError("snapshot fetch timestamp is not timezone-aware")
+              age = (now - fetched.astimezone(timezone.utc)).total_seconds()
+              if age < -300 or age > 36 * 60 * 60:
+                  raise ValueError(f"snapshot is stale or future-dated ({age:.0f}s)")
+          except (OSError, ValueError, TypeError, KeyError) as exc:
+              print(f"::error::Offline RBLXValue Supreme snapshot is not safe for a live scan: {exc}")
+              raise SystemExit(1) from exc
+          print(
+              "[supreme-gate] offline RBLXValue snapshot is present and fresh; "
+              "214 weapon rows; Supreme non-loss-only; Stability from RBLXValue; "
+              "no live API request made."
+          )
+          PY
+
       - name: Ensure a fresh published chromas.gg 7D snapshot is available
         env:
           GH_TOKEN: ${{ github.token }}
