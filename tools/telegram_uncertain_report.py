@@ -102,6 +102,15 @@ def build_uncertain_report(
         age_hours = None
         if attempted is not None:
             age_hours = round((current - attempted).total_seconds() / 3600, 2)
+        source_value = row.get("source")
+        source = "bloxswaps" if source_value == "bloxswaps" else "unknown"
+        delivery_path_value = row.get("delivery_path")
+        delivery_path = (
+            delivery_path_value
+            if isinstance(delivery_path_value, str)
+            and delivery_path_value in {"individual", "digest", "recovered"}
+            else "unknown"
+        )
 
         entries.append({
             "id": trade_id,
@@ -110,15 +119,8 @@ def build_uncertain_report(
                 if attempted is not None else None
             ),
             "age_hours": age_hours,
-            "source": (
-                str(row.get("source"))
-                if row.get("source") in {"bloxswaps"} else "unknown"
-            ),
-            "delivery_path": (
-                str(row.get("delivery_path"))
-                if row.get("delivery_path") in {"individual", "digest", "recovered"}
-                else "unknown"
-            ),
+            "source": source,
+            "delivery_path": delivery_path,
             "context_present": has_context,
             "confirmed_in_alerted_history": trade_id in alerted_ids,
             "action": "manual_review_only",
