@@ -1,8 +1,8 @@
 # MM2 Market Intelligence — canonical resume checkpoint
 
-**Updated:** 2026-12-13 17:58 UTC
+**Updated:** 2026-12-13 18:05 UTC
 **Repository:** `hg5911959-hue/mm2-trade-scanner`  
-**Functional main SHA at this checkpoint:** `9c516ce127aeca6eb4266fde46d3ff16d0f2a6ce`
+**Functional main SHA at this checkpoint:** `3bdab68a1562b6a8a92c88adf11f3e78d7675498`
 
 ## Non-regression rules
 
@@ -27,7 +27,7 @@
 - **#384** — separated feed first-seen from scanner first-seen and added per-alert age metrics.
 - **#385** — consolidated project documentation: `MM2PROJECT_STATUS.md` is canonical, historical checkpoints are archived, and `PROJECT_STATUS.md` is a compatibility pointer.
 - **#386** — added Chroma.gg and RBLXValue response-schema canaries and sanitized fixtures. Exact-head CI passed **1,175 tests twice** plus Ruff, mypy, dashboard JS, and data-integrity checks.
-- **#387** — documented the read-only manual-review design; the local report is now implemented by #395. No state mutation or resend was added.
+- **#387** — documented the read-only manual-review design; the local report is implemented by #395 and the one-day artifact workflow by #396. No state mutation or resend was added.
 - **#388** — fixed the budget notifier's incorrect assumption that the persisted normal-cap ledger must say `limit=60`; it now accepts the 30-request routine-cap ledger and preserves the 60-request hard ceiling. Exact-head CI passed **1,178 tests twice**.
 - **#389** — added bounded seven-day sanitized per-offer freshness state and weekly per-offer age rows, while keeping `history.csv` excluded from durable state. Exact-head CI passed **1,179 tests twice**, Ruff, mypy, dashboard JS, and data-integrity checks.
 - **#391** — fixed the RBLXValue collector's temporary-validator import by copying `tools/alert_freshness.py` alongside `tools/validate_state.py` in both jobs. Merged as `f985970`; exact-head CI passed **1,180 tests twice**, Ruff, mypy, dashboard JS, data integrity, and ROBASE Pricing Tests.
@@ -35,6 +35,7 @@
 - **#393** — added the offline RBLXValue Daily Weapon History run as a third chart-shadow prerequisite, requiring a successful run within 36 hours to match the scanner's Supreme snapshot freshness contract. Merged as `a061338`; exact-head CI passed **1,181 tests twice** and ROBASE Pricing Tests.
 - **#394** — added a fail-closed live-scan preflight for the offline RBLXValue snapshot: official API source, exactly 214 weapon rows, Supreme non-loss-only attribution, RBLXValue Stability attribution, and a maximum age of 36 hours. It makes no API calls or ledger changes. Merged as `da9c0ac`; exact-head CI passed **1,182 tests twice**, Ruff, mypy, dashboard JavaScript, and data-integrity checks.
 - **#395** — implemented a local, privacy-minimized read-only Telegram quarantine report. It lists all persisted IDs, attempted time/age, source and delivery path, context presence, and confirmed-alert-history overlap while excluding listing/owner URLs, source ad IDs, and message content. It never clears, resends, or writes state. Usage: `python -m tools.telegram_uncertain_report --directory data`. Merged as `9c516ce`; exact-head CI passed **1,187 tests twice**, Ruff, mypy, dashboard JavaScript, and data-integrity checks.
+- **#396** — added a manual-only GitHub Actions workflow, `Telegram Uncertain Delivery Report (read-only)`, that fetches the three state files with `contents: read`, runs the sanitized report, and uploads a one-day artifact. It has no schedule, secrets, Telegram calls, or state writes. Merged as `3bdab68`; exact-head CI passed **1,188 tests twice**, Ruff, mypy, dashboard JavaScript, and data-integrity checks.
 - **#389 post-merge main CI** completed successfully in run [#48975033679](https://github.com/hg5911959-hue/mm2-trade-scanner/actions/runs/48975033679).
 
 ## Data snapshot recorded at 2026-12-12 12:35 UTC (historical)
@@ -80,7 +81,7 @@
 7. **#330 — weekly report authorization:** weekly-report workflow remains disabled. Do not enable it without resolving the existing approval gate.
 8. **Source canaries:** #386 is merged. Chroma.gg and RBLXValue required-field schema canaries and sanitized response fixtures are in place. Continue monitoring for real upstream layout changes; preserve the existing maintenance-alert cooldown.
 9. **Scanner modularity:** continue one small behavior-preserving extraction per PR. Keep public entry points and workflow commands unchanged; run the full suite twice.
-10. **Quarantined Telegram deliveries:** #395 implements the read-only report (`python -m tools.telegram_uncertain_report --directory data`). Six IDs and six context records are currently persisted, while an earlier checkpoint recorded five. Use the report for manual review only; preserve all six and do not clear or resend without positive delivery evidence.
+10. **Quarantined Telegram deliveries:** #395 implements the read-only report and #396 exposes it through GitHub Actions. On the repository's Actions tab, run `Telegram Uncertain Delivery Report (read-only)` and download the `telegram-uncertain-read-only-report` artifact (one-day retention). Six IDs and six context records are currently persisted, while an earlier checkpoint recorded five. Use the report for manual review only; preserve all six and do not clear or resend without positive delivery evidence.
 11. **Documentation:** #385 consolidated the history. This file is the single canonical checkpoint; historical stacked checkpoints are archived under `docs/archive/`; `PROJECT_STATUS.md` is only a compatibility pointer.
 12. **Code quality and planned features:** expand mypy/Ruff module by module without mass reformatting. `market_intelligence/` is not yet wired into production; any integration must start in feature-flagged shadow/report-only mode. Telegram search and buy→swap→sell suggestions must use only verified data and the offline Supreme snapshot.
 
