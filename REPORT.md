@@ -1,14 +1,21 @@
 # Current engineering report
 
-## Live incident — 2026-12-13 17:12 UTC
+## Live incident — 2026-12-13 17:49 UTC
 
-The production scanner remains fail-closed because its offline RBLXValue snapshot is stale (last fetched 2026-12-11 19:41:07 UTC). Two scanner runs recorded 16 failed cycles each with zero live RBLXValue requests and no trade alerts. The Dec 13 collector run failed before the API step because its temporary validator was copied without the sibling `alert_freshness.py` import. **PR #391 is now merged** (`f985970778cd3670379846f6d9d78ea26efc3d46`); exact-head CI passed 1,180 tests twice, Ruff, mypy, dashboard JavaScript, data integrity, and ROBASE Pricing Tests. The optional ROBASE chart shadow also attempted to restore a Chroma snapshot older than its 30-minute limit. **PR #392 is now merged** (`69861f20409ff522df101430eccbae1ae153461d`); exact-head CI passed 1,180 tests twice and ROBASE Pricing Tests. Its new preflight skips stale optional inputs without weakening production checks.
+Production remains fail-closed because the offline RBLXValue Supreme snapshot was fetched at 2026-12-11 19:41:07 UTC (about 46.1 hours old), beyond the 36-hour production limit. The dedicated Chroma 7D snapshot is complete (222/222) but was fetched at 14:07:05 UTC on Dec 13 (about 3.65 hours old), beyond the 30-minute limit. Neither snapshot is eligible for live alerts.
 
-The Chroma 7D snapshot is complete (222/222) but was last fetched at 14:07:05 UTC and is stale at this checkpoint. The RBLXValue request ledger and 30-request reserve remain intact; no ledger reset or manual API call was made. The merged RBLX workflow change does not trigger a collection on push because the workflow's push filter only watches `tools/rblxvalue_daily.py`; the next configured collection slot is 23:30 UTC (00:30 Algeria on Dec 14). The five uncertain Telegram deliveries remain quarantined. Production recovery still requires fresh validated RBLXValue and Chroma 7D snapshots. Post-merge main CI run [#49138457420](https://github.com/hg5911959-hue/mm2-trade-scanner/actions/runs/49138457420) completed successfully at 17:10 UTC with 1,181 tests passed twice plus Ruff, mypy, dashboard JavaScript, and data-integrity checks. PR #393 is now merged (`a0613386875b429dc2bc0de3cdee42ce7abeba53`): the optional chart shadow also requires a successful RBLXValue workflow run within 36 hours, matching the scanner's Supreme snapshot freshness contract. Exact-head CI passed 1,181 tests twice and ROBASE Pricing Tests.
+**PR #394 is merged** (`da9c0ac87a99ac92593c2dda907ba27c67a18867`). The live scheduler now validates the offline RBLXValue archive before starting the Chroma refresh or scanner. Its first post-merge run [#49142653961](https://github.com/hg5911959-hue/mm2-trade-scanner/actions/runs/49142653961) rejected the stale Supreme snapshot (165,989 seconds old), skipped both the Chroma refresh and scanner jobs, and entered the normal ten-minute retry path. No live scanner cycle or trade alert was started by that run.
 
+Exact-head PR #394 CI [#49142410107](https://github.com/hg5911959-hue/mm2-trade-scanner/actions/runs/49142410107) and post-merge main CI [#49142654016](https://github.com/hg5911959-hue/mm2-trade-scanner/actions/runs/49142654016) both passed **1,182 tests twice**, Ruff, mypy, dashboard JavaScript, and data-integrity checks.
+
+The earlier RBLXValue collector failures [#49059611216](https://github.com/hg5911959-hue/mm2-trade-scanner/actions/runs/49059611216) and [#49085169211](https://github.com/hg5911959-hue/mm2-trade-scanner/actions/runs/49085169211) failed before any API dataset request because the temporary validator was missing its sibling import. PR #391 fixed both workflow jobs, but the provider path still needs a natural successful collection. The watchdog's 12-hour recovery cooldown from the 08:05 UTC dispatch expires at 20:05 UTC; if the watchdog runs and the shared budget check passes, it may dispatch automatically. The next configured RBLXValue cron is 23:30 UTC. Do not force a manual dispatch or reset the budget. If HTTP 403 occurs, a human must view the provider's required ad and explicitly confirm renewal; no ad interaction is automated.
+
+The rolling ledger has 30 stored historical timestamps but zero requests in the last 24 hours; 30 routine requests are available while the hard cap remains 60 and the 30-request reserve is protected. No manual API call, ledger reset, or reserve use occurred. The five uncertain Telegram deliveries remain quarantined.
+
+A natural failed scan [#49118140525](https://github.com/hg5911959-hue/mm2-trade-scanner/actions/runs/49118140525) passed failed-checkpoint validation; its persistence audit was unchanged, so the changed-checkpoint write path still needs a naturally occurring case.
 
 **Canonical operating checkpoint:** [MM2PROJECT_STATUS.md](MM2PROJECT_STATUS.md)  
-**Main SHA at this checkpoint:** `a0613386875b429dc2bc0de3cdee42ce7abeba53`
+**Main SHA at this checkpoint:** `da9c0ac87a99ac92593c2dda907ba27c67a18867`
 
 ## Latest verified quality gates
 
@@ -18,9 +25,11 @@ The Chroma 7D snapshot is complete (222/222) but was last fetched at 14:07:05 UT
 - PR #391: **1,180 tests passed twice**; Ruff, mypy, dashboard JavaScript, data-directory integrity, and ROBASE Pricing Tests passed.
 - PR #392: **1,180 tests passed twice**; ROBASE Pricing Tests passed.
 - PR #393: **1,181 tests passed twice**; ROBASE Pricing Tests passed.
+- PR #394: **1,182 tests passed twice**; Ruff, mypy, dashboard JavaScript, and data-integrity checks passed.
 - PR #389 post-merge main CI run [#48975033679](https://github.com/hg5911959-hue/mm2-trade-scanner/actions/runs/48975033679) completed successfully.
 - Post-merge main CI after #392, run [#49138457420](https://github.com/hg5911959-hue/mm2-trade-scanner/actions/runs/49138457420), passed **1,181 tests twice**, Ruff, mypy, dashboard JavaScript, and data integrity.
-- Post-merge main CI after #393 is run [#49138929384](https://github.com/hg5911959-hue/mm2-trade-scanner/actions/runs/49138929384); it was still in progress at 17:12 UTC.
+- Post-merge main CI after #393, run [#49138929384](https://github.com/hg5911959-hue/mm2-trade-scanner/actions/runs/49138929384), passed 1,181 tests twice.
+- Post-merge main CI after #394, run [#49142654016](https://github.com/hg5911959-hue/mm2-trade-scanner/actions/runs/49142654016), passed 1,182 tests twice plus Ruff, mypy, dashboard JavaScript, and data integrity.
 - Historical 1,015-versus-1,016 discrepancy is superseded. Historical pre-v13 baseline: **387 tests**.
 
 ## Operational snapshot — 2026-12-12
