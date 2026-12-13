@@ -43,13 +43,13 @@ jobs:
           repository = os.environ["GITHUB_REPOSITORY"]
           token = os.environ["GITHUB_TOKEN"]
           workflows = (
-              "robase-chromas-7d-refresh.yml",
-              "robase-daily-history.yml",
+              ("robase-chromas-7d-refresh.yml", timedelta(minutes=30)),
+              ("robase-daily-history.yml", timedelta(hours=24)),
           )
-          cutoff = datetime.now(timezone.utc) - timedelta(hours=24)
+          now = datetime.now(timezone.utc)
           ready = True
 
-          for workflow in workflows:
+          for workflow, max_age in workflows:
               url = (
                   f"https://api.github.com/repos/{repository}/actions/workflows/"
                   f"{workflow}/runs?branch=main&per_page=1"
@@ -77,23 +77,25 @@ jobs:
                   ready = False
                   continue
 
-              created = str(latest.get("created_at") or "")
+              updated = str(latest.get("updated_at") or latest.get("created_at") or "")
               try:
-                  created_at = datetime.fromisoformat(created.replace("Z", "+00:00"))
+                  updated_at = datetime.fromisoformat(updated.replace("Z", "+00:00"))
               except ValueError:
-                  created_at = None
+                  updated_at = None
 
               passed = (
                   latest.get("status") == "completed"
                   and latest.get("conclusion") == "success"
                   and latest.get("head_branch") == "main"
-                  and created_at is not None
-                  and created_at >= cutoff
+                  and updated_at is not None
+                  and updated_at <= now
+                  and updated_at >= now - max_age
               )
               print(
                   f"[shadow-prerequisite] {workflow}: "
                   f"status={latest.get('status')} conclusion={latest.get('conclusion')} "
-                  f"created_at={created} passed={passed}"
+                  f"updated_at={updated} max_age_seconds={int(max_age.total_seconds())} "
+                  f"passed={passed}"
               )
               ready = ready and passed
 
