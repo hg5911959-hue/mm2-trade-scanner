@@ -20,6 +20,7 @@ class TelegramUncertainReportWorkflowTests(IsolatedDataTestCase):
         self.assertIn("actions/upload-artifact@", workflow)
         self.assertIn("retention-days: 1", workflow)
         self.assertIn("persist-credentials: false", workflow)
+        self.assertIn("python-version: \"3.12\"", workflow)
         self.assertNotIn("contents: write", workflow)
         self.assertNotIn("TELEGRAM_BOT_TOKEN", workflow)
         self.assertNotIn("TELEGRAM_CHAT_ID", workflow)
