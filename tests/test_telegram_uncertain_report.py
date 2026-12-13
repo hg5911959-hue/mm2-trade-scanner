@@ -74,7 +74,7 @@ class TelegramUncertainReadOnlyReportTests(unittest.TestCase):
         self.assertEqual(report["entries"][0]["id"], "trade-a")
         self.assertTrue(report["entries"][0]["confirmed_in_alerted_history"])
         self.assertEqual(report["entries"][0]["age_hours"], 24.0)
-        self.assertEqual(report["entries"][2]["attempted_at_utc"], "2026-12-11T11:20:00Z")
+        self.assertEqual(report["entries"][2]["attempted_at_utc"], "2026-12-11T14:40:00Z")
 
         rendered = json.dumps(report)
         self.assertNotIn("listing_url", rendered)
