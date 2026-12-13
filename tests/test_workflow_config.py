@@ -157,6 +157,25 @@ class WorkflowReliabilityTests(IsolatedDataTestCase):
 
 
 
+    def test_live_scan_scheduler_requires_fresh_offline_supreme_snapshot(self):
+        scheduler = (ROOT / ".github/workflows/scan-scheduler.yml").read_text(encoding="utf-8")
+        gate = scheduler.split(
+            "Require a fresh offline RBLXValue Supreme snapshot before live scan", 1
+        )[1].split(
+            "Ensure a fresh published chromas.gg 7D snapshot is available", 1
+        )[0]
+        self.assertIn("robase-daily-history", gate)
+        self.assertIn("data/rblxvalue_latest.json", gate)
+        self.assertIn("36 * 60 * 60", gate)
+        self.assertIn("expected_weapons", gate)
+        self.assertIn("214 weapon rows", gate)
+        self.assertIn("Supreme non-loss-only", gate)
+        self.assertIn("RBLXValue", gate)
+        self.assertNotIn("RBLXVALUE_API_KEY", gate)
+        self.assertNotIn("actions/workflows/", gate)
+        self.assertIn("needs.refresh-robase-prices.result == 'failure'", scheduler)
+        self.assertIn("needs.scan.result == 'skipped'", scheduler)
+
     def test_public_dashboard_history_is_persisted_and_exported_separately(self):
         scan = (ROOT / ".github/workflows/scan.yml").read_text(encoding="utf-8")
         core = (ROOT / ".github/workflows/scan-core.yml").read_text(encoding="utf-8")
