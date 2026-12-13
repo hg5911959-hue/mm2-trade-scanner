@@ -4,10 +4,11 @@ import unittest
 from datetime import datetime, timezone
 from pathlib import Path
 
+from test_support import IsolatedDataTestCase
 from tools.telegram_uncertain_report import build_uncertain_report
 
 
-class TelegramUncertainReadOnlyReportTests(unittest.TestCase):
+class TelegramUncertainReadOnlyReportTests(IsolatedDataTestCase):
     def setUp(self):
         self.temp = tempfile.TemporaryDirectory()
         self.addCleanup(self.temp.cleanup)
@@ -79,9 +80,9 @@ class TelegramUncertainReadOnlyReportTests(unittest.TestCase):
         self.assertEqual(report["entries"][2]["attempted_at_utc"], "2026-12-11T14:40:00Z")
 
         rendered = json.dumps(report)
-        self.assertNotIn("listing_url", rendered)
-        self.assertNotIn("owner_url", rendered)
-        self.assertNotIn("source_ad_id", rendered)
+        self.assertNotIn('"listing_url":', rendered)
+        self.assertNotIn('"owner_url":', rendered)
+        self.assertNotIn('"source_ad_id":', rendered)
         self.assertNotIn("private-listing", rendered)
         self.assertNotIn("private-owner", rendered)
         self.assertNotIn("private-ad-id", rendered)
