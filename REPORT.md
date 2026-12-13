@@ -15,7 +15,7 @@ The rolling ledger has 30 stored historical timestamps but zero requests in the 
 A natural failed scan [#49118140525](https://github.com/hg5911959-hue/mm2-trade-scanner/actions/runs/49118140525) passed failed-checkpoint validation; its persistence audit was unchanged, so the changed-checkpoint write path still needs a naturally occurring case.
 
 **Canonical operating checkpoint:** [MM2PROJECT_STATUS.md](MM2PROJECT_STATUS.md)  
-**Main SHA at this checkpoint:** `da9c0ac87a99ac92593c2dda907ba27c67a18867`
+**Functional main SHA at this checkpoint:** `da9c0ac87a99ac92593c2dda907ba27c67a18867`
 
 ## Latest verified quality gates
 
@@ -45,7 +45,7 @@ A natural failed scan [#49118140525](https://github.com/hg5911959-hue/mm2-trade-
 ## Open verification gates
 
 - #245: cursor/feed coverage and zero-silent-drop guarantee remain unproven.
-- #326: wait for a naturally failed production scan to verify failure-only persistence; do not induce one.
+- #326: natural failed scan #49118140525 passed checkpoint validation and the persistence audit was unchanged; the changed-checkpoint write path still needs a natural case that actually changes checkpoint data. Do not induce one.
 - #327: schedule timing, 80% bucket, and production restart dedupe remain open.
 - #328: external fallback scheduler not deployed; Cloudflare Workers Free requires explicit owner approval.
 - #330: weekly report remains disabled pending authorization.
