@@ -95,3 +95,10 @@
 - Never reset the rolling API ledger.
 - Never clear or resend any uncertain Telegram delivery; all six currently persisted IDs remain quarantined.
 - Never enable the weekly report or external scheduler as a side effect of documentation work.
+
+## RBLXValue schedule clarification — 2026-12-13 18:24 UTC
+
+- The active collector workflow is `.github/workflows/rblxvalue-daily-history.yml`; its configured cron is `30 11,23 * * *` UTC. In Algeria (UTC+1), the intended collection starts are **12:30 and 00:30 (next calendar day)**, approximately 12 hours apart. The workflow comment states that the provider generally refreshes around 00:00/12:00 Amsterdam and the collector is intentionally offset by 30 minutes in winter.
+- These are configured start times, not completion guarantees: GitHub scheduled events can be delayed, and a scheduled run can fail before publishing a new snapshot. Operational recovery must be based on the latest successful archive commit and `fetched_at_utc`, not the cron expression alone.
+- Recommended human review windows in Algeria are **13:00–13:30** and **01:00–01:30**, allowing time for collection, validation, persistence, and archive. A missed/failed run does not authorize a manual dispatch, ledger reset, reserve use, or relaxation of the 36-hour freshness gate.
+- Current inspection confirms the workflow is enabled and still has the twice-daily cron. No claim is made here that the next scheduled collection has succeeded; verify its run and the published snapshot before treating RBLXValue as fresh.
