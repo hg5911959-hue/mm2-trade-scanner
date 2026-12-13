@@ -1,21 +1,24 @@
 # Current engineering report
 
-## Live incident — 2026-12-13 17:00 UTC
+## Live incident — 2026-12-13 17:08 UTC
 
-The production scanner is currently fail-closed because its offline RBLXValue snapshot is stale (last fetched 2026-12-11 19:41:07 UTC). Two scanner runs recorded 16 failed cycles each with zero live RBLXValue requests and no trade alerts. The Dec 13 collector run failed before the API step because its temporary validator was copied without the sibling `alert_freshness.py` import; PR #391 fixes this in both workflow jobs and adds a regression test. The optional ROBASE chart shadow also attempted to restore a Chroma snapshot older than its 30-minute limit; PR #392 makes its preflight skip stale inputs without weakening production checks.
+The production scanner remains fail-closed because its offline RBLXValue snapshot is stale (last fetched 2026-12-11 19:41:07 UTC). Two scanner runs recorded 16 failed cycles each with zero live RBLXValue requests and no trade alerts. The Dec 13 collector run failed before the API step because its temporary validator was copied without the sibling `alert_freshness.py` import. **PR #391 is now merged** (`f985970778cd3670379846f6d9d78ea26efc3d46`); exact-head CI passed 1,180 tests twice, Ruff, mypy, dashboard JavaScript, data integrity, and ROBASE Pricing Tests. The optional ROBASE chart shadow also attempted to restore a Chroma snapshot older than its 30-minute limit. **PR #392 is now merged** (`69861f20409ff522df101430eccbae1ae153461d`); exact-head CI passed 1,180 tests twice and ROBASE Pricing Tests. Its new preflight skips stale optional inputs without weakening production checks.
 
-The Chroma 7D snapshot is complete (222/222) but was last fetched at 14:07:05 UTC and is stale at this checkpoint. The RBLXValue request ledger and 30-request reserve remain intact; no ledger reset or manual API call was made. The five uncertain Telegram deliveries remain quarantined. Neither repair PR is considered complete until exact-head CI passes; production recovery still requires fresh validated RBLXValue and Chroma 7D snapshots.
+The Chroma 7D snapshot is complete (222/222) but was last fetched at 14:07:05 UTC and is stale at this checkpoint. The RBLXValue request ledger and 30-request reserve remain intact; no ledger reset or manual API call was made. The five uncertain Telegram deliveries remain quarantined. Production recovery still requires fresh validated RBLXValue and Chroma 7D snapshots. Post-merge main CI run [#49138457420](https://github.com/hg5911959-hue/mm2-trade-scanner/actions/runs/49138457420) was still in progress at 17:08 UTC.
 
 
 **Canonical operating checkpoint:** [MM2PROJECT_STATUS.md](MM2PROJECT_STATUS.md)  
-**Main SHA at this checkpoint:** `e5b3d3d18bd557c385becfa831be4296bfdae381`
+**Main SHA at this checkpoint:** `69861f20409ff522df101430eccbae1ae153461d`
 
 ## Latest verified quality gates
 
 - PR #386: **1,175 tests passed twice**; Ruff, mypy, dashboard JavaScript, and data-directory integrity passed.
 - PR #388: **1,178 tests passed twice**; Ruff, mypy, dashboard JavaScript, and data-directory integrity passed.
 - PR #389: **1,179 tests passed twice**; Ruff, mypy, dashboard JavaScript, and data-directory integrity passed.
-- PR #389 post-merge main CI was still running at the time of this checkpoint. Do not mark it green until completed.
+- PR #391: **1,180 tests passed twice**; Ruff, mypy, dashboard JavaScript, data-directory integrity, and ROBASE Pricing Tests passed.
+- PR #392: **1,180 tests passed twice**; ROBASE Pricing Tests passed.
+- PR #389 post-merge main CI run [#48975033679](https://github.com/hg5911959-hue/mm2-trade-scanner/actions/runs/48975033679) completed successfully.
+- Post-merge main CI after #392 is run #49138457420 and was still in progress at this checkpoint.
 - Historical 1,015-versus-1,016 discrepancy is superseded. Historical pre-v13 baseline: **387 tests**.
 
 ## Operational snapshot — 2026-12-12
