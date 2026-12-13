@@ -41,11 +41,12 @@ class WorkflowReliabilityTests(IsolatedDataTestCase):
 
     def test_report_records_verified_baseline_and_unresolved_tag_operation(self):
         report = (ROOT / "REPORT.md").read_text(encoding="utf-8")
-        self.assertIn("Baseline test suite: **387 tests**", report)
-        self.assertIn("1,172 tests passed twice", report)
+        self.assertIn("Historical pre-v13 baseline: **387 tests**", report)
+        self.assertIn("1,181 tests passed twice", report)
         self.assertIn("MM2PROJECT_STATUS.md", report)
-        self.assertIn("before-v13", report)
-        self.assertIn("tag-creation operation", report)
+        self.assertIn("pre-v13", report)
+        historical_report = (ROOT / "docs/archive/REPORT.md").read_text(encoding="utf-8")
+        self.assertIn("Current integration has no tag creation operation", historical_report)
         status_pointer = (ROOT / "PROJECT_STATUS.md").read_text(encoding="utf-8")
         self.assertIn("MM2PROJECT_STATUS.md", status_pointer)
         self.assertNotIn("Release checkpoint", status_pointer)
