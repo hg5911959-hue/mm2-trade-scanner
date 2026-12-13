@@ -89,6 +89,8 @@ jobs:
           # not rejected by the archive branch's historical validator.
           git fetch origin refs/heads/main:refs/remotes/origin/main
           git show refs/remotes/origin/main:tools/validate_state.py > /tmp/mm2_validate_state.py
+          # The validator is executed from /tmp, so ship its sibling import there too.
+          git show refs/remotes/origin/main:tools/alert_freshness.py > /tmp/alert_freshness.py
           python /tmp/mm2_validate_state.py --directory /tmp/rblxvalue-budget-check --api-safety-only
       - name: Clear HTTP 403 breaker after confirmed manual ad renewal
         if: ${{ github.event_name == 'workflow_dispatch' && inputs.confirm_ad_renewal }}
@@ -242,6 +244,8 @@ jobs:
           fi
           git fetch origin refs/heads/main:refs/remotes/origin/main
           git show refs/remotes/origin/main:tools/validate_state.py > /tmp/mm2_validate_state.py
+          # The validator is executed from /tmp, so ship its sibling import there too.
+          git show refs/remotes/origin/main:tools/alert_freshness.py > /tmp/alert_freshness.py
           python /tmp/mm2_validate_state.py --directory /tmp/rblxvalue-budget-check --api-safety-only
           git config user.name "github-actions[bot]"
           git config user.email "41898282+users.noreply.github.com"
