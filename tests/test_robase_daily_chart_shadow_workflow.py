@@ -28,8 +28,17 @@ class DailyChartShadowWorkflowTests(IsolatedDataTestCase):
         self.assertIn('latest.get("status") == "completed"', self.shadow)
         self.assertIn('latest.get("conclusion") == "success"', self.shadow)
         self.assertIn('latest.get("head_branch") == "main"', self.shadow)
-        self.assertIn("created_at >= cutoff", self.shadow)
-        self.assertIn("timedelta(hours=24)", self.shadow)
+        self.assertIn(
+            '("robase-chromas-7d-refresh.yml", timedelta(minutes=30))',
+            self.shadow,
+        )
+        self.assertIn(
+            '("robase-daily-history.yml", timedelta(hours=24))',
+            self.shadow,
+        )
+        self.assertIn("for workflow, max_age in workflows:", self.shadow)
+        self.assertIn('latest.get("updated_at") or latest.get("created_at")', self.shadow)
+        self.assertIn("updated_at >= now - max_age", self.shadow)
 
     def test_shadow_uses_read_only_core_without_state_writer(self):
         self.assertIn("uses: ./.github/workflows/scan-core.yml", self.shadow)
