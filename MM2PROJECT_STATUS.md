@@ -1,6 +1,6 @@
 # MM2 Market Intelligence — canonical resume checkpoint
 
-**Updated:** 2026-12-12  
+**Updated:** 2026-12-13 17:00 UTC  
 **Repository:** `hg5911959-hue/mm2-trade-scanner`  
 **Main SHA at this checkpoint:** `e5b3d3d18bd557c385becfa831be4296bfdae381`
 
@@ -50,6 +50,17 @@
 - For 18 valid alert-age samples: total feed age at alert 3,689s (average ~205s / 3m25s); total scanner-observed-to-alert delay 22s (average ~1.2s). One of the 19 alerts had no valid age sample and is not treated as zero.
 - The latest scanner chain [#48974722387](https://github.com/hg5911959-hue/mm2-trade-scanner/actions/runs/48974722387) was waiting on a fresh Chroma snapshot at 12:35 UTC. The new main-push scanner run after #389 was also pending. Do not claim those scans completed.
 - Watch metrics improve observability but do not prove zero silent drops or complete feed coverage.
+
+## Live incident and recovery checkpoint — 2026-12-13 17:00 UTC
+
+- **Production scanner is currently fail-closed, not healthy.** Runs [#49084194739](https://github.com/hg5911959-hue/mm2-trade-scanner/actions/runs/49084194739) and [#49118140525](https://github.com/hg5911959-hue/mm2-trade-scanner/actions/runs/49118140525) failed because the offline RBLXValue snapshot was stale. Their diagnostics show 16 failed cycles per run, zero live RBLXValue requests, and no trade alerts. The repeated-failure Telegram notices were accepted (message IDs 13273, 13277, 13278, 13279). Do not relax snapshot age or substitute stale values.
+- Latest RBLXValue snapshot is still 2026-12-11T19:41:07Z (214 Supreme values, 212 Stability values; source dataset last updated Dec 9). It is stale as of this checkpoint and production scans must remain blocked until a fresh, fully validated snapshot is archived.
+- RBLXValue collector run [#49085169211](https://github.com/hg5911959-hue/mm2-trade-scanner/actions/runs/49085169211) failed at **Restore and validate rolling RBLXValue request budget**, before the API dataset step. Code inspection identified the deterministic import defect: the workflow copies tools/validate_state.py to /tmp but omits its sibling import tools/alert_freshness.py. **PR #391** copies that dependency in both collector and budget-persistence jobs and adds a regression test. It is not considered fixed until exact-head CI passes and a natural collection succeeds.
+- The durable request ledger remains intact on robase-daily-history: 30 stored timestamps, routine cap 30, hard cap 60, reserve 30, last updated 2026-12-12T04:23:06Z. No reset or manual budget mutation was performed. At this checkpoint those stored timestamps are outside the rolling 24-hour window and will be pruned by normal guard logic. The bucket-100 warning remains durably recorded (message_id=13182, pending=null).
+- The latest dedicated Chroma 7D snapshot is complete (222/222 rows) but its fetched_at_utc is 2026-12-13T14:07:05Z; the last successful dedicated refresh is [#49118163764](https://github.com/hg5911959-hue/mm2-trade-scanner/actions/runs/49118163764). It is older than the 30-minute production freshness limit at this checkpoint. Do not use it for live alerts until the next successful refresh.
+- Optional chart-shadow run [#49134195795](https://github.com/hg5911959-hue/mm2-trade-scanner/actions/runs/49134195795) failed while restoring the stale Chroma snapshot. **PR #392** changes its preflight to require the Chroma 7D refresh to have completed within 30 minutes while keeping the daily chart archive window at 24 hours; stale optional shadows should be skipped cleanly. Production freshness enforcement is unchanged.
+- The schedule discrepancy for RBLXValue remains unresolved. The configured cron is 30 11,23 * * * UTC, but the latest observed manual run was at 08:05 UTC and the earlier schedule event did not match the configured slot. Do not manually dispatch to force collection, reset the ledger, or spend the 30-request reserve. Wait for the next natural scheduled event unless an owner explicitly confirms the provider's ad-renewal step and authorizes a one-time dispatch.
+- Five uncertain Telegram deliveries remain quarantined and untouched. The fresh recovery PRs do not change alert idempotency, offer dedupe, or delivery state.
 
 ## Remaining verification and work
 
