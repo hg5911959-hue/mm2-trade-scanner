@@ -24,21 +24,14 @@ class RblxValueWorkflowImportTests(unittest.TestCase):
         )
         self.assertEqual(workflow.count(dependency_copy), 2)
         self.assertEqual(workflow.count(validator_copy), 2)
-        self.assertEqual(workflow.count(validator_run), 1)
-        self.assertIn(
-            "python /tmp/mm2_validate_state.py "
-            "--directory /tmp/rblxvalue-budget-check --api-safety-only",
-            workflow,
-        )
-        self.assertIn(
-            "python /tmp/mm2_validate_state.py "
-            "--directory /tmp/rblxvalue-budget-check --api-safety-only",
-            workflow,
-        )
-        self.assertEqual(
-            workflow.count("python /tmp/mm2_validate_state.py"),
-            2,
-        )
+        self.assertEqual(workflow.count(validator_run), 2)
+        for offset in (
+            index for index in range(len(workflow))
+            if workflow.startswith(validator_copy, index)
+        ):
+            block = workflow[offset:offset + 700]
+            self.assertIn(dependency_copy, block)
+            self.assertIn(validator_run, block)
 
 
 if __name__ == "__main__":
