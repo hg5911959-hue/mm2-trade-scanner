@@ -1,6 +1,6 @@
 # MM2 Market Intelligence — canonical resume checkpoint
 
-**Updated:** 2026-12-13 17:08 UTC  
+**Updated:** 2026-12-13 17:11 UTC  
 **Repository:** `hg5911959-hue/mm2-trade-scanner`  
 **Main SHA at this checkpoint:** `69861f20409ff522df101430eccbae1ae153461d`
 
@@ -61,9 +61,10 @@
 - The durable request ledger remains intact on robase-daily-history: 30 stored timestamps, routine cap 30, hard cap 60, reserve 30, last updated 2026-12-12T04:23:06Z. No reset or manual budget mutation was performed. At this checkpoint those stored timestamps are outside the rolling 24-hour window and will be pruned by normal guard logic. The bucket-100 warning remains durably recorded (message_id=13182, pending=null).
 - The latest dedicated Chroma 7D snapshot is complete (222/222 rows) but its fetched_at_utc is 2026-12-13T14:07:05Z; the last successful dedicated refresh is [#49118163764](https://github.com/hg5911959-hue/mm2-trade-scanner/actions/runs/49118163764). It is older than the 30-minute production freshness limit at this checkpoint. Do not use it for live alerts until the next successful refresh.
 - Optional chart-shadow run [#49134195795](https://github.com/hg5911959-hue/mm2-trade-scanner/actions/runs/49134195795) failed while restoring the stale Chroma snapshot. **PR #392** is merged as `69861f20409ff522df101430eccbae1ae153461d`; exact-head CI passed 1,180 tests twice and ROBASE Pricing Tests. Stale optional shadows now skip cleanly; production freshness enforcement is unchanged.
+- **PR #393** is open: it adds the offline RBLXValue workflow as a third chart-shadow prerequisite and requires a successful snapshot run within 36 hours, matching the scanner's Supreme snapshot limit. This is optional-shadow preflight only; exact-head CI is pending.
 - The schedule discrepancy for RBLXValue remains unresolved. The configured cron is 30 11,23 * * * UTC, but the latest observed manual run was at 08:05 UTC and the earlier schedule event did not match the configured slot. Do not manually dispatch to force collection, reset the ledger, or spend the 30-request reserve. Wait for the next natural scheduled event unless an owner explicitly confirms the provider's ad-renewal step and authorizes a one-time dispatch.
 - Five uncertain Telegram deliveries remain quarantined and untouched. The merged recovery fixes do not change alert idempotency, offer dedupe, or delivery state.
-- Post-merge main CI after #392 is run [#49138457420](https://github.com/hg5911959-hue/mm2-trade-scanner/actions/runs/49138457420); it was still in progress at 17:08 UTC. Do not claim main-branch CI green until this run completes.
+- Post-merge main CI after #392, run [#49138457420](https://github.com/hg5911959-hue/mm2-trade-scanner/actions/runs/49138457420), completed successfully at 17:10 UTC: **1,181 tests passed twice**, Ruff, mypy, dashboard JavaScript, and data integrity all passed.
 
 ## Remaining verification and work
 
