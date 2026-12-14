@@ -1,6 +1,5 @@
 import json
 import tempfile
-import unittest
 from test_support import IsolatedDataTestCase
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
