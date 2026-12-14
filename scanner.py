@@ -71,6 +71,7 @@ from tools.alert_freshness import append_alert_freshness
 from tools.alert_policy import rank_and_split
 from tools.cash_market import calculate_cash_side, cash_profit_bounds, normalize_cash_name, cash_price_is_fresh, strict_quantity
 from tools.robase_identity import build_robase_bloxswaps_map
+from tools.weapon_cash_eligibility import refresh_weapon_cash_eligibility_summary
 from tools.daily_chart_shadow import build_daily_chart_shadow_catalog
 from tools.dual_trade_gate import evaluate_dual_gate
 from tools.rblxvalue_value_profit_shadow import load_values_from_snapshot
@@ -5647,6 +5648,26 @@ def _fetch_scan_feed_and_audit(
                 f"{type(audit_error).__name__}. Cash opportunities remain fail-closed.",
                 cooldown_seconds=6 * 60 * 60,
             )
+        if os.environ.get("MM2_TESTING", "").strip().casefold() not in {
+            "1", "true", "yes", "on"
+        }:
+            try:
+                fingerprint, summary_changed = refresh_weapon_cash_eligibility_summary(
+                    Path("data/weapon_cash_eligibility.json"),
+                    cash_catalog,
+                    mapping_audit,
+                )
+                print(
+                    "[weapon-eligibility] summary="
+                    + ("updated" if summary_changed else "unchanged")
+                    + f" fingerprint={fingerprint[:12]}"
+                )
+            except (AttributeError, OSError, RuntimeError, TypeError, ValueError) as summary_error:
+                # This report-only sidecar must never delay or block live Cash scanning.
+                print(
+                    "[weapon-eligibility] summary persistence unavailable; "
+                    f"cash scan continues; reason={type(summary_error).__name__}"
+                )
     return ScanFeedResult(
         listings=listings,
         stats=stats,
