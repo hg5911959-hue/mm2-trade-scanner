@@ -124,3 +124,10 @@
 - This run sent zero new alerts because no offer passed every gate during its 16 cycles; it did not fail or defer any alert. Feed pagination was complete (13 pages / 260 posts in the deepest cycle), seen boundary reached with one bounded lookahead, 214/214 identity coverage, eight non-weapons excluded, zero raw duplicates, zero pending backlog, and six uncertain deliveries preserved.
 - Updated Dec 14 durable metrics: **753 scans, 29 alerts accepted, 0 scan failures, 0 live RBLXValue requests**. Watch index 4,873; oldest watch age 629 minutes. The 29 alert total is cumulative for the day; this particular run had zero new qualifying offers.
 - The scheduler continuation job itself completed successfully and dispatched the next chain. This confirms the ten-minute loop continued after the recovered production scan.
+## Rolling-budget catch-up — 2026-12-14 11:26 UTC
+
+- PR #401 merged as `ee959ebcef584035e648bee2b452aebb7390f5a3`. The collection-level budget preflight is live.
+- Push-triggered collector run [#49275121721](https://github.com/hg5911959-hue/mm2-trade-scanner/actions/runs/49275121721) restored the existing 24/30 ledger, made exactly one /meta request, found only five routine requests left for eleven required item pages, and refused pagination. The ledger was persisted successfully at 25/30; the 30-request reserve was not touched. This is an intentional safe deferral, not an API failure.
+- The ad-renewal check found no persisted HTTP 403 breaker and emitted no manual-ad requirement. No manual action or credential reset is indicated by this run.
+- To recover the next complete collection after the first 12-request batch expires at `2026-12-14T23:41:35Z`, this branch shifts the evening cron from 23:30 to 23:45 UTC (00:45 Algeria); the morning 11:30 UTC (12:30 Algeria) slot remains unchanged. This preserves roughly 12-hour provider coverage while avoiding a start eleven minutes before the first batch expires.
+- The normal 30-request cap and protected 30-request reserve remain unchanged. Do not manually dispatch, reset the ledger, or spend reserve requests.
