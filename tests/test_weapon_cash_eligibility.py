@@ -115,7 +115,7 @@ class WeaponCashEligibilitySummaryTests(unittest.TestCase):
 
     def test_atomic_writer_skips_unchanged_fingerprint(self):
         catalogue, audit = self._catalogue()
-        now = datetime(2026, 12, 14, 12, 0, tzinfo=UTC)
+        now = datetime.now(UTC)
         summary = build_weapon_cash_eligibility_summary(
             catalogue, audit, now=now
         )
