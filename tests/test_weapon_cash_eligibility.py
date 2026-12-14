@@ -81,6 +81,15 @@ class WeaponCashEligibilitySummaryTests(unittest.TestCase):
         self.assertIn("Weapon 2", report)
         self.assertIn("8 non-weapons excluded", report)
 
+    def test_duplicate_weapon_names_remain_distinguishable_by_exact_slug(self):
+        catalogue, audit = self._catalogue()
+        audit["bloxswaps_exact_map"]["weapon-1"]["robase_name"] = "Weapon 0"
+        summary = build_weapon_cash_eligibility_summary(catalogue, audit)
+        names = {item["name"] for item in summary["items"]}
+        self.assertIn("Weapon 0 [weapon-0]", names)
+        self.assertIn("Weapon 0 [weapon-1]", names)
+        self.assertTrue(validate_weapon_cash_eligibility_summary(summary))
+
     def test_rejects_incomplete_or_ambiguous_mapping(self):
         catalogue, audit = self._catalogue()
         audit["missing"] = ["Unmapped weapon"]
