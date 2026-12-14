@@ -271,7 +271,7 @@ def write_weapon_cash_eligibility_summary(
     ) + "\n"
     try:
         existing = json.loads(target.read_text(encoding="utf-8"))
-    except (OSError, ValueError):
+    except (OSError, UnicodeDecodeError, ValueError):
         existing = None
     if (
         isinstance(existing, dict)
@@ -358,7 +358,7 @@ def refresh_weapon_cash_eligibility_summary(
         summary = build_weapon_cash_eligibility_summary(
             cash_catalog or {}, mapping_audit or {}, now=now
         )
-    except (KeyError, TypeError, ValueError, OverflowError):
+    except (AttributeError, KeyError, TypeError, ValueError, OverflowError):
         changed = write_unavailable_weapon_cash_eligibility_summary(path, now=now)
         return "unavailable", changed
     changed = write_weapon_cash_eligibility_summary(path, summary)
