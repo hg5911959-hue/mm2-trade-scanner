@@ -16,6 +16,14 @@ class RBLXValueDailyWorkflowBudgetTests(IsolatedDataTestCase):
         cls.workflow = WORKFLOW.read_text(encoding="utf-8")
         cls.collector = COLLECTOR.read_text(encoding="utf-8")
 
+    def test_schedule_keeps_evening_collection_after_rolling_window_expiry(self):
+        schedule = self.workflow.split("on:", 1)[1].split("permissions:", 1)[0]
+        self.assertIn('- cron: "30 11 * * *"', schedule)
+        self.assertIn('- cron: "45 23 * * *"', schedule)
+        self.assertNotIn('cron: "30 11,23 * * *"', schedule)
+        self.assertIn('"scheduled_utc_times":["11:30","23:45"]', self.workflow)
+        self.assertIn('"scheduled_algeria_times":["12:30","00:45 (next day)"]', self.workflow)
+
     def test_budget_is_restored_and_validated_before_any_api_request(self):
         restore = self.workflow.index("- name: Restore and validate rolling RBLXValue request budget")
         fetch = self.workflow.index("- name: Fetch RBLXValue API dataset")
