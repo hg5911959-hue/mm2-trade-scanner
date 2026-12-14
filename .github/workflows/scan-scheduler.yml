@@ -241,11 +241,13 @@ jobs:
           PY
           }
 
-          if check_snapshot 1800; then
+          # Leave a five-minute handoff buffer before scan.yml's independent 30-minute gate.
+          # This avoids a time-of-check/time-of-use race while the reusable scan job queues.
+          if check_snapshot 1500; then
             echo "[price-gate] published Chroma.gg 7D snapshot is fresh; no refresh wait needed."
             exit 0
           fi
-          echo "[price-gate] snapshot is older than 30 minutes or invalid; waiting for a verified refresh before scanning."
+          echo "[price-gate] snapshot is older than 25 minutes or invalid; waiting for a verified refresh before scanning."
 
           runs_url="/repos/$GITHUB_REPOSITORY/actions/workflows/$workflow_id/runs?per_page=20"
           runs_json="$(gh api "$runs_url")"
