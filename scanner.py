@@ -5648,23 +5648,26 @@ def _fetch_scan_feed_and_audit(
                 f"{type(audit_error).__name__}. Cash opportunities remain fail-closed.",
                 cooldown_seconds=6 * 60 * 60,
             )
-        try:
-            fingerprint, summary_changed = refresh_weapon_cash_eligibility_summary(
-                Path("data/weapon_cash_eligibility.json"),
-                cash_catalog,
-                mapping_audit,
-            )
-            print(
-                "[weapon-eligibility] summary="
-                + ("updated" if summary_changed else "unchanged")
-                + f" fingerprint={fingerprint[:12]}"
-            )
-        except (AttributeError, OSError, RuntimeError, TypeError, ValueError) as summary_error:
-            # This report-only sidecar must never delay or block live Cash scanning.
-            print(
-                "[weapon-eligibility] summary persistence unavailable; "
-                f"cash scan continues; reason={type(summary_error).__name__}"
-            )
+        if os.environ.get("MM2_TESTING", "").strip().casefold() not in {
+            "1", "true", "yes", "on"
+        }:
+            try:
+                fingerprint, summary_changed = refresh_weapon_cash_eligibility_summary(
+                    Path("data/weapon_cash_eligibility.json"),
+                    cash_catalog,
+                    mapping_audit,
+                )
+                print(
+                    "[weapon-eligibility] summary="
+                    + ("updated" if summary_changed else "unchanged")
+                    + f" fingerprint={fingerprint[:12]}"
+                )
+            except (AttributeError, OSError, RuntimeError, TypeError, ValueError) as summary_error:
+                # This report-only sidecar must never delay or block live Cash scanning.
+                print(
+                    "[weapon-eligibility] summary persistence unavailable; "
+                    f"cash scan continues; reason={type(summary_error).__name__}"
+                )
     return ScanFeedResult(
         listings=listings,
         stats=stats,
