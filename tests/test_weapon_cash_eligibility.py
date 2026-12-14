@@ -1,6 +1,7 @@
 import json
 import tempfile
 import unittest
+from test_support import IsolatedDataTestCase
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
@@ -13,7 +14,7 @@ from tools.weapon_cash_eligibility import (
 )
 
 
-class WeaponCashEligibilitySummaryTests(unittest.TestCase):
+class WeaponCashEligibilitySummaryTests(IsolatedDataTestCase):
     def _catalogue(self):
         rows = {}
         exact_map = {}
