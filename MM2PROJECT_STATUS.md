@@ -1,8 +1,8 @@
 # MM2 Market Intelligence — canonical resume checkpoint
 
-**Updated:** 2026-12-14 11:26 UTC
+**Updated:** 2026-12-14 11:38 UTC
 **Repository:** `hg5911959-hue/mm2-trade-scanner`  
-**Functional main SHA at this checkpoint:** `ee959ebcef584035e648bee2b452aebb7390f5a3`
+**Functional main SHA at this checkpoint:** `dd839ba06f2f21ff4959139fa6cd7d8dfcfad28d`
 
 ## Non-regression rules
 
@@ -131,3 +131,36 @@
 - The ad-renewal check found no persisted HTTP 403 breaker and emitted no manual-ad requirement. No manual action or credential reset is indicated by this run.
 - To recover the next complete collection after the first 12-request batch expires at `2026-12-14T23:41:35Z`, this branch shifts the evening cron from 23:30 to 23:45 UTC (00:45 Algeria); the morning 11:30 UTC (12:30 Algeria) slot remains unchanged. This preserves roughly 12-hour provider coverage while avoiding a start eleven minutes before the first batch expires.
 - The normal 30-request cap and protected 30-request reserve remain unchanged. Do not manually dispatch, reset the ledger, or spend reserve requests.
+
+## Final implementation and production checkpoint — 2026-12-14 11:38 UTC
+
+### Merged production improvements
+- PR #399 (`b66b82864307dab69069eca8441e8e648f8b723c`): sanitized, price-free Chroma weapon eligibility sidecar, exact 214/222 validation, duplicate-name disambiguation, stale/fingerprint checks, and read-only weekly report consumption. Weekly workflow remains disabled.
+- PR #400 (`299c04ceb5a35bd419518da5f4247c380f183143`): scheduler Chroma freshness preflight tightened to 25 minutes, leaving a five-minute handoff buffer before scan.yml's independent 30-minute gate. The 15-minute post-refresh verification remains unchanged.
+- PR #401 (`ee959ebcef584035e648bee2b452aebb7390f5a3`): collection-level RBLXValue capacity preflight after /meta; it refuses item pagination if all pages cannot fit within the routine rolling budget.
+- PR #402 (`dd839ba06f2f21ff4959139fa6cd7d8dfcfad28d`): RBLXValue schedule is now 11:30 and 23:45 UTC (12:30 and 00:45 Algeria), moving the evening collection beyond the oldest current request batch expiry. Exact-head CI passed.
+- PR #397 and #398 are also merged; #397 refreshes the Algeria-local timing/production checkpoint and #398 clarifies the production margin override is 0.0.
+
+### Current verified production state
+- Main CI after PR #402 [#49276323391](https://github.com/hg5911959-hue/mm2-trade-scanner/actions/runs/49276323391) passed full isolated tests twice, Ruff, configured mypy, dashboard JavaScript, and data-integrity checks.
+- Latest completed live scan [#49270315972](https://github.com/hg5911959-hue/mm2-trade-scanner/actions/runs/49270315972): 16/16 cycles, state persistence succeeded, `last_successful_scan=2026-12-14T11:13:46.191468Z`. Dec 14 metrics then: 801 scans, 31 accepted Telegram alerts, zero scanner failures, zero live RBLXValue requests. That run found no newly qualified offer; no alert was expected.
+- A Chroma handoff race was observed in run [#49273383418](https://github.com/hg5911959-hue/mm2-trade-scanner/actions/runs/49273383418): scheduler's old 30-minute preflight passed, but the oldest item page crossed 30 minutes during job handoff and scan.yml correctly rejected it. PR #400 fixes this by refreshing at 25 minutes; freshness requirements were not weakened.
+- The first post-fix Chroma refresh [#49274989800](https://github.com/hg5911959-hue/mm2-trade-scanner/actions/runs/49274989800) was still in progress at this checkpoint. Scheduler chain [#49274946815](https://github.com/hg5911959-hue/mm2-trade-scanner/actions/runs/49274946815) was waiting for its completion; a second chain [#49275121647](https://github.com/hg5911959-hue/mm2-trade-scanner/actions/runs/49275121647) was pending. Do not claim a new successful scan or eligibility sidecar publication until these runs complete.
+- Last published Chroma snapshot: complete 222/222, fetched `2026-12-14T10:56:51Z`; 214 exact supported weapons, 185 currently passing verified Chroma 7D price + minimum-three-sale gates.
+- RBLXValue snapshot: fetched `2026-12-14T02:34:26.904225Z`; 214 Supreme values, 212 Stability values, zero unmapped. Within the 36-hour freshness gate.
+- Rolling RBLXValue ledger is 25/30; the 30-request reserve is untouched. 80% warning message ID 13296 was sent and persisted. PR #401's push-triggered collector run [#49275121721](https://github.com/hg5911959-hue/mm2-trade-scanner/actions/runs/49275121721) consumed one /meta request, found five routine requests for eleven pages, and refused pagination. This is a safe budget deferral, not a 403/ad-renewal block; the breaker check found no persisted HTTP 403 state.
+- Six uncertain Telegram deliveries remain quarantined with their context; none was cleared or resent.
+
+### Remaining external/operational acceptance
+- #245: internal feed pagination and candidate accounting are instrumented, but an independent external zero-silent-drop proof remains unavailable.
+- #326: do not induce a live scan failure; wait for a natural failure to verify the changed-checkpoint write path.
+- #327: 80% warning is confirmed; 90% and restart/pending-delivery deduplication still lack natural production observation. No manual dispatch or ledger reset.
+- #328: independent fallback scheduler is not deployed; external account/service setup requires owner approval.
+- #377: Telegram stale-marker threshold and wording remain unapproved.
+- #383 is closed: sanitized summary implementation merged, but weekly report workflow remains disabled.
+
+### Non-regression
+- Cash prices remain Chroma.gg Price (7d) only; at least three completed sales; at least $2 conservative profit; no extra production margin gate.
+- Same-offer Supreme value_source_b remains non-loss; received-side Stability must be Stable or better; missing/unknown fails closed.
+- Cash scanner makes zero live RBLXValue requests. Never guess prices or identities.
+- Preserve six uncertain Telegram deliveries. Never reset the rolling ledger, exceed the 30-request routine cap, or touch the 30-request reserve.
