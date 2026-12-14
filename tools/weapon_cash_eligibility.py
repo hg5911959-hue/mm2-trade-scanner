@@ -274,10 +274,11 @@ def write_weapon_cash_eligibility_summary(
     except (OSError, ValueError):
         existing = None
     if (
-        existing.get("status") == "unavailable"
+        isinstance(existing, dict)
+        and existing.get("status") == "unavailable"
         and summary.get("status") == "unavailable"
         and existing.get("reason") == summary.get("reason")
-    ) if isinstance(existing, dict) else False:
+    ):
         return False
     if (
         isinstance(existing, dict)
