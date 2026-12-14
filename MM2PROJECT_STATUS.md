@@ -186,3 +186,14 @@
 - #328 still requires an owner-approved free independent scheduler design and deployment; native GitHub cron remains primary.
 - #377 remains proposal-only until its staleness threshold and Telegram wording are approved.
 - Preserve all six uncertain Telegram deliveries. Do not clear or blind-resend them.
+
+
+## Latest operational follow-up — 2026-12-14 17:03 UTC
+
+- Latest successful scheduler chain [#49336780195](https://github.com/hg5911959-hue/mm2-trade-scanner/actions/runs/49336780195) completed Chroma freshness preflight, all 16 scan cycles, durable state persistence, and ten-minute continuation. The verified durable timestamp is `last_successful_scan=2026-12-14T16:56:15.721388Z`.
+- The scan logs show complete pagination, seen-boundary reach plus one bounded lookahead page, 214/214 exact weapon identity coverage, eight non-weapons excluded, zero raw duplicate feed records, zero pending backlog, six uncertain deliveries preserved, and zero live RBLXValue requests. No offer passed every Cash gate during this chain, so no new alert was expected.
+- The latest Chroma refresh [#49336847400](https://github.com/hg5911959-hue/mm2-trade-scanner/actions/runs/49336847400) completed successfully at 16:48 UTC: 222/222 rows, zero failures, 192 cash-eligible items, Chroma.gg Price (7d) only, all item pages <=15 minutes old.
+- A newer scheduler chain [#49341405211](https://github.com/hg5911959-hue/mm2-trade-scanner/actions/runs/49341405211) had passed its Chroma freshness preflight and was in its scanner job at 17:01 UTC. Its completion is not asserted here.
+- Current archived RBLXValue snapshot remains fetched at `2026-12-14T02:34:26.904225Z` (dataset update `00:02:27`), containing 214 Supreme values and 212 Stability values. It remains inside the 36-hour production gate. PR #402 merged at 11:31 UTC, after that day's 11:30 UTC collector slot; the next scheduled collection is 23:45 UTC / 00:45 Algeria. Do not manually dispatch to compensate for the already-passed slot, reset the ledger, or spend reserve requests.
+- PR #404 merged as `c7be87d1c0dcd06fb01ce9a82263730aa9b2e0fc`. Its main CI [#49342149922](https://github.com/hg5911959-hue/mm2-trade-scanner/actions/runs/49342149922) passed **1,197 tests twice**, dashboard JavaScript validation, repository-wide Ruff, stricter Ruff checks, and mypy across five typed modules.
+- Issue #245 now includes the post-refresh four-alert delivery evidence and the latest 16-cycle observation. Issue #327 now records the corrected schedule and explains why the first revised 11:30 UTC slot was missed after the merge; both remain open for their outstanding natural-production acceptance checks.
