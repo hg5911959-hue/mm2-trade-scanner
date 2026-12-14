@@ -90,6 +90,16 @@ def build_weapon_cash_eligibility_summary(
     except ValueError as exc:
         raise ValueError("source snapshot fingerprint is invalid") from exc
 
+    name_counts: dict[str, int] = {}
+    for mapping in exact_map.values():
+        if not isinstance(mapping, dict):
+            raise ValueError("weapon identity mapping is invalid")
+        base_name = str(mapping.get("robase_name") or "").strip()
+        if not base_name or len(base_name) > 100:
+            raise ValueError("weapon identity mapping has an invalid display name")
+        normalized_name = base_name.casefold()
+        name_counts[normalized_name] = name_counts.get(normalized_name, 0) + 1
+
     seen_robase_slugs: set[str] = set()
     ineligible: list[dict[str, Any]] = []
     reason_counts = {reason: 0 for reason in sorted(ALLOWED_REASONS)}
@@ -145,7 +155,12 @@ def build_weapon_cash_eligibility_summary(
 
         for reason in reasons:
             reason_counts[reason] += 1
-        ineligible.append({"name": name, "reasons": reasons})
+        display_name = (
+            f"{name} [{blox_slug}]"
+            if name_counts[name.casefold()] > 1
+            else name
+        )
+        ineligible.append({"name": display_name, "reasons": reasons})
 
     if len(seen_robase_slugs) != EXPECTED_WEAPON_COUNT:
         raise ValueError("identity map does not resolve 214 unique weapons")
@@ -215,7 +230,7 @@ def validate_weapon_cash_eligibility_summary(
         if (
             not isinstance(name, str)
             or not name
-            or len(name) > 100
+            or len(name) > 220
             or name.casefold() in names
             or not isinstance(reasons, list)
             or not reasons
