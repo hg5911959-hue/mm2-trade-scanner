@@ -5659,7 +5659,7 @@ def _fetch_scan_feed_and_audit(
                 + ("updated" if summary_changed else "unchanged")
                 + f" fingerprint={fingerprint[:12]}"
             )
-        except (OSError, RuntimeError, TypeError, ValueError) as summary_error:
+        except (AttributeError, OSError, RuntimeError, TypeError, ValueError) as summary_error:
             # This report-only sidecar must never delay or block live Cash scanning.
             print(
                 "[weapon-eligibility] summary persistence unavailable; "
