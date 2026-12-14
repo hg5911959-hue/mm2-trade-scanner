@@ -219,11 +219,19 @@ def validate_weapon_cash_eligibility_summary(
             or name.casefold() in names
             or not isinstance(reasons, list)
             or not reasons
+            or any(not isinstance(reason, str) for reason in reasons)
             or len(reasons) != len(set(reasons))
             or any(reason not in ALLOWED_REASONS for reason in reasons)
         ):
             return False
         names.add(name.casefold())
+
+    actual_reason_counts = {
+        reason: sum(reason in item["reasons"] for item in items)
+        for reason in ALLOWED_REASONS
+    }
+    if actual_reason_counts != reason_counts:
+        return False
 
     source_hash = summary.get("source_snapshot_sha256")
     fingerprint = summary.get("fingerprint")
@@ -323,10 +331,7 @@ def format_weapon_cash_eligibility_summary(summary: dict[str, Any] | None) -> st
     }
     for reason in sorted(ALLOWED_REASONS):
         entries = [
-            item["name"] + (
-                f" ({next((str(item.get('sales_label')) for _ in [0] if item.get('sales_label')), '')})"
-                if item.get("sales_label") else ""
-            )
+            item["name"]
             for item in summary["items"]
             if reason in item["reasons"]
         ]
