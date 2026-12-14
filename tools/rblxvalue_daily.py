@@ -171,6 +171,12 @@ class RBLXValueClient:
         updated = str(meta.get("last_updated") or "").strip()
         if total is None or total < 214 or not updated:
             raise RblxValueSchemaError("RBLXValue /meta schema canary failed: last_updated or totals.items is invalid")
+        remaining_pages = (total + PAGE_SIZE - 1) // PAGE_SIZE
+        rblxvalue_guard.ensure_request_capacity(
+            remaining_pages,
+            key=self.api_key,
+            workflow="RBLXValue Daily Weapon History",
+        )
         items = []
         for offset in range(0, total, PAGE_SIZE):
             page_response = self._get_json("/items", {"limit": PAGE_SIZE, "offset": offset})

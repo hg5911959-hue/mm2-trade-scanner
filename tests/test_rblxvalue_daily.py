@@ -56,6 +56,47 @@ class RBLXValueDailyTests(IsolatedDataTestCase):
             with self.assertRaisesRegex(daily.RblxValueSchemaError, "category"):
                 client.fetch_dataset()
 
+    def test_fetch_dataset_stops_before_pagination_when_remaining_budget_cannot_finish(self):
+        with tempfile.TemporaryDirectory() as directory:
+            budget = Path(directory) / "rblxvalue_request_budget.json"
+            blocked = Path(directory) / "api_key_blocked.json"
+            now = time.time()
+            with (
+                patch.object(daily.rblxvalue_guard, "BUDGET_FILE", budget),
+                patch.object(daily.rblxvalue_guard, "BLOCK_FILE", blocked),
+                patch.object(daily.rblxvalue_guard, "DAILY_REQUEST_LIMIT", 30),
+            ):
+                for _ in range(24):
+                    reserve_request(
+                        now=now - 30,
+                        key="rbx_test_key",
+                        budget_path=budget,
+                        block_path=blocked,
+                        workflow="prior collector run",
+                    )
+                client = RBLXValueClient("rbx_test_key", sleep=lambda _seconds: None)
+                calls = []
+
+                def fake_get_json(path, params=None):
+                    calls.append((path, params))
+                    if path != "/meta":
+                        raise AssertionError("pagination must not start without full capacity")
+                    reserve_request(
+                        key="rbx_test_key",
+                        budget_path=budget,
+                        block_path=blocked,
+                        workflow="RBLXValue Daily Weapon History",
+                    )
+                    return {"meta": {"last_updated": "today", "totals": {"items": 1091}}}
+
+                with patch.object(client, "_get_json", side_effect=fake_get_json):
+                    with self.assertRaises(RblxValueBudgetExceeded):
+                        client.fetch_dataset()
+
+            self.assertEqual(calls, [("/meta", None)])
+            ledger = json.loads(budget.read_text(encoding="utf-8"))
+            self.assertEqual(len(ledger["request_timestamps_epoch"]), 25)
+
     def test_exact_name_category_and_type_match(self):
         self.assertEqual(len(candidate_matches(self.identity(),[self.source()])),1)
 
