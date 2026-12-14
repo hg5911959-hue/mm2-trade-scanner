@@ -274,10 +274,15 @@ def write_weapon_cash_eligibility_summary(
     except (OSError, ValueError):
         existing = None
     if (
-        isinstance(existing, dict)
-        and existing.get("status") == summary.get("status")
-        and existing.get("fingerprint") == summary.get("fingerprint")
+        existing.get("status") == "unavailable"
+        and summary.get("status") == "unavailable"
         and existing.get("reason") == summary.get("reason")
+    ) if isinstance(existing, dict) else False:
+        return False
+    if (
+        isinstance(existing, dict)
+        and existing.get("fingerprint") == summary.get("fingerprint")
+        and validate_weapon_cash_eligibility_summary(existing)
     ):
         return False
     atomic_write_text(target, serialized)
