@@ -173,6 +173,12 @@ class WorkflowReliabilityTests(IsolatedDataTestCase):
         self.assertIn("RBLXValue", gate)
         self.assertNotIn("RBLXVALUE_API_KEY", gate)
         self.assertNotIn("actions/workflows/", gate)
+        price_gate = scheduler.split(
+            "Ensure a fresh published chromas.gg 7D snapshot is available", 1
+        )[1].split("  continue-scan-loop:", 1)[0]
+        self.assertIn("if check_snapshot 1500; then", price_gate)
+        self.assertIn("snapshot is older than 25 minutes", price_gate)
+        self.assertIn("if check_snapshot 900; then", price_gate)
         self.assertIn("needs.refresh-robase-prices.result == 'failure'", scheduler)
         self.assertIn("needs.scan.result == 'skipped'", scheduler)
 
