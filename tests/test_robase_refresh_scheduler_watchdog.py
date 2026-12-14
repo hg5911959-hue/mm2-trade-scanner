@@ -21,7 +21,7 @@ class RobaseRefreshSchedulerWatchdogTests(IsolatedDataTestCase):
         self.assertIn("group: robase-refresh-dispatch", refresh_job)
         self.assertIn("cancel-in-progress: false", refresh_job)
         self.assertIn("actions/workflows/$workflow_id/runs?per_page=20", refresh_job)
-        self.assertIn("check_snapshot 1800", refresh_job)
+        self.assertIn("check_snapshot 1500", refresh_job)
         self.assertIn("check_snapshot 900", refresh_job)
         self.assertIn("chromas_gg_7d_price", refresh_job)
         self.assertIn("last_checked_at_utc", refresh_job)
