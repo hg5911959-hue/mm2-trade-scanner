@@ -304,6 +304,117 @@ def mark_block_alert_sent(*, now: float | None = None, key: str | None = None,
     return True
 
 
+def ensure_request_capacity(
+    required: int,
+    *,
+    now: float | None = None,
+    key: str | None = None,
+    budget_path: Path | None = None,
+    block_path: Path | None = None,
+    limit: int | None = None,
+    workflow: str | None = None,
+) -> int:
+    """Fail before pagination when the remaining routine budget cannot finish it."""
+    if isinstance(required, bool) or not isinstance(required, int) or required < 1:
+        raise RblxValueGuardError(
+            "[rblxvalue-state] required request capacity must be a positive integer"
+        )
+    if isinstance(now, bool):
+        raise RblxValueGuardError(
+            "[rblxvalue-state] request budget clock is invalid; refusing collection"
+        )
+    try:
+        current = time.time() if now is None else float(now)
+        datetime.fromtimestamp(current, UTC)
+    except (TypeError, ValueError, OverflowError, OSError) as exc:
+        raise RblxValueGuardError(
+            "[rblxvalue-state] request budget clock is invalid; refusing collection"
+        ) from exc
+    if not math.isfinite(current) or current <= 0:
+        raise RblxValueGuardError(
+            "[rblxvalue-state] request budget clock is non-finite; refusing collection"
+        )
+
+    current_workflow = str(workflow or os.environ.get("GITHUB_WORKFLOW") or "local").strip()
+    if (
+        not current_workflow
+        or len(current_workflow) > 100
+        or any(ord(char) < 32 for char in current_workflow)
+    ):
+        raise RblxValueGuardError(
+            "[rblxvalue-state] workflow identifier is invalid; refusing collection"
+        )
+
+    secret = os.environ.get("RBLXVALUE_API_KEY", "") if key is None else key
+    _active = _active_block(current, secret, block_path or BLOCK_FILE)
+    if _active:
+        raise RblxValueKeyBlocked(
+            f"[rblxvalue-key-blocked] API key circuit breaker active until {_active.get('blocked_until_utc')}; no collection started"
+        )
+
+    state = _read_json(budget_path or BUDGET_FILE)
+    raw_timestamps = state.get("request_timestamps_epoch", [])
+    if not isinstance(raw_timestamps, list):
+        raise RblxValueGuardError(
+            "[rblxvalue-state] request budget timestamps are not a list; refusing collection"
+        )
+    if "request_workflows" not in state:
+        raw_workflows = ["legacy/unknown"] * len(raw_timestamps)
+    else:
+        raw_workflows = state["request_workflows"]
+        if not isinstance(raw_workflows, list) or len(raw_workflows) != len(raw_timestamps):
+            raise RblxValueGuardError(
+                "[rblxvalue-state] request budget timestamps/workflows are invalid; refusing collection"
+            )
+
+    cutoff = current - 86400
+    recent_count = 0
+    for stamp_raw, workflow_name in zip(raw_timestamps, raw_workflows):
+        if not isinstance(workflow_name, str) or (
+            not workflow_name.strip()
+            or len(workflow_name) > 100
+            or any(ord(char) < 32 for char in workflow_name)
+        ):
+            raise RblxValueGuardError(
+                "[rblxvalue-state] request budget workflow identifier is invalid; refusing collection"
+            )
+        if isinstance(stamp_raw, bool):
+            raise RblxValueGuardError(
+                "[rblxvalue-state] request budget contains a boolean timestamp; refusing collection"
+            )
+        try:
+            stamp = float(stamp_raw)
+            datetime.fromtimestamp(stamp, UTC)
+        except (TypeError, ValueError, OverflowError, OSError) as exc:
+            raise RblxValueGuardError(
+                "[rblxvalue-state] request budget contains an invalid timestamp; refusing collection"
+            ) from exc
+        if not math.isfinite(stamp) or stamp <= 0:
+            raise RblxValueGuardError(
+                "[rblxvalue-state] request budget contains a non-finite timestamp; refusing collection"
+            )
+        if stamp > cutoff:
+            recent_count += 1
+
+    if limit is None:
+        cap = DAILY_REQUEST_LIMIT
+    else:
+        if isinstance(limit, bool) or not isinstance(limit, int):
+            raise RblxValueGuardError(
+                "[rblxvalue-state] request budget limit must be an integer; refusing collection"
+            )
+        cap = min(NORMAL_DAILY_REQUEST_LIMIT, max(1, limit))
+
+    available = max(0, cap - recent_count)
+    if available < required:
+        raise RblxValueBudgetExceeded(
+            "[rblxvalue-budget-insufficient] paginated collection needs "
+            f"{required} more request(s), but only {available} routine request(s) remain "
+            f"({recent_count}/{cap}); refusing pagination before additional API calls"
+        )
+    return available
+
+
 def reserve_request(
     *, now: float | None = None, key: str | None = None,
     budget_path: Path | None = None, block_path: Path | None = None,
