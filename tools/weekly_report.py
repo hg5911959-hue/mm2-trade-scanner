@@ -14,6 +14,10 @@ from tools.next_to_verify import format_blockers
 from tools.preflight import collect_preflight_checks
 from tools.scanner_config import CONFIG
 from tools.telegram_transport import TELEGRAM_OPENER
+from tools.weapon_cash_eligibility import (
+    format_weapon_cash_eligibility_summary,
+    load_weapon_cash_eligibility_summary,
+)
 
 DATA_DIR = Path("data")
 MAX_ALERT_AGE_ROWS = 35
@@ -238,6 +242,12 @@ def main():
     ineligible_summary = None
     if not cash_filter:
         cash_summary = "not included in this weekly report (production scanner remains cash-first)"
+        eligibility_summary = load_weapon_cash_eligibility_summary(
+            data / "weapon_cash_eligibility.json"
+        )
+        ineligible_summary = format_weapon_cash_eligibility_summary(
+            eligibility_summary
+        )
     else:
         try:
             cash = load_robase_price_catalog(
