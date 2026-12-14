@@ -164,3 +164,25 @@
 - Same-offer Supreme value_source_b remains non-loss; received-side Stability must be Stable or better; missing/unknown fails closed.
 - Cash scanner makes zero live RBLXValue requests. Never guess prices or identities.
 - Preserve six uncertain Telegram deliveries. Never reset the rolling ledger, exceed the 30-request routine cap, or touch the 30-request reserve.
+
+
+## Live validation follow-up — 2026-12-14 11:55 UTC
+
+### Post-checkpoint production evidence
+- The post-PR #400 Chroma refresh [#49274989800](https://github.com/hg5911959-hue/mm2-trade-scanner/actions/runs/49274989800) completed successfully. Its validator confirmed an exact, complete **222/222** catalogue, all item pages no older than 15 minutes, Chroma.gg Price (7d) as the only price basis, and **192 cash-eligible rows** at refresh time.
+- Scheduler chain [#49274946815](https://github.com/hg5911959-hue/mm2-trade-scanner/actions/runs/49274946815) completed all 16 scan cycles, persisted state, and continued the ten-minute loop. The first post-refresh scan delivered **four accepted Telegram trade alerts** (three in its first cycle and one in a later cycle); subsequent cycles classified already-alerted listings without resending. Six uncertain historical deliveries remained quarantined.
+- The following scheduler chain [#49275121647](https://github.com/hg5911959-hue/mm2-trade-scanner/actions/runs/49275121647) also completed 16/16 cycles and all jobs succeeded. Its latest durable `last_successful_scan` is **2026-12-14T11:52:20.920617Z**. It produced zero new alerts because no offer met every gate in that run; this was not a scanner failure.
+- The latest run retained 214/214 exact weapon identity coverage, eight non-weapons excluded, zero raw duplicate feed records, complete pagination with seen-boundary and one bounded lookahead page, zero pending backlog, and zero live RBLXValue requests. The offline RBLXValue snapshot was fetched at 02:34:26Z and supplied 214 Supreme values / 212 Stability values.
+- Both post-refresh scheduler chains had successful scanner, persistence, and continuation jobs. The latest mainline CI for PR #403 [#49277272721](https://github.com/hg5911959-hue/mm2-trade-scanner/actions/runs/49277272721) also succeeded.
+
+### Issue synchronization
+- #245 updated with the post-refresh live evidence; external zero-silent-drop proof remains open.
+- #327 corrected to the merged collector schedule: **11:30 and 23:45 UTC** (12:30 and 00:45 Algeria). Its prior 23:30 UTC schedule text is superseded. The durable request ledger was 25/30 at the last verified checkpoint; 30 reserve requests remain protected. 90% warning and restart/pending-delivery deduplication still await natural observation.
+
+### Remaining work — no unsafe shortcuts
+- Continue #245 coverage observations across feed boundaries, outages, backlog growth, and 24-hour watch expiry; do not claim an external zero-miss guarantee.
+- Keep #326 open until a natural failed production scan exercises a changed checkpoint; never induce a live failure.
+- Keep #327 open until natural 90% warning and restart/pending-delivery recovery are observed; never manually dispatch or reset/spend the ledger.
+- #328 still requires an owner-approved free independent scheduler design and deployment; native GitHub cron remains primary.
+- #377 remains proposal-only until its staleness threshold and Telegram wording are approved.
+- Preserve all six uncertain Telegram deliveries. Do not clear or blind-resend them.
