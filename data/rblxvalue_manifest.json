@@ -9,20 +9,20 @@
     "attribution": "Supreme Values (supremevalues.com)"
   },
   "source_attribution": "Supreme Values (supremevalues.com)",
-  "dataset_last_updated": "2026-12-14 00:02:27",
-  "last_snapshot_date": "2026-12-14",
-  "last_fetched_at_utc": "2026-12-14T02:34:26.904225+00:00",
+  "dataset_last_updated": "2026-12-15 12:02:30",
+  "last_snapshot_date": "2026-12-15",
+  "last_fetched_at_utc": "2026-12-15T12:27:47.737994+00:00",
   "scheduled_runs_per_day": 2,
   "scheduled_utc_times": [
-    "11:30",
-    "23:30"
+    "12:15",
+    "00:15"
   ],
   "scheduled_algeria_times": [
-    "12:30",
-    "00:30 (next day)"
+    "13:15",
+    "01:15 (next day)"
   ],
   "expected_weapons": 214,
-  "history_rows": 8132,
+  "history_rows": 8346,
   "snapshot_counts": {
     "weapons": 214,
     "exactly_mapped": 214,
