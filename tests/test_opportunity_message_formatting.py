@@ -71,7 +71,7 @@ class OpportunityMessageFormattingTests(IsolatedDataTestCase):
 
         self.assertEqual(
             message,
-            "BASE MESSAGE\\n⚠️ OLDER OFFER · feed timestamp is 12h 00m old — confirm availability before trading.",
+            "BASE MESSAGE\n⚠️ OLDER OFFER · feed timestamp is 12h 00m old — confirm availability before trading.",
         )
         self.assertNotIn("MANUAL CHECK", message)
         self.assertNotIn("MARGIN", message)
