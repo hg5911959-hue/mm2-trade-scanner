@@ -120,7 +120,8 @@ class RBLXValueDailyTests(IsolatedDataTestCase):
                 patch.object(daily.API_OPENER, "open", return_value=Response()) as request,
             ):
                 items, meta = client.fetch_dataset(
-                    previous_last_updated="2026-12-15 12:02:00"
+                    previous_last_updated="2026-12-15 12:02:00",
+                    previous_total_items=1091,
                 )
             self.assertIsNone(items)
             self.assertTrue(meta["unchanged"])
@@ -133,6 +134,28 @@ class RBLXValueDailyTests(IsolatedDataTestCase):
                 ledger["request_counts_by_workflow"],
                 {"RBLXValue Daily Weapon History": 1},
             )
+
+    def test_fetch_dataset_does_not_skip_when_source_item_count_changes(self):
+        client = RBLXValueClient("rbx_test_key", sleep=lambda _seconds: None)
+        metadata = {
+            "last_updated": "2026-12-15 12:02:00",
+            "totals": {"items": 214, "sets": 48},
+        }
+        items = [
+            {"name": f"Weapon {index}", "slug": f"weapon-{index}", "category": "godly", "type": "knife"}
+            for index in range(214)
+        ]
+        with patch.object(daily, "PAGE_SIZE", 214), patch.object(
+            client, "_get_json", side_effect=[metadata, {"items": items}]
+        ) as request, patch.object(daily.rblxvalue_guard, "ensure_request_capacity"):
+            fetched, meta = client.fetch_dataset(
+                previous_last_updated="2026-12-15 12:02:00",
+                previous_total_items=213,
+            )
+        self.assertEqual(len(fetched), 214)
+        self.assertFalse(meta.get("unchanged", False))
+        self.assertEqual(request.call_count, 2)
+        self.assertEqual(request.call_args_list[1].args[0], "/items")
 
     def test_corrupt_previous_snapshot_fails_closed_before_source_request(self):
         with tempfile.TemporaryDirectory() as directory:
