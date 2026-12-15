@@ -6169,7 +6169,7 @@ def _build_opportunity_telegram_message(op, market_info, values):
     )
     staleness_note = format_offer_staleness_note(listing)
     if staleness_note:
-        message += "\\n" + staleness_note
+        message += "\n" + staleness_note
     if op.get("manual_review"):
         message = (
             "⚠️ MANUAL CHECK — profit is not guaranteed; verify the stack before trading.\n\n"
