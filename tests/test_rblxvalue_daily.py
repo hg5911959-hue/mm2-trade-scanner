@@ -97,6 +97,24 @@ class RBLXValueDailyTests(IsolatedDataTestCase):
             ledger = json.loads(budget.read_text(encoding="utf-8"))
             self.assertEqual(len(ledger["request_timestamps_epoch"]), 25)
 
+    def test_fetch_dataset_skips_item_pages_when_source_timestamp_is_unchanged(self):
+        client = RBLXValueClient("rbx_test_key", sleep=lambda _seconds: None)
+        metadata = {
+            "last_updated": "2026-12-15 12:02:00",
+            "totals": {"items": 1091, "sets": 48},
+        }
+        with patch.object(client, "_get_json", return_value=metadata) as request, patch.object(
+            daily.rblxvalue_guard, "ensure_request_capacity"
+        ) as capacity:
+            items, meta = client.fetch_dataset(
+                previous_last_updated="2026-12-15 12:02:00"
+            )
+        self.assertIsNone(items)
+        self.assertTrue(meta["unchanged"])
+        self.assertEqual(meta["total_items"], 1091)
+        request.assert_called_once_with("/meta")
+        capacity.assert_not_called()
+
     def test_exact_name_category_and_type_match(self):
         self.assertEqual(len(candidate_matches(self.identity(),[self.source()])),1)
 
