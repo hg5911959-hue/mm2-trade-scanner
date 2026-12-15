@@ -45,6 +45,9 @@ jobs:
           PY
           node --check /tmp/mm2-dashboard-inline.js
 
+      - name: Test independent Cloudflare fallback scheduler
+        run: node --test ops/cloudflare-independent-scan-fallback/test/*.test.mjs
+
       - name: Run the full isolated suite twice and verify data remains untouched
         shell: bash
         run: |

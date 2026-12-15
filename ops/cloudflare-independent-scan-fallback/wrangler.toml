@@ -1,0 +1,10 @@
+name = "mm2-independent-scan-fallback"
+main = "src/index.mjs"
+compatibility_date = "2026-12-16"
+workers_dev = true
+
+[vars]
+GITHUB_REPOSITORY = "hg5911959-hue/mm2-trade-scanner"
+
+[triggers]
+crons = ["*/5 * * * *"]
