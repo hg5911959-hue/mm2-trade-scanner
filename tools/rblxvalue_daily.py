@@ -163,7 +163,7 @@ class RBLXValueClient:
                 if attempt < 3: self.sleep(2 ** attempt)
         raise RuntimeError(f"RBLXValue API request failed: {type(last_error).__name__}: {last_error}")
 
-    def fetch_dataset(self, *, previous_last_updated=None):
+    def fetch_dataset(self, *, previous_last_updated=None, previous_total_items=None):
         response = self._get_json("/meta")
         meta = response.get("meta", response)
         if not isinstance(meta, dict): raise RblxValueSchemaError("RBLXValue /meta schema canary failed: metadata is not an object")
@@ -174,7 +174,11 @@ class RBLXValueClient:
         # Scheduled runs check /meta after each expected provider refresh. If
         # the source version is unchanged, preserve the validated snapshot and
         # avoid spending requests on paginated item data.
-        if previous_last_updated and updated == previous_last_updated:
+        if (
+            previous_last_updated
+            and updated == previous_last_updated
+            and previous_total_items == total
+        ):
             print(
                 f"[rblxvalue-daily] source unchanged ({updated}); "
                 "skipping item pagination and preserving the last validated snapshot"
@@ -274,6 +278,7 @@ def collect_snapshot(identity_path, api_key, *, now=None, previous_snapshot_path
     identities = json.loads(Path(identity_path).read_text(encoding="utf-8"))
     if not isinstance(identities, dict): raise ValueError("ROBASE identity map must be a JSON object")
     previous_last_updated = None
+    previous_total_items = None
     if previous_snapshot_path:
         try:
             previous = json.loads(Path(previous_snapshot_path).read_text(encoding="utf-8"))
@@ -288,11 +293,16 @@ def collect_snapshot(identity_path, api_key, *, now=None, previous_snapshot_path
                 or previous.get("source") != "RBLXValue official API v2"
                 or not isinstance(previous.get("dataset_last_updated"), str)
                 or not previous["dataset_last_updated"].strip()
+                or not isinstance(previous.get("items"), list)
+                or len(previous["items"]) != 214
+                or any(not isinstance(row, dict) for row in previous["items"])
             ):
                 raise ValueError("Previous RBLXValue snapshot is not a validated 214-weapon source snapshot")
             previous_last_updated = previous["dataset_last_updated"].strip()
+            previous_total_items = parse_number(previous.get("source_total_items"))
     items, meta = RBLXValueClient(api_key).fetch_dataset(
-        previous_last_updated=previous_last_updated
+        previous_last_updated=previous_last_updated,
+        previous_total_items=previous_total_items,
     )
     if items is None:
         return None
