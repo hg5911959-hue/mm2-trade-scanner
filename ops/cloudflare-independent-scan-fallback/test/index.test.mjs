@@ -70,6 +70,41 @@ test("respects recent manual-dispatch cooldown", async () => {
   assert.equal(fake.calls.some((call) => call.init.method === "POST"), false);
 });
 
+test("does not treat a successful dry-run as a production scan", async () => {
+  const fake = fakeGitHub({ runs: [
+    success(90),
+    {
+      id: 55,
+      head_branch: "main",
+      event: "workflow_dispatch",
+      display_title: "MM2 Scanner Scheduler · dry-run",
+      status: "completed",
+      conclusion: "success",
+      completed_at: new Date(NOW - 2 * 60_000).toISOString(),
+    },
+  ] });
+  const result = await runFallback(env, { fetchImpl: fake.fetchImpl, now: NOW });
+  assert.equal(result.action, "dispatched");
+  assert.equal(result.latestSuccessfulRunId, 52);
+});
+
+test("a recent dry-run does not block production recovery cooldown", async () => {
+  const fake = fakeGitHub({ runs: [
+    success(90),
+    {
+      id: 56,
+      head_branch: "main",
+      event: "workflow_dispatch",
+      display_title: "MM2 Scanner Scheduler · dry-run",
+      status: "completed",
+      conclusion: "success",
+      created_at: new Date(NOW - 2 * 60_000).toISOString(),
+    },
+  ] });
+  const result = await runFallback(env, { fetchImpl: fake.fetchImpl, now: NOW });
+  assert.equal(result.action, "dispatched");
+});
+
 test("respects manual workflow disable", async () => {
   const fake = fakeGitHub({ state: "disabled_manually", runs: [success(90)] });
   const result = await runFallback(env, { fetchImpl: fake.fetchImpl, now: NOW });
