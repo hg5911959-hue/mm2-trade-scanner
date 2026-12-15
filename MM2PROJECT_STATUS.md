@@ -1,8 +1,8 @@
 # MM2 Market Intelligence — canonical resume checkpoint
 
-**Updated:** 2026-12-16 00:35 UTC
+**Updated:** 2026-12-16 00:46 Algeria / 2026-12-15 23:46 UTC
 **Repository:** `hg5911959-hue/mm2-trade-scanner`  
-**Main SHA at this checkpoint:** `1f8d2a1da533b5d4ed61143a7291e92b765be725`
+**Main SHA at this checkpoint:** `1c2b6d48b02cd47a9a73dc1f06f645c1ef4be339`
 
 ## Non-regression rules
 
@@ -355,3 +355,42 @@
 - Chroma refresh [#49672967519](https://github.com/hg5911959-hue/mm2-trade-scanner/actions/runs/49672967519) and the main-push live scheduler [#49672919357](https://github.com/hg5911959-hue/mm2-trade-scanner/actions/runs/49672919357) were still in progress at this checkpoint; do not state they finished.
 - Main branch after PR #413 is `1f8d2a1da533b5d4ed61143a7291e92b765be725`; its post-merge tests and live-scheduler runs were queued/pending when last checked.
 - The next natural RBLXValue scheduled event remains **2026-12-16 00:15 UTC / 01:15 Algeria**. At this checkpoint it had not yet run. Do not manually dispatch the collector or spend/reset the rolling ledger.
+
+
+## Final implementation closeout — 2026-12-16 00:46 Algeria / 2026-12-15 23:46 UTC
+
+This section supersedes the earlier in-progress notes above wherever a later completion result is recorded below.
+
+### Final merged implementation work
+- **PR #410** merged: owner-reported RBLXValue ad view, archive state, budget and recovery status documented without assuming API access was restored.
+- **PR #411** merged: production scan and approval-gap checkpoint updated.
+- **PR #412** merged as `66283a1884511bdf0aa4cae740dbbc41e163e741`: 12-hour informational older-offer marker based solely on valid source `posted_at`; missing/malformed/future dates omitted, scanner-first-seen is not used. Eligibility/pricing/ranking/dedupe/delivery unchanged. Issue #377 closed. Exact-head CI passed 1,206 tests twice plus Ruff, typed Ruff, mypy, dashboard JS, data integrity and ROBASE Pricing Tests.
+- **PR #339** merged as `468afbba51e0366ae1dca02fd4675ba13778a595`: SECURITY.md / CONTRIBUTING.md / live badges. Proposed MIT LICENSE was removed; the repository has no published licence grant.
+- **PR #413** merged as `1f8d2a1da533b5d4ed61143a7291e92b765be725`: the offer-age policy module is now in strict Ruff and mypy coverage; exact-head CI passed.
+- **PR #414** and **PR #416** merged: canonical checkpoint and corrected Algeria/UTC time labels.
+- **PR #415** merged as `3be1a8874c16edcd270415a0bdffb914a70466c5`: README and configuration guide now describe Chroma-only USD pricing, same-offer Supreme non-loss, received-side Stability floor, and actual request budget/schedule.
+- **PR #417** merged as `1c2b6d48b02cd47a9a73dc1f06f645c1ef4be339`: prepared independent five-minute Cloudflare Worker fallback and regression tests. Exact-head CI [#49676616351](https://github.com/hg5911959-hue/mm2-trade-scanner/actions/runs/49676616351) passed all checks: Node Worker tests, isolated Python suite twice, repository-wide Ruff, strict typed-module Ruff, mypy, dashboard JS, and data-integrity check.
+- The Worker is **not deployed or active**. It requires owner Cloudflare account sign-in, setting a fine-grained GitHub token as encrypted Worker secret, deploying with Wrangler, and verifying a scheduled invocation. No credential was committed. It dispatches only when the last trusted successful main scan is at least 25 minutes old, there is no active scan, the workflow is active, and no recent live manual dispatch occurred. Manual disables are respected; dry-runs are excluded from production freshness/cooldown calculations.
+
+### Current production evidence
+- Live scheduler chain [#49672919357](https://github.com/hg5911959-hue/mm2-trade-scanner/actions/runs/49672919357) completed scanner, 16/16 cycles, durable state persistence and ten-minute continuation successfully. Durable state records `last_successful_scan=2026-12-15T23:41:53.840980Z`.
+- It loaded 214 Supreme values and 212 Stability values from the offline RBLXValue archive; Cash scanning made zero live RBLXValue requests. Identity map 214/214; eight non-weapons excluded; complete pagination/seen-boundary/bounded lookahead; zero raw feed duplicates; zero pending backlog; all seven uncertain Telegram deliveries preserved.
+- No Cash offer qualified in that run. Telegram accepted a distinct maintenance notice `cash-price-catalog-unverified` (message_id=13475); this is **not** a trade alert. Latest Chroma catalogue snapshot had 222/222 rows, 201 verified and 21 unverified.
+- Earlier real Cash alert #49666534198 delivered to Telegram with conservative profit **$2.60**, message_id=13471; later cycles suppressed repeats.
+- Chroma refresh #49672967519 succeeded.
+- Main CI after PR #417 merge [#49676966348](https://github.com/hg5911959-hue/mm2-trade-scanner/actions/runs/49676966348) was queued at the time of this checkpoint; do not mark post-merge main CI green before it finishes.
+
+### RBLXValue access and budget
+- User reported completing the human ad-view step after provider access stopped. That alone does not prove API access resumed.
+- Last verified archive: fetched `2026-12-15T12:27:47.737994Z`, provider update `2026-12-15 12:02:30`, 214 Supreme / 212 Stability.
+- Ledger: 12 requests, updated `2026-12-15T12:27:47.581824Z`; 18 routine requests remain; 30-request reserve and 60-request hard ceiling remain untouched. No persisted HTTP 403 breaker exists.
+- Next scheduled collector: **2026-12-16 00:15 UTC / 01:15 Algeria**. At this checkpoint local time is 00:46 Algeria, so the run is still due. Verify the actual schedule event, authenticated result, budget persistence and new archive before claiming ad-renewal success. No manual dispatch, direct API call, ledger reset or reserve use.
+
+### Remaining non-regression-safe / owner-side gates
+- **#245 feed coverage:** internal pagination/candidate accounting and Telegram delivery evidence exist, but an independent external zero-silent-drop proof is not established.
+- **#326 failed-scan checkpoint:** integration tests cover partial allowlisted writes and preservation; wait for a natural production failure that genuinely changes an allowlisted checkpoint to verify the live write path. Never induce failure.
+- **#327 API budget:** 80% warning confirmed; 90% warning and restart/pending-delivery recovery remain unobserved in natural production. Never force budget usage to trigger them.
+- **#328 independent scheduler:** worker implementation/tests merged, but account deployment and first real Cron invocation are still required.
+- **Branch protection:** GitHub still reports `main.protected=false` and rulesets `[]`; required CI is not enforced as a merge gate. The available GitHub connector only reads this setting. An attempted browser settings workflow could not start because its automation wallet balance was negative. Owner must enable PR-required protection, require `tests`, and block force pushes/deletions at https://github.com/hg5911959-hue/mm2-trade-scanner/settings/branches.
+- **BloxSwaps historical IDs:** `cmazobvft0044nu70bs6aukrr` and `cmazobvpb00bgnu70lyj4k41r` remain absent from the 994-entry cached item catalogue. A later natural TTL refresh is still needed; no name or price should be inferred.
+- Preserve all seven uncertain Telegram deliveries and their contexts. Never clear or blindly resend them.
