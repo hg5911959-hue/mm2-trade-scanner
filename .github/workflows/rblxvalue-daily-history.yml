@@ -33,6 +33,8 @@ permissions:
 jobs:
   collect:
     name: Collect RBLXValue data (secret-isolated)
+    outputs:
+      snapshot_changed: ${{ steps.fetch.outputs.snapshot_changed }}
     permissions:
       contents: read
     runs-on: ubuntu-latest
@@ -80,6 +82,14 @@ jobs:
             echo "[rblxvalue-key-block] restored persistent credential circuit breaker"
           else
             rm -f data/api_key_blocked.json
+          fi
+          # Compare against the last validated source version; the live /meta
+          # request remains authoritative and is always checked before a skip.
+          if git cat-file -e refs/remotes/origin/robase-daily-history:data/rblxvalue_latest.json 2>/dev/null; then
+            git show refs/remotes/origin/robase-daily-history:data/rblxvalue_latest.json > /tmp/rblxvalue_previous_latest.json
+            echo "[rblxvalue-daily] restored prior snapshot for source-version comparison"
+          else
+            rm -f /tmp/rblxvalue_previous_latest.json
           fi
           mkdir -p /tmp/rblxvalue-budget-check
           cp data/rblxvalue_request_budget.json /tmp/rblxvalue-budget-check/
@@ -162,6 +172,7 @@ jobs:
           print(f"Loaded {len(data)} exact ROBASE weapon identities")
           PY
       - name: Fetch RBLXValue API dataset
+        id: fetch
         env:
           RBLXVALUE_API_KEY: ${{ secrets.RBLXVALUE_API_KEY }}
           RBLXVALUE_DAILY_REQUEST_LIMIT: "30"
@@ -173,7 +184,7 @@ jobs:
             exit 1
           fi
           echo "::add-mask::${RBLXVALUE_API_KEY}"
-          python tools/rblxvalue_daily.py --identity-map /tmp/weapon_identity_map.json --json-output /tmp/rblxvalue_latest.json --csv-output /tmp/rblxvalue_snapshot.csv
+          python tools/rblxvalue_daily.py --identity-map /tmp/weapon_identity_map.json --json-output /tmp/rblxvalue_latest.json --csv-output /tmp/rblxvalue_snapshot.csv --previous-snapshot /tmp/rblxvalue_previous_latest.json
       - name: Upload ad-renewal marker for manual-action notification
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -193,6 +204,7 @@ jobs:
           if-no-files-found: warn
           retention-days: 1
       - name: Upload validated snapshot for isolated archive job
+        if: steps.fetch.outputs.snapshot_changed == 'true'
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
           name: rblxvalue-validated-snapshot
@@ -353,7 +365,7 @@ jobs:
   archive:
     name: Archive snapshot (no API secret)
     needs: [collect, persist-budget]
-    if: needs.collect.result == 'success' && needs.persist-budget.result == 'success'
+    if: needs.collect.result == 'success' && needs.collect.outputs.snapshot_changed == 'true' && needs.persist-budget.result == 'success'
     permissions:
       contents: write
     runs-on: ubuntu-latest
