@@ -235,3 +235,26 @@
 - #328: independent fallback scheduler remains undeployed pending owner-approved free scheduler design/deployment.
 - #377: stale-marker threshold and Telegram wording remain unapproved.
 - The two BloxSwaps `itemDetailsId` values in the earlier maintenance alert were not present in the latest completed scan logs; absence from one feed window does not prove they are resolved. Keep them eligible for recheck and never guess names or values.
+
+
+## Metadata-aware RBLXValue collection gate — 2026-12-15 12:28 UTC
+
+- **PR #408 is merged** as `786327d7a2617a98323fee254b1a9651d5d9bfe5`. The collector now compares the live authenticated `/v2/meta` `last_updated` and `totals.items` with the prior validated 214-weapon snapshot. It skips `/v2/items` pagination only when both match.
+- The `/v2/meta` HTTP attempt is still reserved and persisted before network I/O in the rolling ledger. If either source timestamp or total count changes, the full item pagination path runs after the existing capacity preflight.
+- The prior archive must be structurally valid with exactly 214 item rows. If its source item count is missing, the collector does not skip; if the snapshot is malformed or incomplete, it fails closed. The 30-request routine cap, 60-request hard ceiling, and protected 30-request reserve are unchanged.
+- Exact-head PR CI passed **1,200 tests twice**, repository-wide Ruff, strict typed-module Ruff, mypy, dashboard JavaScript, and ROBASE Pricing Tests (runs [#49539404022](https://github.com/hg5911959-hue/mm2-trade-scanner/actions/runs/49539404022) and [#49539403766](https://github.com/hg5911959-hue/mm2-trade-scanner/actions/runs/49539403766)).
+- Merge push automatically started RBLXValue collector run [#49539793008](https://github.com/hg5911959-hue/mm2-trade-scanner/actions/runs/49539793008). At this checkpoint it was still in the API fetch step. **Do not claim a new snapshot until the collector, budget persistence, archive job, and published branch files are verified.**
+- Latest persisted archive at checkpoint remains `fetched_at_utc=2026-12-14T02:34:26.904225Z`, provider `dataset_last_updated=2026-12-14 00:02:27`, 214 item rows, 214 Supreme values and 212 Stability values. The 36-hour production freshness gate remains unchanged.
+- The 12:15 UTC scheduled collector event has not yet been confirmed in workflow history; the merge-triggered run is a separate `push` event. Do not manually dispatch, make API requests outside the workflow, reset the ledger, or spend reserve.
+- The persisted request ledger remains 25 historical timestamps with `updated_at_utc=2026-12-14T11:24:32.193479Z` at the last read. No ledger edit or manual request was made during this work.
+- The latest state branch still preserves all **seven** uncertain Telegram delivery IDs and their matching contexts. Do not clear or resend them.
+- The two BloxSwaps `itemDetailsId` values `cmazobvft0044nu70bs6aukrr` and `cmazobvpb00bgnu70lyj4k41r` remain absent from the last persisted 994-entry catalogue. The active scanner run has not yet published a newer state snapshot; absence from one feed window is not proof of resolution.
+
+### Remaining acceptance gates
+
+- **#245 feed coverage:** internal pagination/accounting is instrumented; external zero-silent-drop proof remains unestablished.
+- **#326 failed-scan checkpoint:** integration tests pass; wait for a naturally occurring failed production scan to verify the workflow write path. Never induce failure.
+- **#327 API budget:** 80% warning is confirmed; 90% warning, restart deduplication and pending-delivery recovery still require natural production observation.
+- **#328 independent scheduler:** no independent free scheduler is deployed; do not add a paid service or external secret without owner approval.
+- **#377 stale-offer marker:** threshold and exact Telegram wording still require owner approval; do not change alert behavior speculatively.
+
