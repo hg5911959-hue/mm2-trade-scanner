@@ -62,7 +62,9 @@ test("does not dispatch while the latest success is fresh", async () => {
 
 test("respects recent manual-dispatch cooldown", async () => {
   const fake = fakeGitHub({ runs: [success(90), {
-    id: 54, head_branch: "main", event: "workflow_dispatch", status: "completed", conclusion: "failure",
+    id: 54, head_branch: "main", event: "workflow_dispatch",
+    display_title: "MM2 Scanner Scheduler · live",
+    status: "completed", conclusion: "failure",
     created_at: new Date(NOW - 5 * 60_000).toISOString(),
   }] });
   const result = await runFallback(env, { fetchImpl: fake.fetchImpl, now: NOW });
