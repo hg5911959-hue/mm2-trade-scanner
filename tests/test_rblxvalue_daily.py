@@ -142,7 +142,7 @@ class RBLXValueDailyTests(IsolatedDataTestCase):
             "totals": {"items": 214, "sets": 48},
         }
         items = [
-            {"name": f"Weapon {index}", "slug": f"weapon-{index}", "category": "godly", "type": "knife"}
+            self.source(name=f"Weapon {index}", slug=f"weapon-{index}")
             for index in range(214)
         ]
         with patch.object(daily, "PAGE_SIZE", 214), patch.object(
