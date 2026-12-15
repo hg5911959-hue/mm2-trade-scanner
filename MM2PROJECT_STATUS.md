@@ -310,7 +310,7 @@
 - Preserve all seven uncertain Telegram deliveries; do not clear or blind-resend them.
 
 
-## Production closeout checkpoint — 2026-12-16 00:25 UTC
+## Production closeout checkpoint — 2026-12-16 00:35 Algeria / 2026-12-15 23:35 UTC
 
 ### Merged improvements since the prior checkpoint
 - **PR #410** merged: recorded the owner-reported RBLXValue ad-view action and verified archive/ledger state without claiming API access had resumed.
@@ -345,7 +345,7 @@
 - Preserve all seven uncertain Telegram delivery IDs and contexts; never clear or blind-resend them.
 
 
-## Verified scan completion and PR #413 merge — 2026-12-16 00:35 UTC
+## Verified scan completion and PR #413 merge — 2026-12-16 00:35 Algeria / 2026-12-15 23:35 UTC
 
 - **PR #413 is merged** as `1f8d2a1da533b5d4ed61143a7291e92b765be725`. The latest exact-head run [#49673503293](https://github.com/hg5911959-hue/mm2-trade-scanner/actions/runs/49673503293) passed full isolated tests twice, dashboard JS, repository-wide Ruff, stricter Ruff on all configured typed modules (including `tools/offer_staleness.py`), and mypy.
 - Scanner scheduler chain [#49672088750](https://github.com/hg5911959-hue/mm2-trade-scanner/actions/runs/49672088750) completed **all 16 cycles**, scanner job, durable-state persistence job, and ten-minute continuation job successfully.
