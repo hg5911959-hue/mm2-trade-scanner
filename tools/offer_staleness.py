@@ -51,10 +51,7 @@ def format_offer_staleness_note(
     total_minutes = int(age_seconds // 60)
     days, remainder_minutes = divmod(total_minutes, 24 * 60)
     hours, minutes = divmod(remainder_minutes, 60)
-    if days:
-        age_label = f"{days}d {hours}h"
-    else:
-        age_label = f"{hours}h {minutes:02d}m"
+    age_label = f"{days}d {hours}h" if days else f"{hours}h {minutes:02d}m"
     return (
         f"⚠️ OLDER OFFER · feed timestamp is {age_label} old — "
         "confirm availability before trading."
