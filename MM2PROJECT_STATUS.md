@@ -249,6 +249,7 @@
 - This was a merge-triggered `push` event, not proof that the 12:15 UTC scheduled event ran. Do not manually dispatch or make API requests outside the workflow. The new archive itself is verified and fresh.
 - The latest state branch still preserves all **seven** uncertain Telegram delivery IDs and their matching contexts. Do not clear or resend them.
 - The two BloxSwaps `itemDetailsId` values `cmazobvft0044nu70bs6aukrr` and `cmazobvpb00bgnu70lyj4k41r` remain absent from the last persisted 994-entry catalogue. The active scanner run has not yet published a newer state snapshot; absence from one feed window is not proof of resolution.
+- Latest Chroma refresh [#49536975353](https://github.com/hg5911959-hue/mm2-trade-scanner/actions/runs/49536975353) also succeeded: all 222/222 exact item pages were refreshed within 15 minutes, 192 weapons pass the minimum-three-sale sample gate, 222 rows were unchanged in value, and the dedicated `robase-prices` snapshot was published. The active scanner chain [#49536918876](https://github.com/hg5911959-hue/mm2-trade-scanner/actions/runs/49536918876) passed both Chroma and RBLXValue preflight, but its scanner phase was still running at this checkpoint; do not claim a completed post-refresh scan until durable state is confirmed.
 
 ### Remaining acceptance gates
 
