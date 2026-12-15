@@ -23,7 +23,7 @@ runtime-only switches are still read by the component that uses them.
 | `MIN_VALUE_DIFFERENCE` | `0` | Minimum value difference |
 | `MIN_PROFIT_PERCENT` | `5` | Minimum value-mode profit percentage |
 | `MIN_RECEIVE_DEMAND_SCORE` | `4.0` | Value-mode demand threshold |
-| `MIN_RECEIVE_STABILITY_SCORE` | `3.0` | Value-mode stability threshold |
+| `MIN_RECEIVE_STABILITY_SCORE` | `3.0` | Legacy/value-mode numeric stability threshold; production Cash uses the explicit received-side RBLXValue label floor documented below |
 | `FAILURE_ALERT_THRESHOLD` | `3` | Consecutive failures before alerting |
 | `MAX_ALERTS_PER_RUN` | `0` | Zero means unlimited; negative values clamp to zero |
 | `MAX_ALERTS_PER_SCAN` | `0` | Per-scan alert cap; zero means unlimited. Production workflow uses zero. |
@@ -61,6 +61,12 @@ existing minimum of three completed Chroma sales in the 7-day window remains a s
 cash-eligibility requirement.
 
 ROBASE's Chroma.gg Price (7d) is the seller-proceeds figure after marketplace fees. The scanner applies no additional marketplace-fee haircut. The 5.0% margin value is only the configuration default when no override is supplied; `.github/workflows/scan.yml` explicitly sets `CASH_MIN_MARGIN_PERCENT: "0.0"` in production, so production Cash qualification has no additional margin gate. Its operative minimums are the $2 conservative cash-profit threshold and at least three completed Chroma.gg 7D sales. Displayed cash profit excludes other external costs or slippage.
+
+Production Cash also applies two separate reference-value eligibility gates from the offline RBLXValue snapshot:
+- Same-offer Supreme `value_source_b` must be non-loss: total received Supreme value must be greater than or equal to total given Supreme value. No blended/MM2Values fallback is used, and no Supreme number is treated as USD.
+- Every received item must have an approved RBLXValue Stability label of `Rising`, `Overpaid for`, `Doing well`, `Improving`, or `Stable`. Missing, unknown, or weaker received-side Stability fails closed; there is no give-side Stability filter. This production label gate is separate from the legacy numeric `MIN_RECEIVE_STABILITY_SCORE` value-mode setting above.
+
+Cash scans never make live RBLXValue API requests; they read the validated offline snapshot, which has a 36-hour maximum-age gate.
 
 ## Runtime-only switches
 
