@@ -97,6 +97,90 @@ class RBLXValueDailyTests(IsolatedDataTestCase):
             ledger = json.loads(budget.read_text(encoding="utf-8"))
             self.assertEqual(len(ledger["request_timestamps_epoch"]), 25)
 
+    def test_fetch_dataset_skips_item_pages_but_budgets_the_metadata_request(self):
+        class Response:
+            status = 200
+
+            def __enter__(self):
+                return self
+
+            def __exit__(self, *_args):
+                return False
+
+            def read(self, _limit):
+                return b'{"last_updated":"2026-12-15 12:02:00","totals":{"items":1091,"sets":48}}'
+
+        with tempfile.TemporaryDirectory() as directory:
+            budget = Path(directory) / "rblxvalue_request_budget.json"
+            blocked = Path(directory) / "api_key_blocked.json"
+            client = RBLXValueClient("rbx_test_key", sleep=lambda _seconds: None)
+            with (
+                patch.object(daily.rblxvalue_guard, "BUDGET_FILE", budget),
+                patch.object(daily.rblxvalue_guard, "BLOCK_FILE", blocked),
+                patch.object(daily.API_OPENER, "open", return_value=Response()) as request,
+            ):
+                items, meta = client.fetch_dataset(
+                    previous_last_updated="2026-12-15 12:02:00",
+                    previous_total_items=1091,
+                )
+            self.assertIsNone(items)
+            self.assertTrue(meta["unchanged"])
+            self.assertEqual(meta["total_items"], 1091)
+            request.assert_called_once()
+            self.assertTrue(request.call_args.args[0].full_url.endswith("/meta"))
+            ledger = json.loads(budget.read_text(encoding="utf-8"))
+            self.assertEqual(len(ledger["request_timestamps_epoch"]), 1)
+            self.assertEqual(
+                ledger["request_counts_by_workflow"],
+                {"RBLXValue Daily Weapon History": 1},
+            )
+
+    def test_fetch_dataset_does_not_skip_when_source_item_count_changes(self):
+        client = RBLXValueClient("rbx_test_key", sleep=lambda _seconds: None)
+        metadata = {
+            "last_updated": "2026-12-15 12:02:00",
+            "totals": {"items": 214, "sets": 48},
+        }
+        items = [
+            self.source(name=f"Weapon {index}", slug=f"weapon-{index}")
+            for index in range(214)
+        ]
+        with patch.object(daily, "PAGE_SIZE", 214), patch.object(
+            client, "_get_json", side_effect=[metadata, {"items": items}]
+        ) as request, patch.object(daily.rblxvalue_guard, "ensure_request_capacity"):
+            fetched, meta = client.fetch_dataset(
+                previous_last_updated="2026-12-15 12:02:00",
+                previous_total_items=213,
+            )
+        self.assertEqual(len(fetched), 214)
+        self.assertFalse(meta.get("unchanged", False))
+        self.assertEqual(request.call_count, 2)
+        self.assertEqual(request.call_args_list[1].args[0], "/items")
+
+    def test_corrupt_previous_snapshot_fails_closed_before_source_request(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            identity_path = root / "identities.json"
+            previous_path = root / "previous.json"
+            identity_path.write_text(json.dumps({"bat": self.identity()}), encoding="utf-8")
+            previous_path.write_text(
+                json.dumps({
+                    "source": "RBLXValue official API v2",
+                    "expected_weapons": 214,
+                    "dataset_last_updated": "2026-12-15 12:02:00",
+                    "items": [],
+                }),
+                encoding="utf-8",
+            )
+            with patch.object(daily, "RBLXValueClient") as client:
+                with self.assertRaisesRegex(ValueError, "validated 214-weapon"):
+                    daily.collect_snapshot(
+                        identity_path,
+                        "rbx_test_key",
+                        previous_snapshot_path=previous_path,
+                    )
+            client.assert_not_called()
+
     def test_exact_name_category_and_type_match(self):
         self.assertEqual(len(candidate_matches(self.identity(),[self.source()])),1)
 
