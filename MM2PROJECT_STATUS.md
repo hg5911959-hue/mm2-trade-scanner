@@ -1,8 +1,8 @@
 # MM2 Market Intelligence — canonical resume checkpoint
 
-**Updated:** 2026-12-14 11:38 UTC
+**Updated:** 2026-12-15 12:01 UTC
 **Repository:** `hg5911959-hue/mm2-trade-scanner`  
-**Functional main SHA at this checkpoint:** `dd839ba06f2f21ff4959139fa6cd7d8dfcfad28d`
+**Main SHA at this checkpoint:** `07b85aa167f521601c20af43d85a693f5ad1f9e3`
 
 ## Non-regression rules
 
@@ -13,7 +13,7 @@
 - RBLXValue routine cap 30 requests per rolling 24h; hard cap 60; preserve 30-request reserve. Never reset the ledger or manually spend it to force a test.
 - Never guess missing, expired, unmapped, unsupported, or under-sampled prices. Exact catalogue: 222 items (214 weapons; 8 non-weapons excluded).
 - Qualified Cash alerts are immediate and individual.
-- Preserve every persisted uncertain Telegram delivery and its context; never clear or blind-resend. The current durable state branch contains six quarantined IDs; an earlier checkpoint recorded five, so retain all six until individually verified.
+- Preserve every persisted uncertain Telegram delivery and its context; never clear or blind-resend. The current durable state branch contains seven quarantined IDs and their contexts; preserve all seven until individually verified.
 - Preserve exact identity, quantities, dedupe, pagination, and failed-scan safeguards.
 - No secrets in repo, workflow YAML, URLs, logs, or chat. No paid services. Do not deliberately break a live scan.
 
@@ -197,3 +197,41 @@
 - Current archived RBLXValue snapshot remains fetched at `2026-12-14T02:34:26.904225Z` (dataset update `00:02:27`), containing 214 Supreme values and 212 Stability values. It remains inside the 36-hour production gate. PR #402 merged at 11:31 UTC, after that day's 11:30 UTC collector slot; the next scheduled collection is 23:45 UTC / 00:45 Algeria. Do not manually dispatch to compensate for the already-passed slot, reset the ledger, or spend reserve requests.
 - PR #404 merged as `c7be87d1c0dcd06fb01ce9a82263730aa9b2e0fc`. Its main CI [#49342149922](https://github.com/hg5911959-hue/mm2-trade-scanner/actions/runs/49342149922) passed **1,197 tests twice**, dashboard JavaScript validation, repository-wide Ruff, stricter Ruff checks, and mypy across five typed modules.
 - Issue #245 now includes the post-refresh four-alert delivery evidence and the latest 16-cycle observation. Issue #327 now records the corrected schedule and explains why the first revised 11:30 UTC slot was missed after the merge; both remain open for their outstanding natural-production acceptance checks.
+
+
+## Latest production checkpoint — 2026-12-15 12:01 UTC
+
+### Mainline and CI
+- Main: `07b85aa167f521601c20af43d85a693f5ad1f9e3` (PR #406, RBLXValue schedule/manifest/test alignment).
+- Post-merge main CI [#49534846109](https://github.com/hg5911959-hue/mm2-trade-scanner/actions/runs/49534846109) passed the full isolated suite twice, Ruff repository checks, strict typed-module Ruff, mypy, and dashboard JavaScript validation.
+- PR #406's exact-head scanner tests and ROBASE Pricing Tests both passed before merge.
+
+### Latest Chroma 7D data
+- Refresh [#49531538974](https://github.com/hg5911959-hue/mm2-trade-scanner/actions/runs/49531538974) succeeded at `2026-12-15T11:51:46Z`.
+- All 222 exact ROBASE item pages were checked and published; every page was within the 15-minute freshness gate. The refresh reported 222 unchanged rows and zero failures.
+- Cash catalogue summary: 201 verified rows with a positive Chroma.gg Price (7d), 21 with no usable 7D price, and 192 total rows passing the minimum-three-completed-sales sample gate. These are catalogue-row counts; the scanner independently excludes eight non-weapons from its 214-weapon identity set.
+- No alternative marketplace price, estimated price, or fallback was used.
+
+### Post-refresh live scanner evidence
+- Scheduler chain [#49531501447](https://github.com/hg5911959-hue/mm2-trade-scanner/actions/runs/49531501447) completed successfully with 16/16 scan cycles and durable state persistence. Persisted `last_successful_scan=2026-12-15T11:59:56.613409Z`.
+- The scanner restored the 11:51 Chroma snapshot and passed the 222/222 freshness preflight. It loaded the offline RBLXValue archive (214 Supreme values, 212 Stability values) without any live RBLXValue requests.
+- First cycle pagination: 11 pages / 220 API posts, complete=true, seen boundary reached, one bounded lookahead page, zero raw feed duplicates. Identity map 214/214, eight non-weapons excluded, pending backlog 0.
+- One Cash opportunity was accepted by Telegram: listing `ad2c172a4605315c117dd0fa`, conservative profit **$2.19**, Telegram message_id **13424**. The listing ID is persisted in `data/alerted.json`; later observations classified it as already alerted, with no duplicate send.
+- A separate price-maintenance message was accepted (message_id 13423), accurately reporting 201 verified / 21 unverified catalogue rows.
+- Seven offers in the first cycle were excluded for unvalued or unmapped items. The 214/214 canonical weapon identity map remained complete; these offer-level exclusions are not evidence of missing catalogue weapon identities.
+- The seven uncertain Telegram delivery IDs and all contexts remain in the durable state branch. Never clear or blind-resend them.
+
+### RBLXValue freshness — outstanding
+- The public RBLXValue site reports values updated on **15 December 2026** and an approximately 12-hour refresh cadence: https://rblxvalue.com/.
+- The project's offline archive is still `fetched_at_utc=2026-12-14T02:34:26.904225Z` (dataset update `2026-12-14 00:02:27`). It was approximately 33.4 hours old at the latest scan and remains inside, but close to, the 36-hour fail-closed gate. The gate expires around **2026-12-15 14:34 UTC / 15:34 Algeria** if no newer snapshot is published.
+- The durable rolling ledger has 25 recorded requests and was last updated `2026-12-14T11:24:32Z`; all entries had aged out of the rolling 24-hour window by the Dec 15 11:52 UTC inspection. This was read-only verification; no API request, ledger reset, or reserve use occurred.
+- PR #406 moved the ordinary twice-daily collector schedule to **12:15 and 00:15 UTC** (**13:15 and 01:15 Algeria** in winter) and aligned the generated manifest and regression test. The next expected run is 12:15 UTC / 13:15 Algeria on Dec 15. Verify the actual scheduled run and newly published `fetched_at_utc`; merging the schedule does not itself refresh the archive.
+- Do not manually dispatch the collector or spend the 30-request reserve. If no fresh archive is published before the 36-hour gate expires, the scanner must fail closed.
+
+### Remaining open acceptance
+- #245: internal pagination/candidate accounting is instrumented, but external zero-silent-drop proof remains unestablished. Continue observing feed boundaries, outages, backlog, and 24-hour expiry.
+- #326: changed-checkpoint write path still awaits a natural failed production scan; do not induce one.
+- #327: 80% budget warning is confirmed; 90% warning, restart deduplication, and pending-delivery recovery still need natural observation.
+- #328: independent fallback scheduler remains undeployed pending owner-approved free scheduler design/deployment.
+- #377: stale-marker threshold and Telegram wording remain unapproved.
+- The two BloxSwaps `itemDetailsId` values in the earlier maintenance alert were not present in the latest completed scan logs; absence from one feed window does not prove they are resolved. Keep them eligible for recheck and never guess names or values.
