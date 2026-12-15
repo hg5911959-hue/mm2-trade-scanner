@@ -14,6 +14,14 @@ function isMainRun(run) {
   return run && typeof run === "object" && run.head_branch === MAIN && LIVE_EVENTS.has(run.event);
 }
 
+function isDryRunDispatch(run) {
+  if (run?.event !== "workflow_dispatch") return false;
+  const title = String(run.display_title || run.name || "").toLowerCase();
+  // Missing/ambiguous dispatch labels are not trusted as production scans.
+  return title.includes("dry-run") || title.includes("dry run") ||
+    (!title.includes("live") && !title.includes("chain"));
+}
+
 async function github(fetcher, url, token, init = {}) {
   const response = await fetcher(url, {
     ...init,
@@ -71,14 +79,14 @@ export async function runFallback(env, options = {}) {
   if (active) return skip("scan_already_active", { activeRunId: active.id ?? null });
 
   const recentDispatch = runs
-    .filter((run) => run.event === "workflow_dispatch")
+    .filter((run) => run.event === "workflow_dispatch" && !isDryRunDispatch(run))
     .map((run) => ({ run, created: timestamp(run.created_at) }))
     .filter(({ created }) => created !== null && now - created < cooldownMinutes * 60_000)
     .sort((a, b) => b.created - a.created)[0];
   if (recentDispatch) return skip("dispatch_cooldown", { recentDispatchRunId: recentDispatch.run.id ?? null });
 
   const success = runs
-    .filter((run) => run.status === "completed" && run.conclusion === "success")
+    .filter((run) => run.status === "completed" && run.conclusion === "success" && !isDryRunDispatch(run))
     .map((run) => ({ run, completed: timestamp(run.completed_at || run.updated_at) }))
     .filter(({ completed }) => completed !== null)
     .sort((a, b) => b.completed - a.completed)[0];
