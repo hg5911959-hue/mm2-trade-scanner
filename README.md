@@ -96,7 +96,7 @@ In production, Telegram alerts show owner/listing links, every item, verified Ch
 - A new unmatched name is reported through a cooldown-controlled maintenance alert and is rechecked. `python tools/suggest_aliases.py` compares BloxSwaps catalogue names with Supreme names and produces review-only candidates; it never writes suggestions automatically. Apply only a manually reviewed JSON mapping with `--approve reviewed-aliases.json`.
 - If several Supreme source rows normalize to the same name, all numeric variants are retained. The scanner uses the **higher** value when you give an item and the **lower** value when you receive it, avoiding optimistic duplicate-name valuation.
 
-Cash-first mode does not use a Supreme numeric value as a dollar proxy. An item must resolve to one exact, unambiguous Supreme catalogue identity and must have a manually verified USD cash price; missing cash prices are never treated as zero. Thus an item with no numeric Supreme value can only participate if its identity is present in Supreme and its cash price has been independently verified.
+Production never treats a Supreme number as a USD price. Each item must map to one exact, unambiguous RBLXValue/Supreme identity, have a valid numeric `value_source_b` for the same-offer non-loss calculation, and have a fresh, verified Chroma.gg Price (7d) row with at least three completed sales for USD-profit calculation. Missing Supreme values, missing cash prices, stale prices, and ambiguous identities fail closed; none are treated as zero or guessed.
 
 ## Data sources and pagination
 
