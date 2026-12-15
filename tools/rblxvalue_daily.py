@@ -163,7 +163,7 @@ class RBLXValueClient:
                 if attempt < 3: self.sleep(2 ** attempt)
         raise RuntimeError(f"RBLXValue API request failed: {type(last_error).__name__}: {last_error}")
 
-    def fetch_dataset(self):
+    def fetch_dataset(self, *, previous_last_updated=None):
         response = self._get_json("/meta")
         meta = response.get("meta", response)
         if not isinstance(meta, dict): raise RblxValueSchemaError("RBLXValue /meta schema canary failed: metadata is not an object")
@@ -171,6 +171,19 @@ class RBLXValueClient:
         updated = str(meta.get("last_updated") or "").strip()
         if total is None or total < 214 or not updated:
             raise RblxValueSchemaError("RBLXValue /meta schema canary failed: last_updated or totals.items is invalid")
+        # Scheduled runs check /meta after each expected provider refresh. If
+        # the source version is unchanged, preserve the validated snapshot and
+        # avoid spending requests on paginated item data.
+        if previous_last_updated and updated == previous_last_updated:
+            print(
+                f"[rblxvalue-daily] source unchanged ({updated}); "
+                "skipping item pagination and preserving the last validated snapshot"
+            )
+            return None, {
+                "last_updated": updated,
+                "total_items": total,
+                "unchanged": True,
+            }
         remaining_pages = (total + PAGE_SIZE - 1) // PAGE_SIZE
         rblxvalue_guard.ensure_request_capacity(
             remaining_pages,
@@ -257,10 +270,32 @@ def build_snapshot(identity_map, source_items, meta, *, snapshot_date, fetched_a
     counts = {"weapons":len(rows),"exactly_mapped":sum(bool(x["rblxvalue_slug"]) for x in rows),"explicit_verified_aliases":sum(x["identity_method"]=="explicit_verified_alias" and bool(x["rblxvalue_slug"]) for x in rows),"matched":sum(x["status"]=="matched" for x in rows),"matched_missing_blended_value":sum(x["status"]=="matched_missing_blended_value" for x in rows),"matched_missing_supreme_value":sum(x["status"]=="matched_missing_supreme_value" for x in rows),"missing":sum(x["status"]=="missing" for x in rows),"ambiguous":sum(x["status"] in {"ambiguous","ambiguous_identity_collision"} for x in rows),"unsupported_category_or_type":sum(x["status"]=="unsupported_category_or_type" for x in rows),"with_blended_value":sum(x["value"] is not None and x["value"] > 0 for x in rows),"with_supreme_value":sum(x["value_source_b"] is not None and x["value_source_b"] > 0 for x in rows),"with_stability":sum(x["stability"] is not None for x in rows)}
     return {"schema_version":1,"source":"RBLXValue official API v2","source_url":API_BASE,"source_fields":{"value":"RBLXValue blended estimate (not used for trade pricing)","value_source_a":"MM2Values (not used for trade pricing)","value_source_b":"Supreme Values (exclusive item-value source; used only for the non-loss eligibility gate, never for USD cash pricing or profit)","stability":"RBLXValue","demand":"RBLXValue","rarity":"RBLXValue","range":"RBLXValue metadata; not used for trade-price bounds"},"third_party_authorization":{"source":"Supreme Values","authorization_date":"2026-11-26","authorized_scope":"Extract, process, and display published price-list, Demand, Rarity, and Stability data for the MM2 project, subject to accurate attribution and no ownership claim","attribution":"Supreme Values (supremevalues.com)"},"snapshot_date":snapshot_date,"fetched_at_utc":fetched_at_utc,"dataset_last_updated":meta["last_updated"],"source_total_items":meta["total_items"],"expected_weapons":expected_count,"counts":counts,"policy":{"identity":"exact normalized ROBASE display name or exact ROBASE/BloxSwaps slug within matching category/type, plus the explicit verified aliases listed in identity_method","ambiguous_identity":"rejected; no fuzzy matching","missing_values":"null; never treated as zero","production":"value_source_b (Supreme) is used only for the item-value non-loss eligibility gate alongside Chroma 7d cash profit; it is never used to calculate cash prices or cash profit"},"items":rows}
 
-def collect_snapshot(identity_path, api_key, *, now=None):
+def collect_snapshot(identity_path, api_key, *, now=None, previous_snapshot_path=None):
     identities = json.loads(Path(identity_path).read_text(encoding="utf-8"))
     if not isinstance(identities, dict): raise ValueError("ROBASE identity map must be a JSON object")
-    items, meta = RBLXValueClient(api_key).fetch_dataset()
+    previous_last_updated = None
+    if previous_snapshot_path:
+        try:
+            previous = json.loads(Path(previous_snapshot_path).read_text(encoding="utf-8"))
+        except FileNotFoundError:
+            previous = None
+        except (OSError, ValueError, TypeError) as exc:
+            raise ValueError("Previous RBLXValue snapshot is unreadable; refusing to skip collection") from exc
+        if previous is not None:
+            if (
+                not isinstance(previous, dict)
+                or previous.get("expected_weapons") != 214
+                or previous.get("source") != "RBLXValue official API v2"
+                or not isinstance(previous.get("dataset_last_updated"), str)
+                or not previous["dataset_last_updated"].strip()
+            ):
+                raise ValueError("Previous RBLXValue snapshot is not a validated 214-weapon source snapshot")
+            previous_last_updated = previous["dataset_last_updated"].strip()
+    items, meta = RBLXValueClient(api_key).fetch_dataset(
+        previous_last_updated=previous_last_updated
+    )
+    if items is None:
+        return None
     local_now = now or datetime.now(ZoneInfo("Africa/Algiers"))
     if local_now.tzinfo is None or local_now.utcoffset() is None: raise ValueError("Snapshot time must be timezone-aware")
     snapshot = build_snapshot(identities, items, meta, snapshot_date=local_now.astimezone(ZoneInfo("Africa/Algiers")).date().isoformat(), fetched_at_utc=local_now.astimezone(ZoneInfo("UTC")).isoformat())
@@ -298,10 +333,15 @@ def write_outputs(snapshot, json_path, csv_path):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--identity-map", required=True); parser.add_argument("--json-output", required=True); parser.add_argument("--csv-output", required=True); parser.add_argument("--api-key-env", default="RBLXVALUE_API_KEY")
+    parser.add_argument("--previous-snapshot", default=None, help="Validated prior archive snapshot used for source-version comparison")
     args = parser.parse_args()
     try:
         try:
-            snapshot = collect_snapshot(args.identity_map, os.environ.get(args.api_key_env, ""))
+            snapshot = collect_snapshot(
+                args.identity_map,
+                os.environ.get(args.api_key_env, ""),
+                previous_snapshot_path=args.previous_snapshot,
+            )
         except RblxValueSchemaError as exc:
             print(f"::error title=RBLXValue API schema canary failed::{exc}")
             raise
@@ -322,7 +362,17 @@ def main():
             raise
     finally:
         rblxvalue_guard.log_request_count()
+    if snapshot is None:
+        output_path = os.environ.get("GITHUB_OUTPUT")
+        if output_path:
+            with open(output_path, "a", encoding="utf-8") as output:
+                output.write("snapshot_changed=false\n")
+        return 0
     write_outputs(snapshot, args.json_output, args.csv_output)
+    output_path = os.environ.get("GITHUB_OUTPUT")
+    if output_path:
+        with open(output_path, "a", encoding="utf-8") as output:
+            output.write("snapshot_changed=true\n")
     return 0
 
 if __name__ == "__main__": raise SystemExit(main())
