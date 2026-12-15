@@ -235,3 +235,29 @@
 - #328: independent fallback scheduler remains undeployed pending owner-approved free scheduler design/deployment.
 - #377: stale-marker threshold and Telegram wording remain unapproved.
 - The two BloxSwaps `itemDetailsId` values in the earlier maintenance alert were not present in the latest completed scan logs; absence from one feed window does not prove they are resolved. Keep them eligible for recheck and never guess names or values.
+
+
+## Metadata-aware RBLXValue collection gate — 2026-12-15 12:28 UTC
+
+- **PR #408 is merged** as `786327d7a2617a98323fee254b1a9651d5d9bfe5`. The collector now compares the live authenticated `/v2/meta` `last_updated` and `totals.items` with the prior validated 214-weapon snapshot. It skips `/v2/items` pagination only when both match.
+- The `/v2/meta` HTTP attempt is still reserved and persisted before network I/O in the rolling ledger. If either source timestamp or total count changes, the full item pagination path runs after the existing capacity preflight.
+- The prior archive must be structurally valid with exactly 214 item rows. If its source item count is missing, the collector does not skip; if the snapshot is malformed or incomplete, it fails closed. The 30-request routine cap, 60-request hard ceiling, and protected 30-request reserve are unchanged.
+- Exact-head PR CI passed **1,200 tests twice**, repository-wide Ruff, strict typed-module Ruff, mypy, dashboard JavaScript, and ROBASE Pricing Tests (runs [#49539404022](https://github.com/hg5911959-hue/mm2-trade-scanner/actions/runs/49539404022) and [#49539403766](https://github.com/hg5911959-hue/mm2-trade-scanner/actions/runs/49539403766)).
+- Merge push automatically started RBLXValue collector run [#49539793008](https://github.com/hg5911959-hue/mm2-trade-scanner/actions/runs/49539793008). It completed successfully: 12 HTTP requests, exact 214-weapon mapping, 214 Supreme values, 212 Stability values, no missing/ambiguous identities, and the archive job published the new snapshot.
+- Published archive now has `fetched_at_utc=2026-12-15T12:27:47.737994+00:00`, provider `dataset_last_updated=2026-12-15 12:02:30`, 214 item rows, 214 Supreme values and 212 Stability values. The manifest now reflects `12:15` and `00:15` UTC / `13:15` and `01:15` Algeria. The 36-hour production freshness gate remains unchanged.
+- The rolling request ledger now has 12 timestamps for `RBLXValue Daily Weapon History`, updated at `2026-12-15T12:27:47.581824+00:00`; 18 routine requests remain, with the 30-request reserve and 60-request hard ceiling untouched.
+- This was a merge-triggered `push` event, not proof that the 12:15 UTC scheduled event ran. Do not manually dispatch or make API requests outside the workflow. The new archive itself is verified and fresh.
+- The latest state branch still preserves all **seven** uncertain Telegram delivery IDs and their matching contexts. Do not clear or resend them.
+- The two BloxSwaps `itemDetailsId` values `cmazobvft0044nu70bs6aukrr` and `cmazobvpb00bgnu70lyj4k41r` remain absent from the last persisted 994-entry catalogue. The active scanner run has not yet published a newer state snapshot; absence from one feed window is not proof of resolution.
+- Latest Chroma refresh [#49536975353](https://github.com/hg5911959-hue/mm2-trade-scanner/actions/runs/49536975353) succeeded: all 222/222 exact item pages were refreshed within 15 minutes, 192 weapons pass the minimum-three-sale sample gate, all 222 rows were unchanged in value, and the dedicated `robase-prices` snapshot was published.
+- Scanner chain [#49536918876](https://github.com/hg5911959-hue/mm2-trade-scanner/actions/runs/49536918876) completed 16/16 cycles and durable state persistence. Persisted `last_successful_scan=2026-12-15T12:31:31.220295+00:00`; pagination was complete with seen-boundary reach and one bounded lookahead, identity coverage 214/214, eight non-weapons excluded, zero raw duplicate records, zero pending backlog, and zero live RBLXValue API requests. No offer met the Cash gates in this batch, so no trade alert was sent.
+- This scan started before the new RBLXValue archive was published and loaded the prior Dec 14 snapshot (about 33.95h old during its last cycle, still below the 36h gate). Do not claim it used the new Dec 15 archive; subsequent scans will restore the newly published snapshot.
+
+### Remaining acceptance gates
+
+- **#245 feed coverage:** internal pagination/accounting is instrumented; external zero-silent-drop proof remains unestablished.
+- **#326 failed-scan checkpoint:** integration tests pass; wait for a naturally occurring failed production scan to verify the workflow write path. Never induce failure.
+- **#327 API budget:** 80% warning is confirmed; 90% warning, restart deduplication and pending-delivery recovery still require natural production observation.
+- **#328 independent scheduler:** no independent free scheduler is deployed; do not add a paid service or external secret without owner approval.
+- **#377 stale-offer marker:** threshold and exact Telegram wording still require owner approval; do not change alert behavior speculatively.
+
