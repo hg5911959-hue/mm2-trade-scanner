@@ -1,8 +1,8 @@
 # MM2 Market Intelligence — canonical resume checkpoint
 
-**Updated:** 2026-12-15 12:01 UTC
+**Updated:** 2026-12-15 21:08 UTC
 **Repository:** `hg5911959-hue/mm2-trade-scanner`  
-**Main SHA at this checkpoint:** `07b85aa167f521601c20af43d85a693f5ad1f9e3`
+**Main SHA at this checkpoint:** `c31298aecb1015d22da4fc656a1884ce428016f7`
 
 ## Non-regression rules
 
@@ -261,3 +261,16 @@
 - **#328 independent scheduler:** no independent free scheduler is deployed; do not add a paid service or external secret without owner approval.
 - **#377 stale-offer marker:** threshold and exact Telegram wording still require owner approval; do not change alert behavior speculatively.
 
+
+## RBLXValue ad-renewal report and evening production check — 2026-12-15 21:08 UTC
+
+- The owner reports that RBLXValue access had stopped and that they completed the provider's manual ad-view step at approximately 21:08 UTC / 22:08 Algeria. This is a user-reported action; the provider's renewed access is **not yet confirmed** until a subsequent collector run succeeds.
+- Read-only inspection of `robase-daily-history` confirms the latest validated archive remains `fetched_at_utc=2026-12-15T12:27:47.737994+00:00`, with provider `dataset_last_updated=2026-12-15 12:02:30`, 214 mapped weapon rows, 214 Supreme values and 212 Stability values.
+- The rolling request ledger remains at 12 recorded requests, last updated `2026-12-15T12:27:47.581824+00:00`; the 30-request routine cap, 60-request hard ceiling, and protected 30-request reserve are unchanged. No API request or ledger mutation was made during this inspection.
+- No `data/api_key_blocked.json` breaker file is present on the archive branch. Therefore there is no persisted HTTP 403 breaker to clear; do not run the ad-renewal confirmation path merely to remove a nonexistent breaker.
+- The scheduled watchdog run [#49582992290](https://github.com/hg5911959-hue/mm2-trade-scanner/actions/runs/49582992290) completed successfully at 15:59 UTC. It confirmed `rblxvalue-daily-history.yml` and the other scheduled workflows are active. Its stale-RBLX recovery step observed the last successful collector workflow was only 210 minutes old (inside its 15-hour recovery window), so it correctly did not dispatch another collector.
+- Latest fully completed scanner chain [#49644920642](https://github.com/hg5911959-hue/mm2-trade-scanner/actions/runs/49644920642) completed scan, durable state persistence and ten-minute continuation successfully. It restored the offline RBLXValue snapshot at age about 8.5 hours, with 214 Supreme / 212 Stability values and zero live RBLXValue requests. The scanner log confirms complete pagination, seen-boundary reach, one bounded lookahead page, 214/214 identity coverage, eight non-weapons excluded, zero raw feed duplicates, zero pending backlog, and all seven uncertain Telegram deliveries preserved. No offer passed all Cash gates in that chain, so no trade alert was due.
+- The next chain [#49646922921](https://github.com/hg5911959-hue/mm2-trade-scanner/actions/runs/49646922921) was still running at this checkpoint; do not claim it completed.
+- Main CI after documentation PR #409 [#49543766563](https://github.com/hg5911959-hue/mm2-trade-scanner/actions/runs/49543766563) passed.
+- The next ordinary RBLXValue collector slot is **2026-12-16 00:15 UTC / 01:15 Algeria**. The owner-viewed ad step occurred before that slot. Verify the actual scheduled collector event, HTTP result, persisted ledger, and archive publication before claiming access was restored. If the collector returns HTTP 403, preserve the breaker and follow the workflow's explicit owner-confirmed renewal path; never automate ad interaction.
+- Do not manually dispatch the collector to compensate for the earlier missed scheduled slot, do not clear a breaker without a persisted HTTP 403 plus owner confirmation, and never reset the ledger or touch the protected reserve.
