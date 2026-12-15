@@ -68,6 +68,7 @@ from tools.html_tree import (
 )
 from tools.metrics import update_metrics
 from tools.alert_freshness import append_alert_freshness
+from tools.offer_staleness import format_offer_staleness_note
 from tools.alert_policy import rank_and_split
 from tools.cash_market import calculate_cash_side, cash_profit_bounds, normalize_cash_name, cash_price_is_fresh, strict_quantity
 from tools.robase_identity import build_robase_bloxswaps_map
@@ -6166,6 +6167,9 @@ def _build_opportunity_telegram_message(op, market_info, values):
         market_info=market_info,
         dual_gate=op,
     )
+    staleness_note = format_offer_staleness_note(listing)
+    if staleness_note:
+        message += "\n" + staleness_note
     if op.get("manual_review"):
         message = (
             "⚠️ MANUAL CHECK — profit is not guaranteed; verify the stack before trading.\n\n"

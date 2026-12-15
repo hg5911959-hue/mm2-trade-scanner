@@ -40,6 +40,42 @@ class OpportunityMessageFormattingTests(IsolatedDataTestCase):
         ignored.assert_not_called()
         secondary.assert_not_called()
 
+    def test_older_offer_note_is_added_without_changing_cash_eligibility(self):
+        listing = {
+            "id": "cash-old-1",
+            "valuation_mode": "cash",
+            "give_items": [{"name": "Bat", "quantity": 1}],
+            "receive_items": [{"name": "Knife", "quantity": 1}],
+        }
+        opportunity = {
+            "listing": listing,
+            "give_total": 5.0,
+            "give_lines": ["Bat x1 | $5"],
+            "receive_total": 7.0,
+            "receive_lines": ["Knife x1 | $7"],
+            "difference": 2.0,
+            "margin": 99.0,
+            "manual_review": False,
+            "receive_demand_score": None,
+            "receive_stability_score": None,
+        }
+        with (
+            patch.object(scanner, "format_trade_message", return_value="BASE MESSAGE"),
+            patch.object(
+                scanner,
+                "format_offer_staleness_note",
+                return_value="⚠️ OLDER OFFER · feed timestamp is 12h 00m old — confirm availability before trading.",
+            ),
+        ):
+            message = scanner._build_opportunity_telegram_message(opportunity, {}, {})
+
+        self.assertEqual(
+            message,
+            "BASE MESSAGE\n⚠️ OLDER OFFER · feed timestamp is 12h 00m old — confirm availability before trading.",
+        )
+        self.assertNotIn("MANUAL CHECK", message)
+        self.assertNotIn("MARGIN", message)
+
     def test_value_message_keeps_manual_quality_and_verification_warnings(self):
         listing = {
             "id": "value-1",
