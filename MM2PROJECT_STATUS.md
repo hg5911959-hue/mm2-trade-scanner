@@ -274,3 +274,37 @@
 - Main CI after documentation PR #409 [#49543766563](https://github.com/hg5911959-hue/mm2-trade-scanner/actions/runs/49543766563) passed.
 - The next ordinary RBLXValue collector slot is **2026-12-16 00:15 UTC / 01:15 Algeria**. The owner-viewed ad step occurred before that slot. Verify the actual scheduled collector event, HTTP result, persisted ledger, and archive publication before claiming access was restored. If the collector returns HTTP 403, preserve the breaker and follow the workflow's explicit owner-confirmed renewal path; never automate ad interaction.
 - Do not manually dispatch the collector to compensate for the earlier missed scheduled slot, do not clear a breaker without a persisted HTTP 403 plus owner confirmation, and never reset the ledger or touch the protected reserve.
+
+
+## Evening production and governance checkpoint — 2026-12-15 22:55 UTC
+
+### Merged documentation and CI
+- PR #410 is merged as `66421061210863c4a3535b532ae98b86bc42c9b9`. Its exact-head CI run [#49648069319](https://github.com/hg5911959-hue/mm2-trade-scanner/actions/runs/49648069319) passed the full isolated suite twice, dashboard JavaScript validation, repository-wide Ruff, stricter typed-module Ruff, and mypy. It made documentation-only changes.
+- Post-merge main CI [#49671158806](https://github.com/hg5911959-hue/mm2-trade-scanner/actions/runs/49671158806) was queued at the time of this checkpoint; do not report it as passed until it completes.
+- The main branch is currently reported by GitHub as `protected=false`. No branch protection / required status checks are active. This is an owner-level repository setting; the available repository actions here are read-only for branch protection. Do not claim CI is enforced as a merge gate.
+
+### Latest verified production scan and Chroma refresh
+- Scheduler chain [#49666534198](https://github.com/hg5911959-hue/mm2-trade-scanner/actions/runs/49666534198) completed scanner, persistence, and continuation jobs successfully.
+- The run loaded the Dec 15 offline RBLXValue snapshot fetched at `2026-12-15T12:27:47.737994Z` (about 10.4 hours old at scan time): 214 Supreme values, 212 Stability values, exact 214/214 identity mapping, and zero live RBLXValue requests during Cash scanning.
+- One qualifying Cash offer was delivered immediately and accepted by Telegram: conservative profit **$2.60**, message_id **13471**. Later scan cycles classified the offer as already alerted, with no duplicate delivery.
+- Pagination completed with seen-boundary reach and one bounded lookahead page; weapon identity coverage remained 214/214, eight non-weapons were excluded, raw duplicate feed count was zero, pending backlog was zero, and all seven uncertain Telegram deliveries remained quarantined with context.
+- No additional offer qualified during the rest of that chain; this is not a scan failure.
+- Chroma 7D refresh [#49668412216](https://github.com/hg5911959-hue/mm2-trade-scanner/actions/runs/49668412216) completed successfully and validated/published all 222 item pages.
+- A newer scheduler chain [#49668356673](https://github.com/hg5911959-hue/mm2-trade-scanner/actions/runs/49668356673) passed both freshness preflight gates, restored the offline Supreme snapshot and began its scanner job; its completion and durable state write were still pending at the checkpoint.
+
+### RBLXValue manual ad-view and next natural collection
+- The owner reports completing the required human ad-view step after RBLXValue access had stopped. This is not proof that the provider API has resumed.
+- The last published archive remains `fetched_at_utc=2026-12-15T12:27:47.737994Z`, with provider dataset timestamp `2026-12-15 12:02:30`, 214 Supreme values, and 212 Stability values.
+- The rolling ledger remains at 12 requests, last updated `2026-12-15T12:27:47.581824Z`; the normal cap is 30, hard ceiling 60, and protected reserve 30. No request, ledger reset, or reserve use was made in this verification.
+- No persisted `data/api_key_blocked.json` HTTP 403 breaker file is present. Do not invoke the manual-confirmation clearing path unless a real persisted HTTP 403 exists.
+- The next configured collector slot is **2026-12-16 00:15 UTC / 01:15 Algeria**. Verify the actual `schedule` event, HTTP result, ledger persistence, and archive publication before claiming renewed API access. Do not manually dispatch to compensate for a missed slot.
+
+### Remaining acceptance and governance
+- **#245 feed coverage:** recent live alert deliveries are confirmed, but the independent external zero-silent-drop guarantee remains unproven.
+- **#326 failed-scan checkpoint:** integration tests and safe no-op behavior pass; a natural production failure that actually changes an allowlisted checkpoint is still required to prove that write path. Never induce a live failure.
+- **#327 API budget:** 80% notification was observed; 90% notification, restart deduplication, and pending-delivery recovery still require natural production observation.
+- **#328 independent scheduler:** no independent free scheduler is deployed; owner approval/design and deployment are still needed. GitHub cron remains primary.
+- **#377 stale-offer marker:** threshold and exact Telegram wording remain unapproved; no eligibility or alert behavior change is authorized.
+- **#339 repository license/security polish:** still open. Do not select or publish a license on the owner's behalf; the MIT license has legal implications and requires owner confirmation.
+- **Branch governance:** enable an appropriate `main` ruleset/branch protection with required CI checks and no force pushes. The repository currently reports `protected=false`; this could not be changed using the available read-only settings access.
+- Preserve all seven uncertain Telegram deliveries; do not clear or blind-resend them.
