@@ -3,12 +3,12 @@ name: RBLXValue Daily Weapon History
 on:
   schedule:
     # RBLXValue refreshes about every 12h around 00:00/12:00 Amsterdam.
-    # Collect after both refreshes in winter (CET); the evening slot is 15m later
-    # to leave room for the rolling 24h request window: 11:30/23:45 UTC =
-    # 12:30/00:45 Algeria.
-    # UTC scheduling is fixed; during CEST the capture is about 90m after refresh.
-    - cron: "30 11 * * *"
-    - cron: "45 23 * * *"
+    # Collect 75m after the expected 00:00/12:00 Amsterdam refreshes in winter.
+    # 12:15/00:15 UTC = 13:15/01:15 Algeria; the 12h spacing preserves the
+    # rolling-budget cadence while leaving time for source publication.
+    # UTC scheduling is fixed; during CEST the capture is about 135m after refresh.
+    - cron: "15 12 * * *"
+    - cron: "15 0 * * *"
   workflow_dispatch:
     inputs:
       confirm_ad_renewal:
