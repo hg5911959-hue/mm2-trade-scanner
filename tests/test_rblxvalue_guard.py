@@ -74,20 +74,18 @@ class RblxValueGuardTests(IsolatedDataTestCase):
 
     def test_explicit_limit_cannot_exceed_the_hard_ceiling(self):
         for i in range(guard.HARD_DAILY_REQUEST_LIMIT):
-            if i >= guard.NORMAL_DAILY_REQUEST_LIMIT:
-                with self.assertRaises(guard.RblxValueBudgetExceeded):
-                    guard.reserve_request(
-                        now=1_800_000_000 + i, key="rbx_test_key",
-                        budget_path=self.budget, block_path=self.block, limit=10_000,
-                    )
-                break
             guard.reserve_request(
                 now=1_800_000_000 + i, key="rbx_test_key",
                 budget_path=self.budget, block_path=self.block, limit=10_000,
             )
+        with self.assertRaises(guard.RblxValueBudgetExceeded):
+            guard.reserve_request(
+                now=1_800_000_100, key="rbx_test_key",
+                budget_path=self.budget, block_path=self.block, limit=10_000,
+            )
         saved = json.loads(self.budget.read_text(encoding="utf-8"))
-        self.assertEqual(saved["limit"], guard.NORMAL_DAILY_REQUEST_LIMIT)
-        self.assertEqual(guard.HARD_DAILY_REQUEST_LIMIT - len(saved["request_timestamps_epoch"]), 0)
+        self.assertEqual(saved["limit"], guard.HARD_DAILY_REQUEST_LIMIT)
+        self.assertEqual(len(saved["request_timestamps_epoch"]), guard.HARD_DAILY_REQUEST_LIMIT)
 
     def test_boolean_or_fractional_budget_limit_fails_closed(self):
         for invalid in (True, False, 1.5, "60"):
