@@ -101,6 +101,14 @@ def load_warning_state(state_path: Path) -> dict:
             or isinstance(last_warned.get("bucket"), bool)
             or not isinstance(last_warned.get("bucket"), int)
             or last_warned.get("bucket") not in (80, 90, 100)
+            or (
+                "limit" in last_warned
+                and (
+                    isinstance(last_warned.get("limit"), bool)
+                    or not isinstance(last_warned.get("limit"), int)
+                    or not 1 <= last_warned.get("limit") <= 60
+                )
+            )
         ):
             raise ValueError("RBLXValue last-warning record is invalid")
     pending = state.get("pending")
@@ -248,6 +256,7 @@ def process_budget_warning(
         state["last_warned"] = {
             "utc_date": utc_date,
             "bucket": decision["bucket"],
+            "limit": 60,
             "sent_at_utc": now.isoformat(),
             "message_id": message_id,
             "requests_used": requests_used,
