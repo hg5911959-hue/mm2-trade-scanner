@@ -96,6 +96,7 @@ def warn_decision(
         warned_bucket = last_warned.get("bucket")
         if (
             warned_day == utc_date
+            and last_warned.get("limit", 30) == limit
             and isinstance(warned_bucket, int)
             and not isinstance(warned_bucket, bool)
             and warned_bucket >= bucket
