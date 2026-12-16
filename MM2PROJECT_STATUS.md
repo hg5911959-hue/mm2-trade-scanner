@@ -438,3 +438,8 @@ This section supersedes the earlier in-progress notes above wherever a later com
 - **#328:** Cloudflare Worker code/tests are merged, but it is not deployed. A phone-friendly Cloudflare Dashboard deployment guide is added in PR #420; owner account login, secret creation and first scheduled invocation remain necessary.
 - **Branch protection:** owner must enable PR-required protection/ruleset, require successful scanner and ROBASE checks, and disallow force pushes/deletions. No available GitHub write action can modify this setting.
 - Preserve all seven uncertain Telegram deliveries and contexts. Never clear or blindly resend them.
+
+
+### Owner-side branch protection instructions
+- Added a mobile-friendly ruleset guide at `ops/GITHUB_BRANCH_PROTECTION.md`. It targets only `main`, requires PRs and successful scanner/pricing checks, blocks force pushes/deletions, and avoids mandatory approvals that could lock out a solo maintainer.
+- This is documentation only. The repository still reports `main.protected=false` until the owner activates the ruleset in GitHub Settings.
