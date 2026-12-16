@@ -28,7 +28,7 @@ class BudgetWarningNotifierTests(IsolatedDataTestCase):
         self.state = root / "rblxvalue_budget_warning.json"
         self.persisted = []
 
-    def write_ledger(self, timestamps, *, updated_at=NOW, limit=30):
+    def write_ledger(self, timestamps, *, updated_at=NOW, limit=60):
         self.ledger.write_text(json.dumps({
             "schema_version": 1,
             "window": "rolling_24_hours",
@@ -41,7 +41,7 @@ class BudgetWarningNotifierTests(IsolatedDataTestCase):
 
     def process(self, send_message, *, timestamps=None):
         self.write_ledger(
-            timestamps if timestamps is not None else [NOW.timestamp() - 10 * i for i in range(24)]
+            timestamps if timestamps is not None else [NOW.timestamp() - 10 * i for i in range(48)]
         )
         return process_budget_warning(
             self.ledger,
@@ -74,13 +74,13 @@ class BudgetWarningNotifierTests(IsolatedDataTestCase):
                     load_rolling_request_count(self.ledger, now=NOW)
 
     def test_100_percent_warning_persists_and_is_not_resent_after_restart(self):
-        self.write_ledger([NOW.timestamp() - index for index in range(30)], limit=30)
+        self.write_ledger([NOW.timestamp() - index for index in range(60)], limit=60)
         sent = []
 
         def send(_token, _chat, message):
             sent.append(message)
-            self.assertIn("30/30 (100%)", message)
-            self.assertIn("30/30", message)
+            self.assertIn("60/60 (100%)", message)
+            self.assertIn("60/60", message)
             return {"ok": True, "result": {"message_id": 777}}
 
         first = process_budget_warning(
@@ -113,10 +113,10 @@ class BudgetWarningNotifierTests(IsolatedDataTestCase):
         with self.assertRaisesRegex(ValueError, "timestamp"):
             load_rolling_request_count(self.ledger, now=NOW)
 
-    def test_warning_message_shows_normal_and_reserved_capacity_separately(self):
+    def test_warning_message_shows_full_rolling_capacity(self):
         message = build_warning_message(36)
-        self.assertIn("36/30 (100%)", message)
-        self.assertIn("24/30", message)
+        self.assertIn("36/60 (60%)", message)
+        self.assertIn("24", message)
         self.assertIn("zero live value API requests", message)
 
     def test_80_percent_warning_persists_pending_before_sending_and_sent_after(self):
@@ -127,10 +127,10 @@ class BudgetWarningNotifierTests(IsolatedDataTestCase):
 
         def send(_token, _chat, message):
             events.append(("send", json.loads(self.state.read_text(encoding="utf-8"))["pending"] is not None))
-            self.assertIn("24/30 (80%)", message)
+            self.assertIn("48/60 (80%)", message)
             return {"ok": True, "result": {"message_id": 123}}
 
-        self.write_ledger([NOW.timestamp() - index for index in range(24)])
+        self.write_ledger([NOW.timestamp() - index for index in range(48)])
         result = process_budget_warning(
             self.ledger, self.state, now=NOW, token="test-token", chat_id="test-chat",
             send_message=send, persist_state=persist,
@@ -143,10 +143,10 @@ class BudgetWarningNotifierTests(IsolatedDataTestCase):
         self.assertEqual(saved["last_warned"]["message_id"], 123)
 
     def test_same_bucket_is_throttled_after_restart(self):
-        self.write_ledger([NOW.timestamp() - index for index in range(25)])
+        self.write_ledger([NOW.timestamp() - index for index in range(50)])
         self.state.write_text(json.dumps({
             "schema_version": 1,
-            "last_warned": {"utc_date": NOW.date().isoformat(), "bucket": 80},
+            "last_warned": {"utc_date": NOW.date().isoformat(), "bucket": 80, "limit": 60},
             "pending": None,
             "last_failure": None,
         }), encoding="utf-8")
@@ -194,7 +194,7 @@ class BudgetWarningNotifierTests(IsolatedDataTestCase):
         self.assertEqual(calls, [])
 
     def test_definite_telegram_rejection_clears_pending_for_safe_retry(self):
-        self.write_ledger([NOW.timestamp() - index for index in range(24)])
+        self.write_ledger([NOW.timestamp() - index for index in range(48)])
         first = process_budget_warning(
             self.ledger, self.state, now=NOW, token="test-token", chat_id="test-chat",
             send_message=lambda *_args: {"ok": False, "error_code": 400},
