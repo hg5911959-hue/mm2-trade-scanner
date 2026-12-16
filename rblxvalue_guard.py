@@ -18,7 +18,7 @@ from tools.scanner_config import CONFIG
 BUDGET_FILE = Path("data/rblxvalue_request_budget.json")
 BLOCK_FILE = Path("data/api_key_blocked.json")
 HARD_DAILY_REQUEST_LIMIT = 60
-RESERVED_REQUEST_CAPACITY = 30
+RESERVED_REQUEST_CAPACITY = 0
 NORMAL_DAILY_REQUEST_LIMIT = HARD_DAILY_REQUEST_LIMIT - RESERVED_REQUEST_CAPACITY
 DAILY_REQUEST_LIMIT = min(
     NORMAL_DAILY_REQUEST_LIMIT,
@@ -403,7 +403,7 @@ def ensure_request_capacity(
             raise RblxValueGuardError(
                 "[rblxvalue-state] request budget limit must be an integer; refusing collection"
             )
-        cap = min(NORMAL_DAILY_REQUEST_LIMIT, max(1, limit))
+        cap = min(HARD_DAILY_REQUEST_LIMIT, max(1, limit))
 
     available = max(0, cap - recent_count)
     if available < required:
