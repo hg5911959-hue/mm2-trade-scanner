@@ -443,3 +443,11 @@ This section supersedes the earlier in-progress notes above wherever a later com
 ### Owner-side branch protection instructions
 - Added a mobile-friendly ruleset guide at `ops/GITHUB_BRANCH_PROTECTION.md`. It targets only `main`, requires PRs and successful scanner/pricing checks, blocks force pushes/deletions, and avoids mandatory approvals that could lock out a solo maintainer.
 - This is documentation only. The repository still reports `main.protected=false` until the owner activates the ruleset in GitHub Settings.
+
+
+## Post-merge CI and latest scan persistence — 2026-12-16 11:30 Algeria / 10:30 UTC
+
+- Main CI after PR #419 merge [#49774895846](https://github.com/hg5911959-hue/mm2-trade-scanner/actions/runs/49774895846) completed successfully.
+- Scanner chain [#49773567536](https://github.com/hg5911959-hue/mm2-trade-scanner/actions/runs/49773567536) completed its 16/16 scanner cycles successfully. The separate durable-state job also passed and verified `last_successful_scan=2026-12-16T10:27:46.529695Z`; the ten-minute continuation job was still in its final wait at the time of this note.
+- Latest scan retained 214/214 identity coverage, eight non-weapons excluded, complete pagination with seen-boundary and bounded lookahead, zero raw feed duplicates, zero pending backlog, and all seven uncertain Telegram deliveries. It made zero live RBLXValue requests and sent no Cash alerts because no offer passed every gate.
+- The PR #420 exact-head CI is rerunning after the final documentation additions; do not merge until that exact latest-head run succeeds.
