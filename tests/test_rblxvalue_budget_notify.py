@@ -160,10 +160,10 @@ class BudgetWarningNotifierTests(IsolatedDataTestCase):
         self.assertEqual(called, [])
 
     def test_higher_bucket_warns_again_same_day(self):
-        self.write_ledger([NOW.timestamp() - index for index in range(27)])
+        self.write_ledger([NOW.timestamp() - index for index in range(54)])
         self.state.write_text(json.dumps({
             "schema_version": 1,
-            "last_warned": {"utc_date": NOW.date().isoformat(), "bucket": 80},
+            "last_warned": {"utc_date": NOW.date().isoformat(), "bucket": 80, "limit": 60},
             "pending": None,
             "last_failure": None,
         }), encoding="utf-8")
@@ -177,7 +177,7 @@ class BudgetWarningNotifierTests(IsolatedDataTestCase):
 
     def test_uncertain_send_is_quarantined_and_never_resent(self):
         calls = []
-        self.write_ledger([NOW.timestamp() - index for index in range(30)])
+        self.write_ledger([NOW.timestamp() - index for index in range(60)])
         result = process_budget_warning(
             self.ledger, self.state, now=NOW, token="test-token", chat_id="test-chat",
             send_message=lambda *_args: (_ for _ in ()).throw(TimeoutError("ambiguous")),
@@ -212,7 +212,7 @@ class BudgetWarningNotifierTests(IsolatedDataTestCase):
         self.assertEqual(second["status"], "sent")
 
     def test_missing_credentials_do_not_create_pending_state(self):
-        self.write_ledger([NOW.timestamp() - index for index in range(24)])
+        self.write_ledger([NOW.timestamp() - index for index in range(48)])
         result = process_budget_warning(
             self.ledger, self.state, now=NOW, token="", chat_id="test-chat",
             send_message=lambda *_args: self.fail("must not send"),
@@ -237,7 +237,7 @@ class BudgetWarningNotifierTests(IsolatedDataTestCase):
                 check=True, capture_output=True,
             )
             state_path = archive / "data" / "rblxvalue_budget_warning.json"
-            self.write_ledger([NOW.timestamp() - index for index in range(24)])
+            self.write_ledger([NOW.timestamp() - index for index in range(48)])
 
             def send(_token, _chat, _message):
                 remote = subprocess.run(
