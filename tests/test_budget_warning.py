@@ -78,7 +78,7 @@ class WarnDecisionTests(IsolatedDataTestCase):
     def test_same_bucket_same_day_is_throttled(self):
         decision = warn_decision(
             50,
-            last_warned={"utc_date": "2026-12-11", "bucket": 80},
+            last_warned={"utc_date": "2026-12-11", "bucket": 80, "limit": 60},
             utc_date="2026-12-11",
         )
         self.assertFalse(decision["send"])
@@ -108,7 +108,16 @@ class WarnDecisionTests(IsolatedDataTestCase):
     def test_new_day_allows_a_new_warning(self):
         decision = warn_decision(
             48,
-            last_warned={"utc_date": "2026-12-10", "bucket": 100},
+            last_warned={"utc_date": "2026-12-10", "bucket": 100, "limit": 60},
+            utc_date="2026-12-11",
+        )
+        self.assertTrue(decision["send"])
+        self.assertEqual(decision["bucket"], 80)
+
+    def test_legacy_30_request_warning_does_not_suppress_60_request_warning(self):
+        decision = warn_decision(
+            48,
+            last_warned={"utc_date": "2026-12-11", "bucket": 100},
             utc_date="2026-12-11",
         )
         self.assertTrue(decision["send"])
