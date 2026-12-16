@@ -82,6 +82,57 @@ class PreflightTests(IsolatedDataTestCase):
         self.assertIn("/getMe", opener.call_args_list[0].args[0].full_url)
         self.assertIn("/getChat?chat_id=123", opener.call_args_list[1].args[0].full_url)
 
+    def test_telegram_connection_check_retries_one_transient_chat_failure(self):
+        class Response:
+            status = 200
+            def __init__(self, payload):
+                self.payload = payload
+            def read(self, limit):
+                return json.dumps(self.payload).encode("utf-8")
+            def __enter__(self):
+                return self
+            def __exit__(self, *args):
+                return False
+
+        with (
+            patch(
+                "tools.preflight.TELEGRAM_OPENER.open",
+                side_effect=[
+                    Response({"ok": True, "result": {"id": 1}}),
+                    TimeoutError("temporary Telegram edge timeout"),
+                    Response({"ok": True, "result": {"id": 123, "type": "private"}}),
+                ],
+            ) as opener,
+            patch("tools.preflight.time.sleep") as sleep,
+        ):
+            self.assertEqual(check_telegram_connection(env=self.env), [])
+        self.assertEqual(opener.call_count, 3)
+        sleep.assert_called_once_with(0.5)
+
+    def test_telegram_connection_check_does_not_label_transport_failure_as_access_denied(self):
+        class Response:
+            status = 200
+            def read(self, limit):
+                return b'{"ok":true,"result":{"id":1}}'
+            def __enter__(self):
+                return self
+            def __exit__(self, *args):
+                return False
+
+        with (
+            patch(
+                "tools.preflight.TELEGRAM_OPENER.open",
+                side_effect=[Response(), TimeoutError("temporary"), TimeoutError("still unavailable")],
+            ) as opener,
+            patch("tools.preflight.time.sleep"),
+        ):
+            checks = check_telegram_connection(env=self.env)
+        self.assertEqual(
+            checks,
+            ["Telegram target-chat check could not be completed (network, timeout, or invalid JSON response)"],
+        )
+        self.assertEqual(opener.call_count, 3)
+
     def test_telegram_connection_check_reports_invalid_token_or_chat(self):
         class Response:
             status = 200
