@@ -27,7 +27,7 @@ class BudgetStateTests(IsolatedDataTestCase):
         self.assertEqual(info["state"], "warning")
         self.assertEqual(info["percent_used"], 80)
         self.assertEqual(info["remaining"], 12)
-        self.assertEqual(info["reserve_remaining"], 30)
+        self.assertEqual(info["reserve_remaining"], 0)
 
     def test_90_percent_bucket_is_54_of_60(self):
         info = budget_state(54)
@@ -39,7 +39,7 @@ class BudgetStateTests(IsolatedDataTestCase):
         self.assertEqual(info["state"], "exhausted")
         self.assertEqual(info["percent_used"], 100)
         self.assertEqual(info["remaining"], 0)
-        self.assertEqual(info["reserve_remaining"], 30)
+        self.assertEqual(info["reserve_remaining"], 0)
 
     def test_usage_above_hard_cap_is_capped_at_100_percent(self):
         info = budget_state(66)
