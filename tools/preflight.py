@@ -6,6 +6,7 @@ import json
 import os
 import subprocess
 import tempfile
+import time
 import urllib.parse
 import urllib.request
 from datetime import UTC, datetime
@@ -46,59 +47,74 @@ def check_telegram_connection(*, env=None):
 
     chat_type = "unknown"
     for method, params, failure in (
-        ("getMe", {}, "Telegram Bot API rejected the bot token"),
-        ("getChat", {"chat_id": chat}, "Telegram bot cannot access the configured target chat"),
+        ("getMe", {}, "Telegram bot authentication check could not be completed"),
+        ("getChat", {"chat_id": chat}, "Telegram target-chat check could not be completed"),
     ):
         url = f"https://api.telegram.org/bot{token}/{method}"
         if params:
             url += "?" + urllib.parse.urlencode(params)
         request = urllib.request.Request(url, headers={"Accept": "application/json"})
-        try:
-            with TELEGRAM_OPENER.open(request, timeout=10) as response:
-                status = response.status
-                raw_payload = response.read(8192)
-            payload = json.loads(raw_payload.decode("utf-8"))
-            if status != 200:
-                description = (
-                    payload.get("description", "")
-                    if isinstance(payload, dict)
-                    else ""
-                )
-                if method == "getMe" and status == 401:
+
+        # Telegram/network edges can fail transiently. Retry one transport,
+        # timeout, malformed-JSON, or 5xx failure before raising a warning.
+        # Explicit auth, access-denied, and rate-limit responses are not retried.
+        for attempt in range(2):
+            try:
+                with TELEGRAM_OPENER.open(request, timeout=10) as response:
+                    status = response.status
+                    raw_payload = response.read(8192)
+                payload = json.loads(raw_payload.decode("utf-8"))
+                if status != 200:
+                    description = (
+                        payload.get("description", "")
+                        if isinstance(payload, dict)
+                        else ""
+                    )
+                    if method == "getMe" and status == 401:
+                        return ["Telegram bot token is invalid or revoked (HTTP 401 Unauthorized)"]
+                    if method == "getChat" and status in {400, 403}:
+                        return ["Telegram bot cannot access the configured target chat (HTTP " + str(status) + ")"]
+                    if status == 429:
+                        return ["Telegram Bot API rate limit reached during preflight (HTTP 429)"]
+                    if 500 <= status < 600 and attempt == 0:
+                        time.sleep(0.5)
+                        continue
+                    return [failure + " (HTTP " + str(status) + ")" + (
+                        ": " + description[:120] if description else ""
+                    )]
+                if not isinstance(payload, dict) or payload.get("ok") is not True:
+                    description = (
+                        payload.get("description", "")
+                        if isinstance(payload, dict)
+                        else ""
+                    )
+                    if method == "getMe" and str(description).casefold() == "unauthorized":
+                        return ["Telegram bot token is invalid or revoked (Unauthorized)"]
+                    return [failure + (": " + str(description)[:120] if description else "")]
+                if method == "getChat":
+                    result = payload.get("result")
+                    candidate = result.get("type") if isinstance(result, dict) else None
+                    if candidate in {"private", "group", "supergroup", "channel"}:
+                        chat_type = candidate
+                break
+            except urllib.error.HTTPError as exc:
+                # HTTPError is also a URLError; classify it first without ever
+                # logging its URL, which contains the bot token.
+                if method == "getMe" and exc.code == 401:
                     return ["Telegram bot token is invalid or revoked (HTTP 401 Unauthorized)"]
-                if method == "getChat" and status in {400, 403}:
-                    return ["Telegram bot cannot access the configured target chat (HTTP " + str(status) + ")"]
-                if status == 429:
+                if method == "getChat" and exc.code in {400, 403}:
+                    return ["Telegram bot cannot access the configured target chat (HTTP " + str(exc.code) + ")"]
+                if exc.code == 429:
                     return ["Telegram Bot API rate limit reached during preflight (HTTP 429)"]
-                return [failure + " (HTTP " + str(status) + ")" + (
-                    ": " + description[:120] if description else ""
-                )]
-            if not isinstance(payload, dict) or payload.get("ok") is not True:
-                description = (
-                    payload.get("description", "")
-                    if isinstance(payload, dict)
-                    else ""
-                )
-                if method == "getMe" and str(description).casefold() == "unauthorized":
-                    return ["Telegram bot token is invalid or revoked (Unauthorized)"]
-                return [failure + (": " + str(description)[:120] if description else "")]
-            if method == "getChat":
-                result = payload.get("result")
-                candidate = result.get("type") if isinstance(result, dict) else None
-                if candidate in {"private", "group", "supergroup", "channel"}:
-                    chat_type = candidate
-        except urllib.error.HTTPError as exc:
-            # HTTPError is also a URLError; classify it first without ever logging
-            # its URL, which contains the bot token.
-            if method == "getMe" and exc.code == 401:
-                return ["Telegram bot token is invalid or revoked (HTTP 401 Unauthorized)"]
-            if method == "getChat" and exc.code in {400, 403}:
-                return ["Telegram bot cannot access the configured target chat (HTTP " + str(exc.code) + ")"]
-            if exc.code == 429:
-                return ["Telegram Bot API rate limit reached during preflight (HTTP 429)"]
-            return [failure + " (HTTP " + str(exc.code) + ")"]
-        except (OSError, TimeoutError, ValueError, urllib.error.URLError):
-            return [f"{failure} (network, timeout, or invalid JSON response)"]
+                if 500 <= exc.code < 600 and attempt == 0:
+                    time.sleep(0.5)
+                    continue
+                return [failure + " (HTTP " + str(exc.code) + ")"]
+            except (OSError, TimeoutError, ValueError, urllib.error.URLError):
+                if attempt == 0:
+                    time.sleep(0.5)
+                    continue
+                return [f"{failure} (network, timeout, or invalid JSON response)"]
 
     # Export only a fixed, non-identifying chat type. Never write chat IDs,
     # usernames, titles, or other Telegram account metadata to workflow outputs.
@@ -111,7 +127,6 @@ def check_telegram_connection(*, env=None):
             print("[preflight] Safe Telegram chat-type export unavailable; conservative rate limit will be used.")
     print(f"[preflight] Telegram getMe/getChat passed; target_type={chat_type}; no message was sent.")
     return []
-
 
 def collect_preflight_checks(data_dir="data", *, env=None, now=None,
                              state_checker=None, catalog_path=None):
