@@ -1,8 +1,8 @@
 # MM2 Market Intelligence — canonical resume checkpoint
 
-**Updated:** 2026-12-16 00:46 Algeria / 2026-12-15 23:46 UTC
+**Updated:** 2026-12-16 00:53 Algeria / 2026-12-15 23:53 UTC
 **Repository:** `hg5911959-hue/mm2-trade-scanner`  
-**Main SHA at this checkpoint:** `1c2b6d48b02cd47a9a73dc1f06f645c1ef4be339`
+**Main SHA at this checkpoint:** `58af36cc8ab2fb36eaa0f268a610dd75330da045`
 
 ## Non-regression rules
 
@@ -394,3 +394,15 @@ This section supersedes the earlier in-progress notes above wherever a later com
 - **Branch protection:** GitHub still reports `main.protected=false` and rulesets `[]`; required CI is not enforced as a merge gate. The available GitHub connector only reads this setting. An attempted browser settings workflow could not start because its automation wallet balance was negative. Owner must enable PR-required protection, require `tests`, and block force pushes/deletions at https://github.com/hg5911959-hue/mm2-trade-scanner/settings/branches.
 - **BloxSwaps historical IDs:** `cmazobvft0044nu70bs6aukrr` and `cmazobvpb00bgnu70lyj4k41r` remain absent from the 994-entry cached item catalogue. A later natural TTL refresh is still needed; no name or price should be inferred.
 - Preserve all seven uncertain Telegram deliveries and their contexts. Never clear or blindly resend them.
+
+
+## Post-PR #418 verification — 2026-12-16 00:53 Algeria / 2026-12-15 23:53 UTC
+
+- PR #418 merged as `58af36cc8ab2fb36eaa0f268a610dd75330da045`.
+- Exact-head CI [#49677107526](https://github.com/hg5911959-hue/mm2-trade-scanner/actions/runs/49677107526) passed the full isolated suite twice, Cloudflare fallback Node tests, repository-wide Ruff, strict typed-module Ruff, mypy, dashboard JavaScript and data integrity.
+- Post-merge `main` CI [#49677457987](https://github.com/hg5911959-hue/mm2-trade-scanner/actions/runs/49677457987) completed successfully. Dashboard Pages deploy after PR #415 [#49675632675](https://github.com/hg5911959-hue/mm2-trade-scanner/actions/runs/49675632675) also completed successfully.
+- There are no open pull requests at this checkpoint.
+- Latest fully completed scanner chain remains [#49672919357](https://github.com/hg5911959-hue/mm2-trade-scanner/actions/runs/49672919357): 16/16 cycles, state persistence and continuation successful, `last_successful_scan=2026-12-15T23:41:53.840980Z`.
+- Newer chain [#49673869299](https://github.com/hg5911959-hue/mm2-trade-scanner/actions/runs/49673869299) passed both freshness preflights and restored the required offline RBLXValue snapshot; it has entered the BloxSwaps scanner job. At this checkpoint the scanner job is still in progress; no completion or state-persistence claim is made for it yet.
+- RBLX archive remains fetched `2026-12-15T12:27:47.737994Z` (214 Supreme / 212 Stability); rolling ledger remains 12 attempts, reserve 30 untouched. The next natural collector remains scheduled for **2026-12-16 00:15 UTC / 01:15 Algeria** and has not yet run at this checkpoint.
+- Main remains `protected=false`, no branch rulesets. This is still an owner-side GitHub Settings task; do not claim required CI checks are enforced.
