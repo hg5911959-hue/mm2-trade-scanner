@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Daily RBLXValue API snapshot for the 214 ROBASE weapons (research-only)."""
+"""Daily RBLXValue API snapshot for 214 ROBASE weapons; rolling cap is 60 HTTP attempts per 24h."""
 from __future__ import annotations
 import argparse, csv, importlib, json, math, os, re, sys, time, unicodedata
 from datetime import datetime
