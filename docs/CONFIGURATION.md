@@ -48,7 +48,7 @@ runtime-only switches are still read by the component that uses them.
 | `CASH_MIN_PROFIT_USD` | `2.00` | Minimum estimated cash spread using seller proceeds after marketplace fees; excludes additional costs/slippage; minimum 1.00 |
 | `CASH_MIN_PROFIT_USD_SMALL` | `2.00` | Small-offer threshold; minimum 1.00 |
 | `CASH_MIN_VERIFIED_ROWS` | `8` | Preflight minimum; minimum 0 |
-| `CASH_MIN_MARGIN_PERCENT` | `5.0` | Default margin threshold for runs without an override. The production scan workflow explicitly sets `0.0`, disabling this additional margin gate |
+| `CASH_MIN_MARGIN_PERCENT` | `5.0` | Legacy compatibility setting; no percentage-margin threshold is applied to Cash eligibility. Margin is diagnostic only |
 | `CASH_MAX_AGE_DAYS` | `1` | Minimum 1 day; production also enforces the stricter freshness gates |
 | `CASH_MAX_LISTING_AGE_SECONDS` | `3600` | Minimum 60 seconds |
 
@@ -60,7 +60,7 @@ ROBASE. No 30-day price, StarPets price, or All marketplaces figure is a fallbac
 existing minimum of three completed Chroma sales in the 7-day window remains a separate
 cash-eligibility requirement.
 
-ROBASE's Chroma.gg Price (7d) is the seller-proceeds figure after marketplace fees. The scanner applies no additional marketplace-fee haircut. The 5.0% margin value is only the configuration default when no override is supplied; `.github/workflows/scan.yml` explicitly sets `CASH_MIN_MARGIN_PERCENT: "0.0"` in production, so production Cash qualification has no additional margin gate. Its operative minimums are the $2 conservative cash-profit threshold and at least three completed Chroma.gg 7D sales. Displayed cash profit excludes other external costs or slippage.
+ROBASE's Chroma.gg Price (7d) is the seller-proceeds figure after marketplace fees. The scanner applies no additional marketplace-fee haircut. Margin is retained as diagnostic metadata only; no percentage-margin threshold is applied to Cash eligibility. Its operative minimums are the $2 conservative cash-profit threshold and at least three completed Chroma.gg 7D sales. Displayed cash profit excludes other external costs or slippage.
 
 Production Cash also applies two separate reference-value eligibility gates from the offline RBLXValue snapshot:
 - Same-offer Supreme `value_source_b` must be non-loss: total received Supreme value must be greater than or equal to total given Supreme value. No blended/MM2Values fallback is used, and no Supreme number is treated as USD.
