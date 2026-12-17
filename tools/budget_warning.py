@@ -1,12 +1,11 @@
 """Pure throttled warning policy for the RBLXValue normal request budget.
 
-The routine collector is limited to 30 requests per rolling 24 hours. A further
-30 requests remain reserved under the 60-request hard ceiling. This module
+The collector may use up to 60 requests per rolling 24 hours, including retries. This module
 uses only a caller-supplied ledger count; it performs no I/O or API requests.
 """
 from __future__ import annotations
 
-DEFAULT_LIMIT = 30
+DEFAULT_LIMIT = 60
 DEFAULT_HARD_LIMIT = 60
 DEFAULT_THRESHOLD_PERCENT = 80
 BUCKET_STEP_PERCENT = 10
@@ -15,8 +14,8 @@ BUCKET_STEP_PERCENT = 10
 def budget_state(requests_used, *, limit=DEFAULT_LIMIT, hard_limit=DEFAULT_HARD_LIMIT):
     """Classify usage against the normal cap and hard ceiling.
 
-    Percentages are capped at 100 so legacy usage above the new normal cap
-    maps to the single exhausted bucket rather than inventing 120% buckets.
+    Percentages are capped at 100 so malformed/legacy overrun counts do not
+    create buckets above the hard ceiling.
     """
     if (
         isinstance(requests_used, bool)

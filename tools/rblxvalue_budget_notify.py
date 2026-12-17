@@ -141,13 +141,12 @@ def build_warning_message(requests_used: int) -> str:
         raise ValueError("cannot compose a warning from an invalid request count")
     return (
         "⚠️ <b>RBLXValue request budget warning</b>\n\n"
-        f"Normal collector usage: <b>{requests_used}/30 ({info['percent_used']}%)</b>\n"
-        f"Normal requests remaining: <b>{info['remaining']}</b>\n"
-        f"Reserved capacity remaining under the 60-request hard ceiling: "
-        f"<b>{info['reserve_remaining']}/30</b>\n\n"
-        "Routine collection stops at 30 requests and resumes only as older "
-        "timestamps leave the rolling 24-hour window. The Cash scanner continues "
-        "using the offline RBLXValue snapshot and makes zero live value API requests."
+        f"Rolling 24-hour usage: <b>{requests_used}/60 ({info['percent_used']}%)</b>\n"
+        f"Requests remaining before the hard ceiling: <b>{info['remaining']}</b>\n"
+        "Hard ceiling: <b>60 attempts</b> (retries included); no reserve is subtracted.\n\n"
+        "Collection pauses at the 60-request ceiling until older timestamps leave "
+        "the rolling 24-hour window. The Cash scanner continues using the offline "
+        "RBLXValue snapshot and makes zero live value API requests."
     )
 
 

@@ -1,4 +1,4 @@
-"""Regression tests for the 30-request RBLXValue normal-budget warning policy."""
+"""Regression tests for the 60-request RBLXValue rolling-budget warning policy."""
 import unittest
 
 from test_support import IsolatedDataTestCase
@@ -11,44 +11,44 @@ from tools.budget_warning import (
 
 
 class BudgetStateTests(IsolatedDataTestCase):
-    def test_defaults_preserve_30_normal_and_60_hard_limit(self):
-        self.assertEqual(DEFAULT_LIMIT, 30)
+    def test_defaults_use_the_full_60_request_hard_limit(self):
+        self.assertEqual(DEFAULT_LIMIT, 60)
         self.assertEqual(DEFAULT_HARD_LIMIT, 60)
 
-    def test_below_threshold_keeps_full_reserve(self):
-        info = budget_state(23)
+    def test_below_threshold_reports_remaining_hard_cap_capacity(self):
+        info = budget_state(47)
         self.assertEqual(info["state"], "ok")
-        self.assertEqual(info["percent_used"], 76)
-        self.assertEqual(info["remaining"], 7)
-        self.assertEqual(info["reserve_remaining"], 30)
+        self.assertEqual(info["percent_used"], 78)
+        self.assertEqual(info["remaining"], 13)
+        self.assertEqual(info["reserve_remaining"], 0)
 
-    def test_warning_starts_at_24_of_30(self):
-        info = budget_state(24)
+    def test_warning_starts_at_48_of_60(self):
+        info = budget_state(48)
         self.assertEqual(info["state"], "warning")
         self.assertEqual(info["percent_used"], 80)
-        self.assertEqual(info["remaining"], 6)
-        self.assertEqual(info["reserve_remaining"], 30)
+        self.assertEqual(info["remaining"], 12)
+        self.assertEqual(info["reserve_remaining"], 0)
 
-    def test_90_percent_bucket_is_27_of_30(self):
-        info = budget_state(27)
+    def test_90_percent_bucket_is_54_of_60(self):
+        info = budget_state(54)
         self.assertEqual(info["percent_used"], 90)
         self.assertEqual(info["state"], "warning")
 
-    def test_normal_budget_exhausts_at_30_and_keeps_reserve(self):
-        info = budget_state(30)
+    def test_budget_exhausts_at_60_without_a_reserve(self):
+        info = budget_state(60)
         self.assertEqual(info["state"], "exhausted")
         self.assertEqual(info["percent_used"], 100)
         self.assertEqual(info["remaining"], 0)
-        self.assertEqual(info["reserve_remaining"], 30)
+        self.assertEqual(info["reserve_remaining"], 0)
 
-    def test_legacy_usage_above_normal_cap_is_capped_at_100_percent(self):
-        info = budget_state(36)
+    def test_usage_above_hard_cap_is_capped_at_100_percent(self):
+        info = budget_state(66)
         self.assertEqual(info["state"], "exhausted")
         self.assertEqual(info["percent_used"], 100)
         self.assertEqual(info["remaining"], 0)
-        self.assertEqual(info["reserve_remaining"], 24)
+        self.assertEqual(info["reserve_remaining"], 0)
 
-    def test_hard_ceiling_consumes_all_reserved_capacity(self):
+    def test_hard_ceiling_has_no_reserved_capacity(self):
         info = budget_state(60)
         self.assertEqual(info["state"], "exhausted")
         self.assertEqual(info["reserve_remaining"], 0)
@@ -66,18 +66,18 @@ class BudgetStateTests(IsolatedDataTestCase):
 
 class WarnDecisionTests(IsolatedDataTestCase):
     def test_no_warning_below_80_percent(self):
-        decision = warn_decision(23, utc_date="2026-12-11")
+        decision = warn_decision(47, utc_date="2026-12-11")
         self.assertFalse(decision["send"])
         self.assertEqual(decision["reason"], "below threshold")
 
     def test_first_80_percent_crossing_sends(self):
-        decision = warn_decision(24, utc_date="2026-12-11")
+        decision = warn_decision(48, utc_date="2026-12-11")
         self.assertTrue(decision["send"])
         self.assertEqual(decision["bucket"], 80)
 
     def test_same_bucket_same_day_is_throttled(self):
         decision = warn_decision(
-            25,
+            50,
             last_warned={"utc_date": "2026-12-11", "bucket": 80},
             utc_date="2026-12-11",
         )
@@ -86,7 +86,7 @@ class WarnDecisionTests(IsolatedDataTestCase):
 
     def test_higher_bucket_same_day_warns_again(self):
         decision = warn_decision(
-            27,
+            54,
             last_warned={"utc_date": "2026-12-11", "bucket": 80},
             utc_date="2026-12-11",
         )
@@ -94,20 +94,20 @@ class WarnDecisionTests(IsolatedDataTestCase):
         self.assertEqual(decision["bucket"], 90)
 
     def test_normal_cap_warns_in_100_bucket(self):
-        decision = warn_decision(30, utc_date="2026-12-11")
+        decision = warn_decision(60, utc_date="2026-12-11")
         self.assertTrue(decision["send"])
         self.assertEqual(decision["bucket"], 100)
         self.assertEqual(decision["reason"], "budget exhausted")
 
     def test_legacy_overrun_does_not_create_unbounded_buckets(self):
-        decision = warn_decision(36, utc_date="2026-12-11")
+        decision = warn_decision(66, utc_date="2026-12-11")
         self.assertTrue(decision["send"])
         self.assertEqual(decision["bucket"], 100)
         self.assertEqual(decision["percent_used"], 100)
 
     def test_new_day_allows_a_new_warning(self):
         decision = warn_decision(
-            24,
+            48,
             last_warned={"utc_date": "2026-12-10", "bucket": 100},
             utc_date="2026-12-11",
         )

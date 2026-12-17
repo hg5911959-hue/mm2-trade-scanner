@@ -42,21 +42,19 @@ class RblxValueGuardTests(IsolatedDataTestCase):
             guard.reserve_request(now=1_800_000_100, key="rbx_test_key",
                                   budget_path=self.budget, block_path=self.block)
         state = json.loads(self.budget.read_text())
-        self.assertEqual(len(state["request_timestamps_epoch"]), 30)
-        self.assertEqual(
-            guard.HARD_DAILY_REQUEST_LIMIT - len(state["request_timestamps_epoch"]),
-            guard.RESERVED_REQUEST_CAPACITY,
-        )
+        self.assertEqual(len(state["request_timestamps_epoch"]), 60)
+        self.assertEqual(guard.RESERVED_REQUEST_CAPACITY, 0)
+        self.assertEqual(len(state["request_timestamps_epoch"]), guard.HARD_DAILY_REQUEST_LIMIT)
 
-    def test_existing_usage_above_new_normal_cap_blocks_without_resetting_history(self):
+    def test_existing_usage_at_hard_cap_blocks_without_resetting_history(self):
         now = 1_800_000_000
-        timestamps = [now - 1000 + index for index in range(36)]
+        timestamps = [now - 1000 + index for index in range(guard.HARD_DAILY_REQUEST_LIMIT)]
         self.budget.write_text(json.dumps({
             "schema_version": 1,
             "window": "rolling_24_hours",
             "limit": guard.HARD_DAILY_REQUEST_LIMIT,
             "request_timestamps_epoch": timestamps,
-            "request_workflows": ["RBLXValue Daily Weapon History"] * 36,
+            "request_workflows": ["RBLXValue Daily Weapon History"] * guard.HARD_DAILY_REQUEST_LIMIT,
             "request_counts_by_workflow": {"RBLXValue Daily Weapon History": 36},
             "updated_at_utc": time.strftime("%Y-%m-%dT%H:%M:%S+00:00", time.gmtime(now)),
         }), encoding="utf-8")
@@ -72,28 +70,24 @@ class RblxValueGuardTests(IsolatedDataTestCase):
 
         saved = json.loads(self.budget.read_text(encoding="utf-8"))
         self.assertEqual(saved["request_timestamps_epoch"], timestamps)
-        self.assertEqual(len(saved["request_workflows"]), 36)
-        self.assertEqual(saved["limit"], guard.NORMAL_DAILY_REQUEST_LIMIT)
+        self.assertEqual(len(saved["request_workflows"]), guard.HARD_DAILY_REQUEST_LIMIT)
+        self.assertEqual(saved["limit"], guard.HARD_DAILY_REQUEST_LIMIT)
 
-    def test_explicit_limit_cannot_consume_the_reserved_capacity(self):
+    def test_explicit_limit_cannot_exceed_the_60_request_hard_cap(self):
         for i in range(guard.HARD_DAILY_REQUEST_LIMIT):
-            if i >= guard.NORMAL_DAILY_REQUEST_LIMIT:
-                with self.assertRaises(guard.RblxValueBudgetExceeded):
-                    guard.reserve_request(
-                        now=1_800_000_000 + i, key="rbx_test_key",
-                        budget_path=self.budget, block_path=self.block, limit=10_000,
-                    )
-                break
             guard.reserve_request(
                 now=1_800_000_000 + i, key="rbx_test_key",
                 budget_path=self.budget, block_path=self.block, limit=10_000,
             )
+        with self.assertRaises(guard.RblxValueBudgetExceeded):
+            guard.reserve_request(
+                now=1_800_000_100, key="rbx_test_key",
+                budget_path=self.budget, block_path=self.block, limit=10_000,
+            )
         saved = json.loads(self.budget.read_text(encoding="utf-8"))
-        self.assertEqual(saved["limit"], guard.NORMAL_DAILY_REQUEST_LIMIT)
-        self.assertEqual(
-            guard.HARD_DAILY_REQUEST_LIMIT - len(saved["request_timestamps_epoch"]),
-            guard.RESERVED_REQUEST_CAPACITY,
-        )
+        self.assertEqual(saved["limit"], guard.HARD_DAILY_REQUEST_LIMIT)
+        self.assertEqual(len(saved["request_timestamps_epoch"]), guard.HARD_DAILY_REQUEST_LIMIT)
+        self.assertEqual(guard.RESERVED_REQUEST_CAPACITY, 0)
 
     def test_boolean_or_fractional_budget_limit_fails_closed(self):
         for invalid in (True, False, 1.5, "60"):

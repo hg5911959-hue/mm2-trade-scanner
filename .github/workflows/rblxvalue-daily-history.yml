@@ -68,7 +68,7 @@ jobs:
           path.write_text(json.dumps({
               "schema_version": 1,
               "window": "rolling_24_hours",
-              "limit": 30,
+              "limit": 60,
               "request_timestamps_epoch": [],
               "request_workflows": [],
               "request_counts_by_workflow": {},
@@ -175,7 +175,7 @@ jobs:
         id: fetch
         env:
           RBLXVALUE_API_KEY: ${{ secrets.RBLXVALUE_API_KEY }}
-          RBLXVALUE_DAILY_REQUEST_LIMIT: "30"
+          RBLXVALUE_DAILY_REQUEST_LIMIT: "60"
         shell: bash
         run: |
           set -euo pipefail
