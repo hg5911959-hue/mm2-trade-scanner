@@ -959,8 +959,14 @@ def _consume_cold_start_page(state: ColdStartFeedState) -> None:
         if post_id in state.seen_raw_ids:
             continue
         state.seen_raw_ids.add(post_id)
-        refreshed_ts = _parse_feed_timestamp(
-            post.get("lastRefreshedAt") or post.get("createdAt") or post.get("created_at")
+        refreshed_timestamps = (
+            _parse_feed_timestamp(post.get("lastRefreshedAt")),
+            _parse_feed_timestamp(post.get("createdAt")),
+            _parse_feed_timestamp(post.get("created_at")),
+        )
+        refreshed_ts = max(
+            (timestamp for timestamp in refreshed_timestamps if timestamp is not None),
+            default=None,
         )
         is_pinned = bool(post.get("isPinned") or post.get("pinned"))
         if refreshed_ts is None:
