@@ -6,15 +6,20 @@ from urllib.parse import urlencode
 
 
 def api_post_is_single_sided(post):
-    """True when a structured post has only one side and cannot be valued as a trade."""
+    """True only when all rows are valid and the post has one side only."""
     rows = post.get("tradePostItems") if isinstance(post, dict) else None
     if not isinstance(rows, list) or not rows:
         return False
-    roles = {
-        str(row.get("tradeRole") or "").strip().upper()
-        for row in rows if isinstance(row, dict)
-    }
-    return not {"OFFERED", "REQUESTED"}.issubset(roles)
+    roles = set()
+    for row in rows:
+        if not isinstance(row, dict):
+            # Malformed rows must reach the adapter so the post is recorded for retry.
+            return False
+        role = str(row.get("tradeRole") or "").strip().upper()
+        if role not in {"OFFERED", "REQUESTED"}:
+            return False
+        roles.add(role)
+    return roles != {"OFFERED", "REQUESTED"}
 
 
 def api_trade_post_to_listing(
