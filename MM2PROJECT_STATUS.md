@@ -451,3 +451,37 @@ This section supersedes the earlier in-progress notes above wherever a later com
 - Scanner chain [#49773567536](https://github.com/hg5911959-hue/mm2-trade-scanner/actions/runs/49773567536) completed its 16/16 scanner cycles successfully. The separate durable-state job also passed and verified `last_successful_scan=2026-12-16T10:27:46.529695Z`; the ten-minute continuation job was still in its final wait at the time of this note.
 - Latest scan retained 214/214 identity coverage, eight non-weapons excluded, complete pagination with seen-boundary and bounded lookahead, zero raw feed duplicates, zero pending backlog, and all seven uncertain Telegram deliveries. It made zero live RBLXValue requests and sent no Cash alerts because no offer passed every gate.
 - The PR #420 exact-head CI is rerunning after the final documentation additions; do not merge until that exact latest-head run succeeds.
+
+
+## Parsing, Cash-rule and production checkpoint — 2026-12-17
+
+Main branch checkpoint: `9d97f21c3b15b309870865a68096d8115f6614ac`.
+
+### Merged correctness fixes
+- PR #423: the approved RBLXValue budget is now a hard maximum of 60 HTTP attempts per rolling 24 hours, retries included; no 30-request reserve and no ledger reset.
+- PR #424: structured BloxSwaps posts fail closed if any row is malformed or has an unknown role. Cash mode requires an itemDetailsId on every row; non-cash legacy parsing retains its name-based compatibility behavior.
+- PR #425: removed the extra percentage-margin threshold. The Cash rule is at least three completed Chroma 7D sales and at least $2 conservative profit. Margin is diagnostic metadata; malformed/non-finite margin metadata still fails validation.
+- PR #426: cold-start pagination independently parses lastRefreshedAt, createdAt and created_at, using the latest valid timestamp rather than letting one malformed field hide another valid timestamp.
+- PR #427: malformed requestedWildcards metadata is no longer silently discarded; supported object fields are preserved for classification.
+- PR #428: single-sided prefilter normalizes whitespace in tradeRole, matching the structured adapter.
+- PR #430: structured wildcard matching recognizes Ajout(s), Offre(s), Offer(s), and checks every supported label field in wildcard objects.
+- PR #431: Cash freshness uses a valid createdAt/created_at fallback when lastRefreshedAt is absent or malformed. If no valid timestamp exists, the offer remains ineligible.
+- Superseded duplicate PRs #422 and #429 were closed; no open PRs remained immediately after #431 merge.
+
+### Exact-head validation
+- PR #424: scanner suite, full isolated suite twice, Ruff, mypy and dashboard JS passed in run [#50009010824](https://github.com/hg5911959-hue/mm2-trade-scanner/actions/runs/50009010824); ROBASE pricing checks passed in [#50009010756](https://github.com/hg5911959-hue/mm2-trade-scanner/actions/runs/50009010756).
+- PR #425: scanner checks passed in [#50009110345](https://github.com/hg5911959-hue/mm2-trade-scanner/actions/runs/50009110345); ROBASE pricing checks passed in [#50009110264](https://github.com/hg5911959-hue/mm2-trade-scanner/actions/runs/50009110264).
+- PR #426: scanner checks passed in [#50009369742](https://github.com/hg5911959-hue/mm2-trade-scanner/actions/runs/50009369742); ROBASE pricing checks passed in [#50009369780](https://github.com/hg5911959-hue/mm2-trade-scanner/actions/runs/50009369780).
+- PR #427: scanner checks passed in [#50010074541](https://github.com/hg5911959-hue/mm2-trade-scanner/actions/runs/50010074541).
+- PR #428: scanner checks passed in [#50010370250](https://github.com/hg5911959-hue/mm2-trade-scanner/actions/runs/50010370250).
+- PR #430: scanner checks passed in [#50010921621](https://github.com/hg5911959-hue/mm2-trade-scanner/actions/runs/50010921621).
+- PR #431: scanner checks passed in [#50011087922](https://github.com/hg5911959-hue/mm2-trade-scanner/actions/runs/50011087922); ROBASE pricing checks passed in [#50011087899](https://github.com/hg5911959-hue/mm2-trade-scanner/actions/runs/50011087899).
+- Post-merge main checks passed after PR #425 in [#50009736788](https://github.com/hg5911959-hue/mm2-trade-scanner/actions/runs/50009736788) and ROBASE pricing passed in [#50009736820](https://github.com/hg5911959-hue/mm2-trade-scanner/actions/runs/50009736820). Main checks after PR #428 passed in [#50010763609](https://github.com/hg5911959-hue/mm2-trade-scanner/actions/runs/50010763609).
+- The latest main commit #9d97f21 has a new scanner test run [#50011469169](https://github.com/hg5911959-hue/mm2-trade-scanner/actions/runs/50011469169) pending and ROBASE pricing run [#50011469168](https://github.com/hg5911959-hue/mm2-trade-scanner/actions/runs/50011469168) queued at this checkpoint. Do not claim those post-merge checks are green until completed.
+
+### Live scanner status and remaining limits
+- The latest live scheduler run [#50011469283](https://github.com/hg5911959-hue/mm2-trade-scanner/actions/runs/50011469283) is pending behind the current price-refresh chain. The Chroma 7D refresh run [#50009510171](https://github.com/hg5911959-hue/mm2-trade-scanner/actions/runs/50009510171) was still in progress; an earlier scheduler run [#50009401843](https://github.com/hg5911959-hue/mm2-trade-scanner/actions/runs/50009401843) was waiting at the fresh-price preflight. No completed live scan result from this chain is verified yet.
+- Polling remains 30 seconds, the workflow permits up to 1000 feed pages, and incomplete pagination is surfaced as an error/maintenance warning rather than marked successful. Missing IDs and malformed rows are retried/fail closed. A post that appears and disappears between polls can still be missed; zero missed offers cannot be guaranteed from the available feed.
+- The seven uncertain Telegram deliveries and their contexts remain preserved. No test Telegram message was sent, no RBLXValue API request or ledger change was made, and no uncertain delivery was cleared or resent during this work.
+- Branch protection remains disabled (`main.protected=false`). An owner must enable required PR checks/rulesets in GitHub Settings. The Cloudflare Worker remains undeployed pending owner-side Cloudflare account setup/deployment.
+- The historical unresolved BloxSwaps IDs `cmazobvft0044nu70bs6aukrr` and `cmazobvpb00bgnu70lyj4k41r` must remain unresolved until their authoritative item identities are supplied; never guess their names or prices.
