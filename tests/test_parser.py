@@ -4619,6 +4619,20 @@ class CashFirstEvaluatorTests(IsolatedDataTestCase):
         self.assertIsNone(result)
         self.assertTrue(any("quantity not confirmed exactly" in value for value in missing))
 
+    def test_cash_gate_has_no_extra_percentage_margin_requirement(self):
+        result = {
+            "listing": self.listing,
+            "manual_review": False,
+            "cash_estimate_only": False,
+            "cash_price_basis": "chromas.gg Price (7d)",
+            "cash_profit_worst": 2.0,
+            "give_total_max": 100.0,
+            "margin": 0.0,
+        }
+        self.assertTrue(scanner.qualifies_cash(result))
+        result.pop("margin")
+        self.assertTrue(scanner.qualifies_cash(result))
+
     def test_profit_threshold_is_two_dollars_not_less(self):
         catalog = {**self.catalog, "items": dict(self.catalog["items"]), "items_by_slug": {k: dict(v) for k, v in self.catalog["items_by_slug"].items()}}
         catalog["items_by_slug"]["chroma-gemstone"] = dict(catalog["items_by_slug"]["chroma-gemstone"], cash_price_usd=12.0, price_low_usd=12.0, price_high_usd=12.0, price_display="$12.00")
