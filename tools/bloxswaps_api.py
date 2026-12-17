@@ -21,7 +21,14 @@ def api_trade_post_to_listing(
     post, item_map, *, strict_quantity,
     stable_listing_id, legacy_stable_listing_id,
 ):
-    post_id = str(post.get("id") or "")
+    if not isinstance(post, dict):
+        return None
+    post_id = str(post.get("id") or "").strip()
+    rows = post.get("tradePostItems")
+    # A partially understood post must never be valued from only the rows we
+    # happened to recognize. Reject malformed rows and unknown roles wholesale.
+    if not post_id or not isinstance(rows, list) or not rows:
+        return None
     user = post.get("user") if isinstance(post.get("user"), dict) else {}
     roblox_id = str(user.get("robloxUserId") or "")
     username = str(user.get("robloxUsername") or roblox_id or "unknown")
@@ -33,13 +40,15 @@ def api_trade_post_to_listing(
     })
     listing_url = f"https://bloxswaps.com/trade-mm2?{query}"
     receive, give = [], []
-    for row in post.get("tradePostItems") or []:
+    for row in rows:
         if not isinstance(row, dict):
-            continue
-        role = str(row.get("tradeRole") or "").upper()
+            return None
+        role = str(row.get("tradeRole") or "").strip().upper()
         if role not in {"OFFERED", "REQUESTED"}:
-            continue
-        item_id = str(row.get("itemDetailsId") or "")
+            return None
+        item_id = str(row.get("itemDetailsId") or "").strip()
+        if not item_id:
+            return None
         details = item_map.get(item_id)
         name = str(details.get("displayName")) if details else str(
             row.get("displayName") or row.get("name") or f"Unknown item ID {item_id or 'missing'}"
