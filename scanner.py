@@ -3761,11 +3761,11 @@ def format_trade_message(listing, give_total, give_lines, receive_total, receive
     lines.extend(["", "━━━━━━━━━━━━━━━━"])
     if listing.get("valuation_mode") == "cash":
         lines.extend([
-            "📤 <b>YOU GIVE</b> <i>· ROBASE price</i>",
+            "📤 <b>YOU GIVE</b> <i>· Chroma.gg Price (7d)</i>",
             *_format_telegram_items(give_lines),
             f"Total: <b>{chr(36)}{format_number(give_total)}</b>",
             "",
-            "📥 <b>YOU GET</b> <i>· ROBASE price</i>",
+            "📥 <b>YOU GET</b> <i>· Chroma.gg Price (7d)</i>",
             *_format_telegram_items(receive_lines),
             f"Total: <b>{chr(36)}{format_number(receive_total)}</b>",
             "",
@@ -3830,9 +3830,9 @@ def format_opportunity_digest(opportunities, market_info=None):
     )
     if cash_only:
         lines = [
-            "💎 MM2 ROBASE <b>OPPORTUNITIES</b>",
+            "💎 MM2 CHROMA.GG 7D <b>OPPORTUNITIES</b>",
             f"<b>{len(opportunities)} verified offers · profit ${min(CASH_MIN_PROFIT_USD, CASH_MIN_PROFIT_USD_SMALL):.2f}+</b>",
-            "Item prices are copied from ROBASE. Every offer is open now.",
+            "Item prices use Chroma.gg Price (7d). Every offer is open now.",
             "Supreme non-loss gate uses RBLXValue value_source_b only.",
             "",
         ]
@@ -3855,7 +3855,7 @@ def format_opportunity_digest(opportunities, market_info=None):
         if listing.get("valuation_mode") == "cash":
             low = float(op.get("cash_profit_worst", op.get("difference", 0)) or 0)
             profit_label = f"EST. +{chr(36)}{low:.2f}"
-            quality_label = "ROBASE 7d gross estimate"
+            quality_label = "Chroma.gg 7d price estimate"
             totals = f"{chr(36)}{float(op.get('give_total', 0) or 0):.2f} → {chr(36)}{float(op.get('receive_total', 0) or 0):.2f}"
         else:
             conservative = float(op.get("profit_worst", op.get("difference", 0)) or 0)

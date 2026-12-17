@@ -1061,6 +1061,25 @@ class ReliabilityTests(IsolatedDataTestCase):
         self.assertNotIn(scanner.RBLXVALUE_ATTRIBUTION, captured[0])
         self.assertTrue(captured[0].endswith(scanner.ROBASE_ATTRIBUTION))
 
+    def test_chroma_digest_gets_both_price_and_rblxvalue_attributions(self):
+        from io import BytesIO
+
+        captured = []
+        def fake_open(req, timeout):
+            captured.append(json.loads(req.data.decode())["text"])
+            return BytesIO(b'{"ok": true, "result": {"message_id": 77}}')
+        with patch("scanner.BOT_TOKEN", "test-token"), patch("scanner.CHAT_ID", "123"), patch(
+            "scanner.TELEGRAM_OPENER.open", side_effect=fake_open
+        ):
+            scanner.send_telegram(
+                "💎 MM2 CHROMA.GG 7D OPPORTUNITIES\n"
+                "Item prices use Chroma.gg Price (7d).\n"
+                "RBLXValue Supreme non-loss gate."
+            )
+        self.assertEqual(len(captured), 1)
+        self.assertIn(scanner.ROBASE_ATTRIBUTION, captured[0])
+        self.assertIn(scanner.RBLXVALUE_ATTRIBUTION, captured[0])
+
     def test_telegram_partial_multipart_delivery_is_quarantined(self):
         from io import BytesIO
         from urllib.error import HTTPError

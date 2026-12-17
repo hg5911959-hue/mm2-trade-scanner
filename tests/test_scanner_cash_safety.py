@@ -300,6 +300,9 @@ class ScannerCashSafetyTests(IsolatedDataTestCase):
         ):
             message = str(scanner.format_opportunity_digest([opportunity]))
         self.assertIn("profit $2.00+", message)
+        self.assertIn("Chroma.gg Price (7d)", message)
+        self.assertIn("Chroma.gg 7d price estimate", message)
+        self.assertNotIn("ROBASE 7d gross estimate", message)
 
     def test_digest_delivery_quarantines_only_uncertain_offer_and_continues(self):
         items = ["uncertain", "delivered"]
@@ -566,6 +569,10 @@ class CashMessageFeeBasisTests(IsolatedDataTestCase):
             {"source": "bloxswaps", "valuation_mode": "cash"},
             10.0, [], 12.0, [], 2.0, market_info=None,
         ))
+        self.assertIn("Chroma.gg Price (7d)", message)
+        self.assertIn("YOU GIVE</b> <i>· Chroma.gg Price (7d)", message)
+        self.assertIn("YOU GET</b> <i>· Chroma.gg Price (7d)", message)
+        self.assertNotIn("ROBASE price", message)
         self.assertIn("after marketplace fee; before extra costs", message)
         self.assertIn("seller proceeds after marketplace fees", message)
         self.assertIn("additional costs/slippage are not included", message)
