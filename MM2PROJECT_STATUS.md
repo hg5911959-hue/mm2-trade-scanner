@@ -10,7 +10,7 @@
 - Same-offer Supreme from RBLXValue `value_source_b` must be non-loss (received >= given).
 - Received-side Stability must meet the approved-label floor; missing or unknown fails closed. No give-side Stability filter.
 - Cash scanning makes zero live RBLXValue API requests; use only the daily offline snapshot.
-- RBLXValue routine cap 30 requests per rolling 24h; hard cap 60; preserve 30-request reserve. Never reset the ledger or manually spend it to force a test.
+- RBLXValue cap: at most 60 HTTP attempts per rolling 24h across all workflows, including retries. No reserve is subtracted. Never reset the ledger or bypass its persisted count.
 - Never guess missing, expired, unmapped, unsupported, or under-sampled prices. Exact catalogue: 222 items (214 weapons; 8 non-weapons excluded).
 - Qualified Cash alerts are immediate and individual.
 - Preserve every persisted uncertain Telegram delivery and its context; never clear or blind-resend. The current durable state branch contains seven quarantined IDs and their contexts; preserve all seven until individually verified.
