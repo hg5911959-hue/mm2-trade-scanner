@@ -19,7 +19,7 @@ def api_post_is_single_sided(post):
 
 def api_trade_post_to_listing(
     post, item_map, *, strict_quantity,
-    stable_listing_id, legacy_stable_listing_id,
+    stable_listing_id, legacy_stable_listing_id, require_item_ids=False,
 ):
     if not isinstance(post, dict):
         return None
@@ -47,7 +47,7 @@ def api_trade_post_to_listing(
         if role not in {"OFFERED", "REQUESTED"}:
             return None
         item_id = str(row.get("itemDetailsId") or "").strip()
-        if not item_id:
+        if not item_id and require_item_ids:
             return None
         details = item_map.get(item_id)
         name = str(details.get("displayName")) if details else str(
