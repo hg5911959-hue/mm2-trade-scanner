@@ -489,3 +489,28 @@ Main branch checkpoint: `9d97f21c3b15b309870865a68096d8115f6614ac`.
 - The seven uncertain Telegram deliveries and their contexts remain preserved. No test Telegram message was sent, no RBLXValue API request or ledger change was made, and no uncertain delivery was cleared or resent during this work.
 - Branch protection remains disabled (`main.protected=false`). An owner must enable required PR checks/rulesets in GitHub Settings. The Cloudflare Worker remains undeployed pending owner-side Cloudflare account setup/deployment.
 - The historical unresolved BloxSwaps IDs `cmazobvft0044nu70bs6aukrr` and `cmazobvpb00bgnu70lyj4k41r` must remain unresolved until their authoritative item identities are supplied; never guess their names or prices.
+
+
+## Final validation addendum — 2026-12-17
+
+Main checkpoint at start of this addendum: `f8bdef46ef1dd95148ff9e8030bfd1c2892e7246`.
+
+### Additional merged fixes
+- PR #433: individual Cash alerts and fallback digests now label the active price as `Chroma.gg Price (7d)` instead of the misleading `ROBASE price`; the Chroma and RBLXValue attributions remain attached correctly.
+- PR #434: malformed or unknown trade-role rows can no longer be silently classified as a single-sided post. They reach the strict adapter, are rejected as malformed, and remain eligible for retry/recheck rather than disappearing at the prefilter.
+
+### Additional exact-head checks
+- PR #433: scanner tests passed in [#50013720549](https://github.com/hg5911959-hue/mm2-trade-scanner/actions/runs/50013720549); ROBASE pricing tests passed in [#50013720183](https://github.com/hg5911959-hue/mm2-trade-scanner/actions/runs/50013720183).
+- PR #434: full scanner suite twice, dashboard JavaScript, Ruff, undefined/unused-name guard and mypy passed in [#50014164110](https://github.com/hg5911959-hue/mm2-trade-scanner/actions/runs/50014164110).
+- Main after PR #433 passed scanner checks in [#50014220213](https://github.com/hg5911959-hue/mm2-trade-scanner/actions/runs/50014220213) and ROBASE pricing checks in [#50014220191](https://github.com/hg5911959-hue/mm2-trade-scanner/actions/runs/50014220191).
+- Current main commit `f8bdef46ef1dd95148ff9e8030bfd1c2892e7246` has scanner tests [#50014571778](https://github.com/hg5911959-hue/mm2-trade-scanner/actions/runs/50014571778) queued and its live scheduler [#50014571805](https://github.com/hg5911959-hue/mm2-trade-scanner/actions/runs/50014571805) pending at this checkpoint. Do not mark those current-head checks as completed until their runs finish.
+
+### Verified live scan
+- Live scheduler [#50011469283](https://github.com/hg5911959-hue/mm2-trade-scanner/actions/runs/50011469283), on main commit `9d97f21`, completed successfully across all jobs. It processed nine feed pages / 180 API posts, reported complete pagination with a seen boundary and lookahead, and zero duplicate raw feed records.
+- Every cycle reported zero qualified trade alerts and zero trade alerts sent. The first cycle parsed 52 posts, evaluated 40, and rejected six unmatched items; the latest cycle also retained unmatched items in the watch index rather than guessing prices. This is a no-opportunity result, not proof that no offers can ever be missed.
+- The offline RBLXValue snapshot was used with 214/214 weapon identities, 212 Stability records, and zero live RBLXValue API requests. The seven uncertain Telegram deliveries remained quarantined.
+- Durable scanner state and the successful-scan timestamp were uploaded and independently verified; the next ten-minute scan was dispatched successfully.
+- Chroma 7D snapshot [#50009510171](https://github.com/hg5911959-hue/mm2-trade-scanner/actions/runs/50009510171) contained 222/222 exact catalogue rows: 199 rows had a usable Cash price, 194 also met the three-completed-sales floor, 23 had no usable Cash price, and five had a price but fewer than three sales. The eight non-weapons remain excluded from the active 214-weapon universe; no price was guessed.
+- This completed live scan predates PR #433 and #434. The newer main scan [#50014220116](https://github.com/hg5911959-hue/mm2-trade-scanner/actions/runs/50014220116) was still in progress and the current-head scheduler [#50014571805](https://github.com/hg5911959-hue/mm2-trade-scanner/actions/runs/50014571805) was pending; verify those before claiming the latest code has completed a live cycle.
+
+The operational limits remain unchanged: 30-second polling can miss a post that appears and disappears between polls; a 1000-page ceiling is surfaced as incomplete rather than success. Main branch protection is still disabled, and the Cloudflare Worker is not deployed because owner-side account/deployment access is unavailable. The project must not be described as a zero-miss, fully hardened 10/10 system until those limits are addressed.
