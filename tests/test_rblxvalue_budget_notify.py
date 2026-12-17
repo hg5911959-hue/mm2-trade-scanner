@@ -41,7 +41,7 @@ class BudgetWarningNotifierTests(IsolatedDataTestCase):
 
     def process(self, send_message, *, timestamps=None):
         self.write_ledger(
-            timestamps if timestamps is not None else [NOW.timestamp() - 10 * i for i in range(24)]
+            timestamps if timestamps is not None else [NOW.timestamp() - 10 * i for i in range(48)]
         )
         return process_budget_warning(
             self.ledger,
@@ -113,10 +113,10 @@ class BudgetWarningNotifierTests(IsolatedDataTestCase):
         with self.assertRaisesRegex(ValueError, "timestamp"):
             load_rolling_request_count(self.ledger, now=NOW)
 
-    def test_warning_message_shows_normal_and_reserved_capacity_separately(self):
+    def test_warning_message_shows_usage_and_remaining_hard_cap_capacity(self):
         message = build_warning_message(36)
         self.assertIn("36/60 (60%)", message)
-        self.assertIn("24", message)
+        self.assertIn("Requests remaining before the hard ceiling", message)
         self.assertIn("zero live value API requests", message)
 
     def test_80_percent_warning_persists_pending_before_sending_and_sent_after(self):
@@ -194,7 +194,7 @@ class BudgetWarningNotifierTests(IsolatedDataTestCase):
         self.assertEqual(calls, [])
 
     def test_definite_telegram_rejection_clears_pending_for_safe_retry(self):
-        self.write_ledger([NOW.timestamp() - index for index in range(24)])
+        self.write_ledger([NOW.timestamp() - index for index in range(48)])
         first = process_budget_warning(
             self.ledger, self.state, now=NOW, token="test-token", chat_id="test-chat",
             send_message=lambda *_args: {"ok": False, "error_code": 400},
@@ -212,7 +212,7 @@ class BudgetWarningNotifierTests(IsolatedDataTestCase):
         self.assertEqual(second["status"], "sent")
 
     def test_missing_credentials_do_not_create_pending_state(self):
-        self.write_ledger([NOW.timestamp() - index for index in range(24)])
+        self.write_ledger([NOW.timestamp() - index for index in range(48)])
         result = process_budget_warning(
             self.ledger, self.state, now=NOW, token="", chat_id="test-chat",
             send_message=lambda *_args: self.fail("must not send"),
@@ -237,7 +237,7 @@ class BudgetWarningNotifierTests(IsolatedDataTestCase):
                 check=True, capture_output=True,
             )
             state_path = archive / "data" / "rblxvalue_budget_warning.json"
-            self.write_ledger([NOW.timestamp() - index for index in range(24)])
+            self.write_ledger([NOW.timestamp() - index for index in range(48)])
 
             def send(_token, _chat, _message):
                 remote = subprocess.run(
@@ -274,7 +274,7 @@ class BudgetWarningNotifierTests(IsolatedDataTestCase):
             self.assertEqual(saved["last_warned"]["message_id"], 126)
 
     def test_existing_pending_warning_is_not_replayed(self):
-        self.write_ledger([NOW.timestamp() - index for index in range(24)])
+        self.write_ledger([NOW.timestamp() - index for index in range(48)])
         self.state.write_text(json.dumps({
             "schema_version": 1,
             "last_warned": None,
