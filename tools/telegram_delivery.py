@@ -32,12 +32,15 @@ def send_telegram(
     is_html = isinstance(message, TelegramHTML)
     message = str(message)
     is_maintenance_message = message.startswith("MM2 SCANNER MAINTENANCE")
-    is_robase_cash_message = "CASH PROFIT" in message or "ROBASE PRICE" in message or "MM2 ROBASE" in message
+    is_cash_price_message = any(
+        marker in message.upper()
+        for marker in ("CASH PROFIT", "ROBASE PRICE", "MM2 ROBASE", "CHROMA.GG PRICE (7D)", "MM2 CHROMA.GG")
+    )
     if is_maintenance_message:
         # Maintenance notices can originate from BloxSwaps, Chroma, Telegram,
         # or local scanner checks. Do not attach an unrelated source by default.
         required_attributions = []
-    elif is_robase_cash_message:
+    elif is_cash_price_message:
         required_attributions = [robase_attribution]
         if "reference info only" in message.casefold() or "rblxvalue" in message.casefold():
             required_attributions.append(rblxvalue_attribution)
