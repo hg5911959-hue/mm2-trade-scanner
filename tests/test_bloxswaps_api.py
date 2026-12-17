@@ -68,6 +68,41 @@ class BloxSwapsApiAdapterTests(IsolatedDataTestCase):
         self.assertEqual(listing["receive_items"][0]["catalog_slug"], "candy")
         self.assertEqual(listing["give_items"][0]["quantity"], 1)
 
+    def test_malformed_extra_row_rejects_the_entire_offer(self):
+        base = {
+            "id": "post-partial",
+            "tradePostItems": [
+                {"itemDetailsId": "a", "quantity": 1, "tradeRole": "OFFERED"},
+                {"itemDetailsId": "b", "quantity": 1, "tradeRole": "REQUESTED"},
+            ],
+        }
+        item_map = {"a": {"displayName": "A"}, "b": {"displayName": "B"}}
+        for malformed_row in (None, {"itemDetailsId": "c", "quantity": 1}, {
+            "itemDetailsId": "c", "quantity": 1, "tradeRole": "UNKNOWN",
+        }):
+            with self.subTest(row=malformed_row):
+                post = {**base, "tradePostItems": [*base["tradePostItems"], malformed_row]}
+                self.assertIsNone(api_trade_post_to_listing(
+                    post, item_map, strict_quantity=strict_quantity,
+                    stable_listing_id=lambda *args: "stable",
+                    legacy_stable_listing_id=lambda *args: "legacy",
+                ))
+
+    def test_missing_item_identity_rejects_the_entire_offer(self):
+        post = {
+            "id": "post-no-item-id",
+            "tradePostItems": [
+                {"quantity": 1, "tradeRole": "OFFERED", "displayName": "A"},
+                {"itemDetailsId": "b", "quantity": 1, "tradeRole": "REQUESTED"},
+            ],
+        }
+        self.assertIsNone(api_trade_post_to_listing(
+            post, {"b": {"displayName": "B"}}, strict_quantity=strict_quantity,
+            stable_listing_id=lambda *args: "stable",
+            legacy_stable_listing_id=lambda *args: "legacy",
+            require_item_ids=True,
+        ))
+
     def test_invalid_structured_quantity_remains_uncertain(self):
         post = {
             "id": "post-invalid",
