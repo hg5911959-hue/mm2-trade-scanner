@@ -29,6 +29,26 @@ def api_trade_post_to_listing(
     # happened to recognize. Reject malformed rows and unknown roles wholesale.
     if not post_id or not isinstance(rows, list) or not rows:
         return None
+    raw_wildcards = post.get("requestedWildcards")
+    if raw_wildcards is None:
+        requested_wildcards = []
+    elif isinstance(raw_wildcards, str):
+        requested_wildcards = [raw_wildcards]
+    elif isinstance(raw_wildcards, dict):
+        requested_wildcards = [raw_wildcards]
+    elif isinstance(raw_wildcards, (list, tuple)):
+        requested_wildcards = list(raw_wildcards)
+    else:
+        return None
+    for wildcard in requested_wildcards:
+        if isinstance(wildcard, str) and wildcard.strip():
+            continue
+        if isinstance(wildcard, dict) and any(
+            isinstance(wildcard.get(field), str) and wildcard[field].strip()
+            for field in ("name", "label", "value", "type", "slug")
+        ):
+            continue
+        return None
     user = post.get("user") if isinstance(post.get("user"), dict) else {}
     roblox_id = str(user.get("robloxUserId") or "")
     username = str(user.get("robloxUsername") or roblox_id or "unknown")
@@ -92,13 +112,7 @@ def api_trade_post_to_listing(
             "id": post_id, "tradePostItems": post.get("tradePostItems"),
             "requestedWildcards": post.get("requestedWildcards"),
         }, ensure_ascii=False)[:700],
-        "requested_wildcards": (
-            [post.get("requestedWildcards")]
-            if isinstance(post.get("requestedWildcards"), str)
-            else list(post.get("requestedWildcards") or [])
-            if isinstance(post.get("requestedWildcards") or [], (list, tuple))
-            else []
-        ),
+        "requested_wildcards": requested_wildcards,
         "posted_at": post.get("lastRefreshedAt"),
     }
     listing["id"] = stable_listing_id(owner_url, receive, give, listing_url, "")

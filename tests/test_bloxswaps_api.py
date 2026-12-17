@@ -163,6 +163,42 @@ class BloxSwapsApiAdapterTests(IsolatedDataTestCase):
         self.assertEqual(stats["unidentified_feed_record_count"], 1)
         self.assertTrue(stats["pagination_complete"])
 
+    def test_api_adapter_preserves_structured_wildcard_object(self):
+        post = {
+            "id": "post-wildcard-object",
+            "tradePostItems": [
+                {"itemDetailsId": "a", "quantity": 1, "tradeRole": "OFFERED"},
+                {"itemDetailsId": "b", "quantity": 1, "tradeRole": "REQUESTED"},
+            ],
+            "requestedWildcards": {"type": "Offres"},
+        }
+        listing = api_trade_post_to_listing(
+            post, {"a": {"displayName": "A"}, "b": {"displayName": "B"}},
+            strict_quantity=strict_quantity,
+            stable_listing_id=lambda *args: "stable",
+            legacy_stable_listing_id=lambda *args: "legacy",
+        )
+        self.assertEqual(listing["requested_wildcards"], [{"type": "Offres"}])
+        self.assertEqual(scanner.requested_wildcard_kind(listing["requested_wildcards"]), "offres")
+
+    def test_malformed_wildcard_metadata_rejects_the_whole_post(self):
+        base = {
+            "id": "post-bad-wildcard",
+            "tradePostItems": [
+                {"itemDetailsId": "a", "quantity": 1, "tradeRole": "OFFERED"},
+                {"itemDetailsId": "b", "quantity": 1, "tradeRole": "REQUESTED"},
+            ],
+        }
+        for wildcard in (17, {"unknown_field": "Offres"}, ["Offres", None], [False]):
+            with self.subTest(wildcard=wildcard):
+                post = {**base, "requestedWildcards": wildcard}
+                self.assertIsNone(api_trade_post_to_listing(
+                    post, {"a": {"displayName": "A"}, "b": {"displayName": "B"}},
+                    strict_quantity=strict_quantity,
+                    stable_listing_id=lambda *args: "stable",
+                    legacy_stable_listing_id=lambda *args: "legacy",
+                ))
+
     def test_api_adapter_preserves_a_single_string_wildcard_as_one_token(self):
         post = {
             "id": "post-wildcard-string",
