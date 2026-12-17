@@ -4809,23 +4809,23 @@ def qualifies_cash(result):
         or result.get("cash_price_basis") != "chromas.gg Price (7d)"
     ):
         return False
-    if "cash_profit_worst" not in result or "margin" not in result or "give_total_max" not in result:
+    if "cash_profit_worst" not in result or "give_total_max" not in result:
         return False
-    raw_profit, raw_margin, raw_give = (
-        result["cash_profit_worst"], result["margin"], result["give_total_max"]
-    )
-    if any(isinstance(value, bool) for value in (raw_profit, raw_margin, raw_give)):
+    raw_profit, raw_give = result["cash_profit_worst"], result["give_total_max"]
+    if isinstance(raw_profit, bool) or isinstance(raw_give, bool):
         return False
     try:
-        profit, margin, give_total = float(raw_profit), float(raw_margin), float(raw_give)
+        profit, give_total = float(raw_profit), float(raw_give)
     except (TypeError, ValueError, OverflowError):
         return False
     threshold = max(2.0, CASH_MIN_PROFIT_USD_SMALL if give_total < 5.0 else CASH_MIN_PROFIT_USD)
+    # Margin is display-only. The approved Cash gate is a $2 conservative
+    # profit floor plus the other source/identity/stability checks, with no
+    # additional percentage-margin requirement.
     return (
-        math.isfinite(profit) and math.isfinite(margin) and math.isfinite(give_total)
+        math.isfinite(profit) and math.isfinite(give_total)
         and give_total >= 0
         and profit >= threshold
-        and margin >= CASH_MIN_MARGIN_PERCENT
     )
 
 
