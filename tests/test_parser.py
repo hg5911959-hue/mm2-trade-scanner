@@ -3821,6 +3821,33 @@ class CatalogueRefreshRegressionTests(IsolatedDataTestCase):
 
 
 class ColdStartRecentOfferTests(IsolatedDataTestCase):
+    def test_cold_start_falls_back_when_preferred_feed_timestamp_is_malformed(self):
+        created_at = datetime.now(timezone.utc).isoformat()
+        first = CursorPaginationTests._post("fallback-created-at")
+        first["lastRefreshedAt"] = "not-a-timestamp"
+        first["createdAt"] = created_at
+        second = CursorPaginationTests._post("fallback-created_at")
+        second["lastRefreshedAt"] = "not-a-timestamp"
+        second["createdAt"] = "also-not-a-timestamp"
+        second["created_at"] = created_at
+        page = {"items": [first, second], "meta": {"cursor": None}}
+        payload = json.dumps({"initialPage": page}, separators=(",", ":"))
+        html = '<script>self.__next_f.push([1,' + json.dumps(payload) + ']);</script>'
+        with (
+            patch("scanner.fetch_bloxswaps", return_value=html),
+            patch("scanner.fetch_bloxswaps_items_map", return_value={
+                "a-id": {"id": "a-id", "displayName": "Knife A"},
+                "b-id": {"id": "b-id", "displayName": "Knife B"},
+            }),
+        ):
+            listings, stats, discovered = scanner.fetch_bloxswaps_all(None)
+        self.assertTrue(stats["cold_start"])
+        self.assertEqual(
+            {item["source_ad_id"] for item in listings},
+            {"fallback-created-at", "fallback-created_at"},
+        )
+        self.assertEqual(set(discovered), {"fallback-created-at", "fallback-created_at"})
+
     def test_cold_start_evaluates_recently_refreshed_post(self):
         post = CursorPaginationTests._post("recent-cold-post")
         post["lastRefreshedAt"] = datetime.now(timezone.utc).isoformat()
