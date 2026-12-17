@@ -11,7 +11,7 @@ def api_post_is_single_sided(post):
     if not isinstance(rows, list) or not rows:
         return False
     roles = {
-        str(row.get("tradeRole") or "").upper()
+        str(row.get("tradeRole") or "").strip().upper()
         for row in rows if isinstance(row, dict)
     }
     return not {"OFFERED", "REQUESTED"}.issubset(roles)
