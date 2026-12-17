@@ -100,6 +100,7 @@ class BloxSwapsApiAdapterTests(IsolatedDataTestCase):
             post, {"b": {"displayName": "B"}}, strict_quantity=strict_quantity,
             stable_listing_id=lambda *args: "stable",
             legacy_stable_listing_id=lambda *args: "legacy",
+            require_item_ids=True,
         ))
 
     def test_invalid_structured_quantity_remains_uncertain(self):
