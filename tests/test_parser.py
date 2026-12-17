@@ -4631,7 +4631,7 @@ class CashFirstEvaluatorTests(IsolatedDataTestCase):
         }
         self.assertTrue(scanner.qualifies_cash(result))
         result.pop("margin")
-        self.assertTrue(scanner.qualifies_cash(result))
+        self.assertFalse(scanner.qualifies_cash(result))
 
     def test_profit_threshold_is_two_dollars_not_less(self):
         catalog = {**self.catalog, "items": dict(self.catalog["items"]), "items_by_slug": {k: dict(v) for k, v in self.catalog["items_by_slug"].items()}}
