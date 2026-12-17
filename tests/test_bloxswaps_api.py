@@ -17,6 +17,14 @@ def strict_quantity(value):
 
 
 class BloxSwapsApiAdapterTests(IsolatedDataTestCase):
+    def test_single_sided_check_normalizes_whitespace_around_trade_roles(self):
+        self.assertFalse(api_post_is_single_sided({
+            "tradePostItems": [
+                {"tradeRole": " OFFERED "},
+                {"tradeRole": "REQUESTED "},
+            ],
+        }))
+
     def test_single_sided_posts_are_non_actionable(self):
         self.assertTrue(api_post_is_single_sided({
             "tradePostItems": [{"tradeRole": "OFFERED"}],
