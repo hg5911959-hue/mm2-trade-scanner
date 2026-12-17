@@ -272,9 +272,9 @@ def requested_wildcard_kind(values):
         unicodedata.normalize("NFKD", token(value)).encode("ascii", "ignore").decode().casefold().strip()
         for value in values
     }
-    if normalized & {"add", "ajout", "ajouts"}:
+    if normalized & {"add", "ajout", "ajouts", "ajout(s)"}:
         return "ajout"
-    if normalized & {"offer", "offers", "offre", "offres"}:
+    if normalized & {"offer", "offers", "offre", "offres", "offer(s)", "offre(s)"}:
         return "offres"
     return ""
 
