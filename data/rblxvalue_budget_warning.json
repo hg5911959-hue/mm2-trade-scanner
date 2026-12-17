@@ -7,6 +7,12 @@
     "message_id": 13501,
     "requests_used": 24
   },
-  "pending": null,
+  "pending": {
+    "status": "pending",
+    "utc_date": "2026-12-17",
+    "bucket": 80,
+    "requests_used": 26,
+    "attempted_at_utc": "2026-12-17T05:55:55.986189+00:00"
+  },
   "last_failure": null
 }
