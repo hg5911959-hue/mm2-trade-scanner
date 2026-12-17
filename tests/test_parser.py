@@ -218,6 +218,10 @@ class ParserTests(IsolatedDataTestCase):
         ):
             with self.subTest(label=label):
                 self.assertEqual(scanner.requested_wildcard_kind([label]), expected)
+        self.assertEqual(
+            scanner.requested_wildcard_kind([{"name": "Trade", "type": "Offres"}]),
+            "offres",
+        )
 
     def test_explicit_stack_quantity_is_parsed(self):
         html = """
