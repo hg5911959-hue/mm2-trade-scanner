@@ -28,7 +28,7 @@ class BudgetWarningNotifierTests(IsolatedDataTestCase):
         self.state = root / "rblxvalue_budget_warning.json"
         self.persisted = []
 
-    def write_ledger(self, timestamps, *, updated_at=NOW, limit=30):
+    def write_ledger(self, timestamps, *, updated_at=NOW, limit=60):
         self.ledger.write_text(json.dumps({
             "schema_version": 1,
             "window": "rolling_24_hours",
@@ -74,13 +74,13 @@ class BudgetWarningNotifierTests(IsolatedDataTestCase):
                     load_rolling_request_count(self.ledger, now=NOW)
 
     def test_100_percent_warning_persists_and_is_not_resent_after_restart(self):
-        self.write_ledger([NOW.timestamp() - index for index in range(30)], limit=30)
+        self.write_ledger([NOW.timestamp() - index for index in range(60)], limit=60)
         sent = []
 
         def send(_token, _chat, message):
             sent.append(message)
-            self.assertIn("30/30 (100%)", message)
-            self.assertIn("30/30", message)
+            self.assertIn("60/60 (100%)", message)
+            self.assertIn("60/60", message)
             return {"ok": True, "result": {"message_id": 777}}
 
         first = process_budget_warning(
@@ -115,8 +115,8 @@ class BudgetWarningNotifierTests(IsolatedDataTestCase):
 
     def test_warning_message_shows_normal_and_reserved_capacity_separately(self):
         message = build_warning_message(36)
-        self.assertIn("36/30 (100%)", message)
-        self.assertIn("24/30", message)
+        self.assertIn("36/60 (60%)", message)
+        self.assertIn("24", message)
         self.assertIn("zero live value API requests", message)
 
     def test_80_percent_warning_persists_pending_before_sending_and_sent_after(self):
@@ -127,10 +127,10 @@ class BudgetWarningNotifierTests(IsolatedDataTestCase):
 
         def send(_token, _chat, message):
             events.append(("send", json.loads(self.state.read_text(encoding="utf-8"))["pending"] is not None))
-            self.assertIn("24/30 (80%)", message)
+            self.assertIn("48/60 (80%)", message)
             return {"ok": True, "result": {"message_id": 123}}
 
-        self.write_ledger([NOW.timestamp() - index for index in range(24)])
+        self.write_ledger([NOW.timestamp() - index for index in range(48)])
         result = process_budget_warning(
             self.ledger, self.state, now=NOW, token="test-token", chat_id="test-chat",
             send_message=send, persist_state=persist,
@@ -143,7 +143,7 @@ class BudgetWarningNotifierTests(IsolatedDataTestCase):
         self.assertEqual(saved["last_warned"]["message_id"], 123)
 
     def test_same_bucket_is_throttled_after_restart(self):
-        self.write_ledger([NOW.timestamp() - index for index in range(25)])
+        self.write_ledger([NOW.timestamp() - index for index in range(48)])
         self.state.write_text(json.dumps({
             "schema_version": 1,
             "last_warned": {"utc_date": NOW.date().isoformat(), "bucket": 80},
@@ -160,7 +160,7 @@ class BudgetWarningNotifierTests(IsolatedDataTestCase):
         self.assertEqual(called, [])
 
     def test_higher_bucket_warns_again_same_day(self):
-        self.write_ledger([NOW.timestamp() - index for index in range(27)])
+        self.write_ledger([NOW.timestamp() - index for index in range(54)])
         self.state.write_text(json.dumps({
             "schema_version": 1,
             "last_warned": {"utc_date": NOW.date().isoformat(), "bucket": 80},
@@ -177,7 +177,7 @@ class BudgetWarningNotifierTests(IsolatedDataTestCase):
 
     def test_uncertain_send_is_quarantined_and_never_resent(self):
         calls = []
-        self.write_ledger([NOW.timestamp() - index for index in range(30)])
+        self.write_ledger([NOW.timestamp() - index for index in range(60)])
         result = process_budget_warning(
             self.ledger, self.state, now=NOW, token="test-token", chat_id="test-chat",
             send_message=lambda *_args: (_ for _ in ()).throw(TimeoutError("ambiguous")),
@@ -282,7 +282,7 @@ class BudgetWarningNotifierTests(IsolatedDataTestCase):
                 "status": "pending",
                 "utc_date": NOW.date().isoformat(),
                 "bucket": 80,
-                "requests_used": 24,
+                "requests_used": 48,
                 "attempted_at_utc": NOW.isoformat(),
             },
             "last_failure": None,
