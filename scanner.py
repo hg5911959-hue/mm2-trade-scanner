@@ -721,7 +721,7 @@ def _api_post_is_single_sided(post):
 
 def _api_trade_post_to_listing(post, item_map):
     """Compatibility wrapper for structured BloxSwaps post adaptation."""
-    return _api_trade_post_to_listing_impl(
+    listing = _api_trade_post_to_listing_impl(
         post,
         item_map,
         strict_quantity=strict_quantity,
@@ -729,6 +729,16 @@ def _api_trade_post_to_listing(post, item_map):
         legacy_stable_listing_id=legacy_stable_listing_id,
         require_item_ids=CASH_FILTER,
     )
+    if listing is None or not isinstance(post, dict):
+        return listing
+    timestamp_candidates = [
+        (timestamp, post.get(field))
+        for field in ("lastRefreshedAt", "createdAt", "created_at")
+        if (timestamp := _parse_feed_timestamp(post.get(field))) is not None
+    ]
+    if timestamp_candidates:
+        listing["posted_at"] = max(timestamp_candidates, key=lambda item: item[0])[1]
+    return listing
 
 
 def _merge_html_quantity_diagnostics(api_listing, html_listing):

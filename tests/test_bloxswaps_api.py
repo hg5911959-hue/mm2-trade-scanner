@@ -25,6 +25,34 @@ class BloxSwapsApiAdapterTests(IsolatedDataTestCase):
             ],
         }))
 
+    def test_cash_listing_timestamp_falls_back_to_valid_creation_timestamp(self):
+        item_map = {
+            "a": {"displayName": "A", "slug": "a", "type": "Knife"},
+            "b": {"displayName": "B", "slug": "b", "type": "Knife"},
+        }
+        cases = (
+            (
+                {"lastRefreshedAt": "invalid", "createdAt": "2026-12-17T08:00:00Z"},
+                "2026-12-17T08:00:00Z",
+            ),
+            (
+                {"lastRefreshedAt": None, "createdAt": "invalid", "created_at": "2026-12-17T08:01:00Z"},
+                "2026-12-17T08:01:00Z",
+            ),
+        )
+        for fields, expected in cases:
+            with self.subTest(fields=fields):
+                post = {
+                    "id": "post-created-time",
+                    "tradePostItems": [
+                        {"itemDetailsId": "a", "quantity": 1, "tradeRole": "OFFERED"},
+                        {"itemDetailsId": "b", "quantity": 1, "tradeRole": "REQUESTED"},
+                    ],
+                    **fields,
+                }
+                listing = scanner._api_trade_post_to_listing(post, item_map)
+                self.assertEqual(listing["posted_at"], expected)
+
     def test_single_sided_posts_are_non_actionable(self):
         self.assertTrue(api_post_is_single_sided({
             "tradePostItems": [{"tradeRole": "OFFERED"}],
