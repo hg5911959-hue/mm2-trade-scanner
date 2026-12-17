@@ -259,22 +259,23 @@ def requested_wildcard_kind(values):
     elif not isinstance(values, (list, tuple, set)):
         return ""
 
-    def token(value):
+    def tokens(value):
         if isinstance(value, dict):
-            for field in ("name", "label", "value", "type", "slug"):
-                candidate = value.get(field)
-                if isinstance(candidate, str) and candidate.strip():
-                    return candidate
-            return ""
-        return str(value)
+            return [
+                candidate
+                for field in ("name", "label", "value", "type", "slug")
+                if isinstance((candidate := value.get(field)), str) and candidate.strip()
+            ]
+        return [str(value)]
 
     normalized = {
-        unicodedata.normalize("NFKD", token(value)).encode("ascii", "ignore").decode().casefold().strip()
+        unicodedata.normalize("NFKD", token).encode("ascii", "ignore").decode().casefold().strip()
         for value in values
+        for token in tokens(value)
     }
-    if normalized & {"add", "ajout", "ajouts"}:
+    if normalized & {"add", "ajout", "ajouts", "ajout(s)"}:
         return "ajout"
-    if normalized & {"offer", "offers", "offre", "offres"}:
+    if normalized & {"offer", "offers", "offre", "offres", "offer(s)", "offre(s)"}:
         return "offres"
     return ""
 

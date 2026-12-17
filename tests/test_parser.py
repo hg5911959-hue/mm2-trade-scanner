@@ -210,6 +210,19 @@ class ParserTests(IsolatedDataTestCase):
         self.assertEqual(stats["candidate_count"], 1)
         self.assertEqual(stats["addition_count"], 1)
 
+    def test_parenthesized_structured_wildcard_labels_are_excluded(self):
+        for label, expected in (
+            ("Ajout(s)", "ajout"),
+            ("Offre(s)", "offres"),
+            ("Offer(s)", "offres"),
+        ):
+            with self.subTest(label=label):
+                self.assertEqual(scanner.requested_wildcard_kind([label]), expected)
+        self.assertEqual(
+            scanner.requested_wildcard_kind([{"name": "Trade", "type": "Offres"}]),
+            "offres",
+        )
+
     def test_explicit_stack_quantity_is_parsed(self):
         html = """
         <article>
