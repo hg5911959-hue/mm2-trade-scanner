@@ -1,0 +1,224 @@
+{
+  "catalogue_count": 222,
+  "eligible_count": 187,
+  "fingerprint": "5f8ab0b0aa4d50ad77d63705afcfaf46522a8d29bbd5e363e84f47570e1dbd1c",
+  "generated_at_utc": "2026-12-19T19:51:10.179203+00:00",
+  "ineligible_count": 27,
+  "items": [
+    {
+      "name": "Cane",
+      "reasons": [
+        "no_7d_price",
+        "under_3_sales",
+        "price_not_verified"
+      ]
+    },
+    {
+      "name": "Chroma Alienbeam",
+      "reasons": [
+        "under_3_sales"
+      ]
+    },
+    {
+      "name": "Chroma Bauble",
+      "reasons": [
+        "no_7d_price",
+        "under_3_sales",
+        "price_not_verified"
+      ]
+    },
+    {
+      "name": "Chroma Blizzard",
+      "reasons": [
+        "under_3_sales"
+      ]
+    },
+    {
+      "name": "Chroma Constellation",
+      "reasons": [
+        "no_7d_price",
+        "under_3_sales",
+        "price_not_verified"
+      ]
+    },
+    {
+      "name": "Chroma Evergreen",
+      "reasons": [
+        "no_7d_price",
+        "under_3_sales",
+        "price_not_verified"
+      ]
+    },
+    {
+      "name": "Chroma Evergun",
+      "reasons": [
+        "no_7d_price",
+        "under_3_sales",
+        "price_not_verified"
+      ]
+    },
+    {
+      "name": "Chroma Heart Wand",
+      "reasons": [
+        "under_3_sales"
+      ]
+    },
+    {
+      "name": "Chroma Mortal",
+      "reasons": [
+        "under_3_sales"
+      ]
+    },
+    {
+      "name": "Chroma Raygun",
+      "reasons": [
+        "no_7d_price",
+        "under_3_sales",
+        "price_not_verified"
+      ]
+    },
+    {
+      "name": "Chroma Snow Dagger",
+      "reasons": [
+        "under_3_sales"
+      ]
+    },
+    {
+      "name": "Chroma Snowstorm",
+      "reasons": [
+        "no_7d_price",
+        "under_3_sales",
+        "price_not_verified"
+      ]
+    },
+    {
+      "name": "Chroma Sunrise",
+      "reasons": [
+        "no_7d_price",
+        "under_3_sales",
+        "price_not_verified"
+      ]
+    },
+    {
+      "name": "Chroma Sunset",
+      "reasons": [
+        "under_3_sales"
+      ]
+    },
+    {
+      "name": "Chroma Traveler's Gun",
+      "reasons": [
+        "no_7d_price",
+        "under_3_sales",
+        "price_not_verified"
+      ]
+    },
+    {
+      "name": "Chroma Vampire's Gun",
+      "reasons": [
+        "no_7d_price",
+        "under_3_sales",
+        "price_not_verified"
+      ]
+    },
+    {
+      "name": "Cookiecane",
+      "reasons": [
+        "no_7d_price",
+        "under_3_sales",
+        "price_not_verified"
+      ]
+    },
+    {
+      "name": "Cotton Candy",
+      "reasons": [
+        "no_7d_price",
+        "under_3_sales",
+        "price_not_verified"
+      ]
+    },
+    {
+      "name": "Cowboy [cowboy-k-2026]",
+      "reasons": [
+        "no_7d_price",
+        "under_3_sales",
+        "price_not_verified"
+      ]
+    },
+    {
+      "name": "Ghost [ghost-g-2026]",
+      "reasons": [
+        "no_7d_price",
+        "under_3_sales",
+        "price_not_verified"
+      ]
+    },
+    {
+      "name": "Glitch1",
+      "reasons": [
+        "no_7d_price",
+        "under_3_sales",
+        "price_not_verified"
+      ]
+    },
+    {
+      "name": "Glitch2",
+      "reasons": [
+        "no_7d_price",
+        "under_3_sales",
+        "price_not_verified"
+      ]
+    },
+    {
+      "name": "Golden [golden-k-2026]",
+      "reasons": [
+        "no_7d_price",
+        "under_3_sales",
+        "price_not_verified"
+      ]
+    },
+    {
+      "name": "Laser [laser-k-2026]",
+      "reasons": [
+        "no_7d_price",
+        "under_3_sales",
+        "price_not_verified"
+      ]
+    },
+    {
+      "name": "Phaser [phaser-k-2026]",
+      "reasons": [
+        "no_7d_price",
+        "under_3_sales",
+        "price_not_verified"
+      ]
+    },
+    {
+      "name": "Prince [prince-g-2026]",
+      "reasons": [
+        "no_7d_price",
+        "under_3_sales",
+        "price_not_verified"
+      ]
+    },
+    {
+      "name": "Shadow [shadow-g-2026]",
+      "reasons": [
+        "no_7d_price",
+        "under_3_sales",
+        "price_not_verified"
+      ]
+    }
+  ],
+  "mapped_count": 214,
+  "non_weapon_count": 8,
+  "reason_counts": {
+    "no_7d_price": 21,
+    "price_not_verified": 21,
+    "under_3_sales": 27
+  },
+  "schema_version": 1,
+  "source_snapshot_sha256": "04ae3ddc8f9dcfe0939da5b1119c44a83bec569d51b96a2da7f2f586fb2fe1de",
+  "status": "available",
+  "weapon_count": 214
+}
