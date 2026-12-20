@@ -1,0 +1,38 @@
+name: MM2 Market Sniper (read-only)
+on:
+  schedule:
+    - cron: "*/15 * * * *"
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: mm2-market-sniper
+  cancel-in-progress: false
+jobs:
+  report:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Set up Python
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
+      - name: Restore latest verified Chroma.gg 7d snapshot
+        run: |
+          set -euo pipefail
+          git fetch --no-tags origin refs/heads/robase-prices:refs/remotes/origin/robase-prices
+          git show refs/remotes/origin/robase-prices:data/robase_prices.json > data/robase_prices.json
+          test -s data/robase_prices.json
+      - name: Run read-only market scan
+        run: python -m tools.market_sniper --fetch --snapshot data/robase_prices.json --output market_sniper_report.json
+      - name: Upload report
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: mm2-market-sniper-report
+          path: |
+            market_sniper_report.json
+            market_sniper_report.md
+          if-no-files-found: error
+          retention-days: 14
