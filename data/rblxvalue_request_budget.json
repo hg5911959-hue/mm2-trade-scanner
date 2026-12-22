@@ -28,9 +28,35 @@
     1797922018.4502523,
     1797922020.800098,
     1797922023.2616901,
-    1797922025.5698793
+    1797922025.5698793,
+    1797967200.9166734,
+    1797967203.5102866,
+    1797967206.237054,
+    1797967208.9367595,
+    1797967211.3854039,
+    1797967213.7590134,
+    1797967216.2415721,
+    1797967218.8234549,
+    1797967221.1691933,
+    1797967223.668934,
+    1797967226.0514307,
+    1797967228.383258,
+    1797967230.7203848
   ],
   "request_workflows": [
+    "RBLXValue Daily Weapon History",
+    "RBLXValue Daily Weapon History",
+    "RBLXValue Daily Weapon History",
+    "RBLXValue Daily Weapon History",
+    "RBLXValue Daily Weapon History",
+    "RBLXValue Daily Weapon History",
+    "RBLXValue Daily Weapon History",
+    "RBLXValue Daily Weapon History",
+    "RBLXValue Daily Weapon History",
+    "RBLXValue Daily Weapon History",
+    "RBLXValue Daily Weapon History",
+    "RBLXValue Daily Weapon History",
+    "RBLXValue Daily Weapon History",
     "RBLXValue Daily Weapon History",
     "RBLXValue Daily Weapon History",
     "RBLXValue Daily Weapon History",
@@ -59,7 +85,7 @@
     "RBLXValue Daily Weapon History"
   ],
   "request_counts_by_workflow": {
-    "RBLXValue Daily Weapon History": 26
+    "RBLXValue Daily Weapon History": 39
   },
-  "updated_at_utc": "2026-12-22T06:47:05.569879+00:00"
+  "updated_at_utc": "2026-12-22T19:20:30.720385+00:00"
 }
