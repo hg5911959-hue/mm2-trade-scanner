@@ -496,7 +496,7 @@ jobs:
           echo "[dashboard] dispatched; waiting for workflow run on $expected_sha (previous run $previous_run_id)."
           dashboard_run_id=""
           while [ "$SECONDS" -lt "$deadline" ]; do
-            dashboard_run_id="$(gh api "/repos/$GITHUB_REPOSITORY/actions/workflows/$workflow_id/runs?event=workflow_dispatch&per_page=20" --jq ".workflow_runs | map(select(.id > \${previous_run_id} and .head_sha == \\\"\${expected_sha}\\\" and .head_branch == \\\"main\\\")) | sort_by(.id) | last | .id // empty" 2>/dev/null || true)"
+            dashboard_run_id="$(gh api "/repos/$GITHUB_REPOSITORY/actions/workflows/$workflow_id/runs?event=workflow_dispatch&per_page=20" --jq ".workflow_runs | map(select(.id > ${previous_run_id} and .head_sha == \"${expected_sha}\" and .head_branch == \"main\")) | sort_by(.id) | last | .id // empty" 2>/dev/null || true)"
             if [ -n "$dashboard_run_id" ]; then
               break
             fi
