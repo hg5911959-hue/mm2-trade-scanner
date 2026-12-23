@@ -555,3 +555,36 @@ The operational limits remain unchanged: 30-second polling can miss a post that 
 - Main CI run `51330488908` is in progress after PR #441 merge.
 - Once the refresh completes, verify the next scan run contains both new jobs: `Check scanner health after every scan attempt` and `Publish dashboard after successful scan`. Then verify the direct watchdog and dashboard dispatch jobs succeed.
 - No known code change is permitted to weaken the 3-sale floor, Chroma.gg 7D-only cash basis, fail-closed Stability handling, zero-live-RBLXValue cash scan rule, or uncertain Telegram delivery protection.
+
+
+## Verified maintenance checkpoint — 2026-12-23 18:33 UTC
+
+### Dashboard accuracy and deployment
+- PR #442 merged as `522b9386e0f1bd0c73310354c41cdb80e9e0fcb3`: public dashboard now reports exact weapon-only Cash eligibility as `eligible/214`, rather than presenting the 222-row full catalogue count as a weapon count. It exports only sanitized counts and reason totals, and shows Unavailable if the eligibility summary is stale, invalid, missing, or does not match the exact raw Chroma snapshot hash.
+- PR #442 exact-head CI run [#51405610798](https://github.com/hg5911959-hue/mm2-trade-scanner/actions/runs/51405610798) passed **1,229 tests twice**, dashboard JavaScript validation, Ruff checks, and mypy.
+- The first post-merge dashboard build exposed a standalone-script import-path issue. PR #443 merged as `dc95994926043dee5c6d06015ecd387a36c0f602`: exporter now bootstraps the repository root when invoked as `python tools/export_dashboard.py`, with a regression test.
+- PR #443 exact-head CI run [#51407196909](https://github.com/hg5911959-hue/mm2-trade-scanner/actions/runs/51407196909) passed **1,230 tests twice**, dashboard JavaScript validation, repository Ruff, Ruff F checks, stricter typed-module Ruff, and mypy.
+- Final dashboard deployment [#51407738637](https://github.com/hg5911959-hue/mm2-trade-scanner/actions/runs/51407738637) succeeded. Export log verified `tracked_items=198 eligible_weapons=187`; GitHub Pages reported success at [MM2 Market Intelligence](https://hg5911959-hue.github.io/mm2-trade-scanner/).
+- Main CI after PR #442, run [#51406153507](https://github.com/hg5911959-hue/mm2-trade-scanner/actions/runs/51406153507), passed 1,229 tests twice plus the static checks. Main CI after PR #443 was queued at this checkpoint; exact-head PR CI already passed.
+
+### Live scanner and durable Telegram delivery
+- Price refresh [#51400735146](https://github.com/hg5911959-hue/mm2-trade-scanner/actions/runs/51400735146) succeeded at `2026-12-23T18:10:21Z`: complete 222/222 Chroma.gg 7D item-page snapshot, no guessed values.
+- Scheduler chain [#51400676586](https://github.com/hg5911959-hue/mm2-trade-scanner/actions/runs/51400676586) completed every job successfully: 16/16 scanner cycles, durable-state persistence, direct dashboard dispatch, watchdog, and ten-minute continuation.
+- That scan delivered **five individually qualified Cash alerts**; Telegram accepted message IDs 14358–14362. Conservative profit estimates were $2.53, $4.69, $4.11, $12.75, and $2.19 (sum **$26.27 estimated**, not realized proceeds). Scanner-first-seen-to-Telegram-acceptance latency ranged from 1.23 to 8.84 seconds. Feed timestamp-to-acceptance ranged from 31.16 to 712.93 seconds, including an offer observed after the price-refresh wait.
+- All five alert IDs were persisted in durable `alerted.json`; no repeat sends were observed. Two separate maintenance notices (unknown BloxSwaps item-ID catalogue entry and unverified cash-price catalogue) were also accepted; no missing identity or price was guessed.
+- Follow-on scheduler chain [#51405098088](https://github.com/hg5911959-hue/mm2-trade-scanner/actions/runs/51405098088) also completed successfully: 16/16 cycles, zero new trade alerts, zero raw duplicate feed records, 214/214 weapon identities mapped, eight non-weapons excluded, zero pending backlog, eight uncertain deliveries preserved, and zero live RBLXValue requests.
+- Latest durable state: `last_successful_scan.json` = `2026-12-23T18:27:46.604883Z`; daily metrics = **1,130 scans, 74 accepted trade-alert sends, zero scan failures, zero live RBLXValue requests**.
+- The eight uncertain Telegram delivery IDs still have eight matching contexts. They remain quarantined; no clearing or blind resend.
+
+### Verified pricing coverage and RBLXValue budget
+- Latest weapon eligibility sidecar: **187/214 weapons eligible**, 27/214 ineligible. The full catalogue has 222 rows; 198 have a positive Chroma.gg 7D price and 193 catalogue rows meet the 3-sale floor. These are distinct denominators; the dashboard now shows the weapon-only 187/214 figure.
+- The offline RBLXValue archive used by the scanner contains 214 numeric Supreme values and 212 Stability values; two missing Stability entries continue to fail closed. The latest scan used zero live RBLXValue requests.
+- Rolling 24-hour request ledger remains 26/60; normal cap 30 and reserve 30 are unchanged. Forecast at the next configured collection (2026-12-24 00:15 UTC): 13 requests remain active, leaving 17 under the normal cap, enough for the 12-request full collection. No manual request, ledger reset, or reserve spend.
+- The next Chroma refresh [#51406211842](https://github.com/hg5911959-hue/mm2-trade-scanner/actions/runs/51406211842) was still running. Scheduler [#51406153509](https://github.com/hg5911959-hue/mm2-trade-scanner/actions/runs/51406153509) was waiting at the freshness preflight; no scan was allowed against the aging snapshot.
+
+### Remaining production limits
+- Eight uncertain Telegram deliveries remain unresolved and must not be resent blindly.
+- The independent Cloudflare Worker scheduler remains undeployed; the in-chain watchdog plus standalone five-minute watchdog improve GitHub-side coverage but cannot wake GitHub Actions if GitHub starts no workflow.
+- The 30-second feed polling interval and finite pagination window do not establish a mathematical zero-miss guarantee. Incomplete pagination remains fail-closed.
+- 27 of 214 weapon rows remain ineligible because of missing/under-sampled/invalid Chroma.gg 7D evidence. Do not weaken the three-sale floor to increase coverage.
+- Keep the current scanner rules unchanged: Chroma.gg Price (7d) only for Cash, at least three completed sales, at least $2 conservative profit, same-offer Supreme non-loss, received-side Stability floor, zero live RBLXValue calls in Cash mode, and all uncertain-delivery protections.
