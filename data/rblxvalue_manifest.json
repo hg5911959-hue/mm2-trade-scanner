@@ -9,9 +9,9 @@
     "attribution": "Supreme Values (supremevalues.com)"
   },
   "source_attribution": "Supreme Values (supremevalues.com)",
-  "dataset_last_updated": "2026-12-23 00:02:29",
+  "dataset_last_updated": "2026-12-23 12:02:30",
   "last_snapshot_date": "2026-12-23",
-  "last_fetched_at_utc": "2026-12-23T06:05:14.467665+00:00",
+  "last_fetched_at_utc": "2026-12-23T19:00:03.094890+00:00",
   "scheduled_runs_per_day": 2,
   "scheduled_utc_times": [
     "12:15",
@@ -22,7 +22,7 @@
     "01:15 (next day)"
   ],
   "expected_weapons": 214,
-  "history_rows": 11342,
+  "history_rows": 11556,
   "snapshot_counts": {
     "weapons": 214,
     "exactly_mapped": 214,
