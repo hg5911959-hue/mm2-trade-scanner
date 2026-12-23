@@ -42,8 +42,8 @@ class RblxValueGuardTests(IsolatedDataTestCase):
             guard.reserve_request(now=1_800_000_100, key="rbx_test_key",
                                   budget_path=self.budget, block_path=self.block)
         state = json.loads(self.budget.read_text())
-        self.assertEqual(len(state["request_timestamps_epoch"]), 60)
-        self.assertEqual(guard.RESERVED_REQUEST_CAPACITY, 0)
+        self.assertEqual(len(state["request_timestamps_epoch"]), guard.DAILY_REQUEST_LIMIT)
+        self.assertEqual(guard.RESERVED_REQUEST_CAPACITY, 30)
         self.assertEqual(len(state["request_timestamps_epoch"]), guard.HARD_DAILY_REQUEST_LIMIT)
 
     def test_existing_usage_at_hard_cap_blocks_without_resetting_history(self):
