@@ -45,7 +45,7 @@ class RBLXValueDailyWorkflowBudgetTests(IsolatedDataTestCase):
         self.assertIn("raise_for_key_error(", self.collector)
         self.assertIn("mark_key_success(", self.collector)
         self.assertIn("API_OPENER.open(", self.collector)
-        self.assertIn("RBLXVALUE_DAILY_REQUEST_LIMIT: \"60\"", self.workflow)
+        self.assertIn("RBLXVALUE_DAILY_REQUEST_LIMIT: \"30\"", self.workflow)
 
     def test_workflow_only_budget_policy_edits_do_not_trigger_an_immediate_collection(self):
         self.assertIn('paths:\n      - "tools/rblxvalue_daily.py"', self.workflow)
