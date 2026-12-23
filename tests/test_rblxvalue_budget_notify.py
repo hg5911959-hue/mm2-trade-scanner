@@ -74,7 +74,7 @@ class BudgetWarningNotifierTests(IsolatedDataTestCase):
                     load_rolling_request_count(self.ledger, now=NOW)
 
     def test_100_percent_warning_persists_and_is_not_resent_after_restart(self):
-        self.write_ledger([NOW.timestamp() - index for index in range(30)], limit=60)
+        self.write_ledger([NOW.timestamp() - index for index in range(30)], limit=30)
         sent = []
 
         def send(_token, _chat, message):
