@@ -598,3 +598,11 @@ The operational limits remain unchanged: 30-second polling can miss a post that 
 - The first runtime check of the new dashboard-wait logic is pending in the next scheduler run [#51408910777](https://github.com/hg5911959-hue/mm2-trade-scanner/actions/runs/51408910777), queued on merge commit `9fe378e4a913aaef673cf22e7de708c20ad7fe56`. The currently running scan [#51406153509](https://github.com/hg5911959-hue/mm2-trade-scanner/actions/runs/51406153509) began before PR #444 and therefore still uses the previous dispatch-only job.
 - New Chroma refresh [#51406211842](https://github.com/hg5911959-hue/mm2-trade-scanner/actions/runs/51406211842) succeeded at `2026-12-23T18:36:56Z`: 222/222 exact cached-slug item pages refreshed, 0 failures, 222 unchanged prices, all pages <=15m old; 198 catalogue rows priced and 193 meet the three-sale catalogue floor. The ROBASE catalogue index endpoint was unavailable, so the refresh safely used the exact 222 previously verified cached slugs; it did not guess new slugs or prices.
 - The price snapshot hash changed at 18:36:56, so the prior weapon eligibility sidecar is intentionally treated as stale by the dashboard's exact-hash check until the current scan regenerates it. Scheduler [#51406153509](https://github.com/hg5911959-hue/mm2-trade-scanner/actions/runs/51406153509) passed price preflight and started the scanner at 18:37:31; it must persist the refreshed 187/214 weapon-only eligibility summary before the next dashboard deployment can show that count again.
+
+
+## Final dashboard dispatch guard — 2026-12-23 18:38 UTC
+
+- PR #444 merged as `9fe378e4a913aaef673cf22e7de708c20ad7fe56`.
+- Exact-head CI [#51408361243](https://github.com/hg5911959-hue/mm2-trade-scanner/actions/runs/51408361243) passed **1,230 tests twice** and all static checks.
+- Scheduler dashboard publication now polls the actual Pages workflow run and requires `completed:success`; dispatch acceptance alone no longer produces a green dashboard job. The scanner continuation remains independent.
+- Runtime verification is pending in queued scheduler run [#51408910777](https://github.com/hg5911959-hue/mm2-trade-scanner/actions/runs/51408910777). The currently active chain predates PR #444, so its dashboard job still uses the prior dispatch-only behavior.
