@@ -2,12 +2,14 @@ import unittest
 import json
 import tempfile
 import sqlite3
+from datetime import UTC, datetime
 from pathlib import Path
 
 from test_support import IsolatedDataTestCase
 from tools.export_dashboard import _robase_dashboard_payload, build_dashboard_data
 from market_history import MarketHistory
 from tools.public_dashboard_history import PublicDashboardHistory
+from tools.weapon_cash_eligibility import build_weapon_cash_eligibility_summary
 
 
 def catalogue():
@@ -68,13 +70,104 @@ def catalogue():
     }
 
 
+
+def weapon_eligibility_summary():
+    rows = {}
+    exact_map = {}
+    for index in range(222):
+        slug = f"item-{index}"
+        rows[slug] = {
+            "name": f"Item {index}",
+            "cash_price_usd": 10.0,
+            "selected_marketplace": "chromas.gg",
+            "price_sample_count": 3,
+            "status": "verified",
+        }
+        if index < 214:
+            exact_map[f"weapon-{index}"] = {
+                "bloxswaps_slug": f"weapon-{index}",
+                "robase_slug": slug,
+                "robase_name": f"Weapon {index}",
+            }
+    rows["item-0"].update(
+        cash_price_usd=None,
+        selected_marketplace=None,
+        price_sample_count=0,
+    )
+    rows["item-1"]["price_sample_count"] = 2
+    rows["item-2"]["status"] = "unverified"
+    catalogue_data = {
+        "catalog_complete": True,
+        "expected_count": 222,
+        "row_count": 222,
+        "items_by_slug": rows,
+        "snapshot_sha256": "a" * 64,
+    }
+    audit = {
+        "expected": 214,
+        "exact": 214,
+        "bloxswaps_exact_map": exact_map,
+        "missing": [],
+        "ambiguous": [],
+        "non_weapons": [f"NonWeapon {index}" for index in range(8)],
+    }
+    return build_weapon_cash_eligibility_summary(
+        catalogue_data, audit, now=datetime.now(UTC)
+    )
+
+
 class RobaseDashboardPayloadTests(IsolatedDataTestCase):
-    def test_public_metric_label_clarifies_catalogue_rows_are_not_weapon_count(self):
+    def test_public_metric_is_exact_weapon_only_eligibility(self):
         dashboard = Path(__file__).resolve().parents[1] / "docs" / "index.html"
         source = dashboard.read_text(encoding="utf-8")
-        self.assertIn("Eligible catalogue entries", source)
-        self.assertIn("catalogue rows, not weapon count", source)
-        self.assertNotIn("Cash-eligible items", source)
+        self.assertIn("Eligible weapons", source)
+        self.assertIn("Exact 214-weapon map", source)
+        self.assertIn('weaponEligibility.eligibleCount)+"/"+number(weaponEligibility.weaponCount)', source)
+        self.assertNotIn("Eligible catalogue entries", source)
+
+    def test_exports_only_validated_weapon_eligibility_counts(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            prices = root / "prices.json"
+            prices.write_text(json.dumps(catalogue()), encoding="utf-8")
+            eligibility = root / "weapon_cash_eligibility.json"
+            summary = weapon_eligibility_summary()
+            eligibility.write_text(json.dumps(summary), encoding="utf-8")
+            payload = build_dashboard_data(
+                root / "missing.sqlite3", prices, eligibility
+            )
+
+        self.assertEqual(
+            payload["weaponEligibility"],
+            {
+                "available": True,
+                "weaponCount": 214,
+                "eligibleCount": 211,
+                "ineligibleCount": 3,
+                "nonWeaponCount": 8,
+                "reasonCounts": {
+                    "no_7d_price": 1,
+                    "under_3_sales": 2,
+                    "price_not_verified": 1,
+                },
+                "generatedAt": summary["generated_at_utc"],
+            },
+        )
+        serialized = json.dumps(payload, ensure_ascii=False)
+        self.assertNotIn("source_snapshot_sha256", serialized)
+        self.assertNotIn("fingerprint", serialized)
+        self.assertNotIn("weapon-0", serialized)
+
+    def test_missing_or_stale_weapon_eligibility_is_unavailable_not_zero(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            prices = root / "prices.json"
+            prices.write_text(json.dumps(catalogue()), encoding="utf-8")
+            payload = build_dashboard_data(root / "missing.sqlite3", prices)
+
+        self.assertFalse(payload["weaponEligibility"]["available"])
+        self.assertIsNone(payload["weaponEligibility"]["eligibleCount"])
+        self.assertEqual(payload["weaponEligibility"]["weaponCount"], 214)
 
     def test_uses_only_chroma_market_price_and_sales_7d(self):
         with tempfile.TemporaryDirectory() as tmp:
