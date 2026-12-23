@@ -46,6 +46,31 @@ class RblxValueGuardTests(IsolatedDataTestCase):
         self.assertEqual(guard.RESERVED_REQUEST_CAPACITY, 30)
         self.assertEqual(len(state["request_timestamps_epoch"]), guard.DAILY_REQUEST_LIMIT)
 
+    def test_existing_usage_above_normal_cap_blocks_without_spending_reserve(self):
+        now = 1_800_000_000
+        timestamps = [now - 1000 + index for index in range(39)]
+        workflows = ["RBLXValue Daily Weapon History"] * len(timestamps)
+        self.budget.write_text(json.dumps({
+            "schema_version": 1,
+            "window": "rolling_24_hours",
+            "limit": guard.HARD_DAILY_REQUEST_LIMIT,
+            "request_timestamps_epoch": timestamps,
+            "request_workflows": workflows,
+            "request_counts_by_workflow": {"RBLXValue Daily Weapon History": 39},
+            "updated_at_utc": time.strftime("%Y-%m-%dT%H:%M:%S+00:00", time.gmtime(now)),
+        }), encoding="utf-8")
+
+        with self.assertRaises(guard.RblxValueBudgetExceeded):
+            guard.reserve_request(
+                now=now, key="rbx_test_key", budget_path=self.budget, block_path=self.block,
+            )
+
+        saved = json.loads(self.budget.read_text(encoding="utf-8"))
+        self.assertEqual(saved["request_timestamps_epoch"], timestamps)
+        self.assertEqual(saved["request_workflows"], workflows)
+        self.assertEqual(saved["limit"], guard.DAILY_REQUEST_LIMIT)
+        self.assertEqual(guard.RESERVED_REQUEST_CAPACITY, 30)
+
     def test_existing_usage_at_hard_cap_blocks_without_resetting_history(self):
         now = 1_800_000_000
         timestamps = [now - 1000 + index for index in range(guard.HARD_DAILY_REQUEST_LIMIT)]
