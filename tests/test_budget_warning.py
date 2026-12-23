@@ -107,7 +107,7 @@ class WarnDecisionTests(IsolatedDataTestCase):
 
     def test_new_day_allows_a_new_warning(self):
         decision = warn_decision(
-            48,
+            24,
             last_warned={"utc_date": "2026-12-10", "bucket": 100},
             utc_date="2026-12-11",
         )
