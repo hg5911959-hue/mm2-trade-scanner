@@ -3,7 +3,7 @@ import hashlib
 import json
 import tempfile
 import sqlite3
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
 from test_support import IsolatedDataTestCase
@@ -71,8 +71,7 @@ def catalogue():
     }
 
 
-
-def weapon_eligibility_summary(snapshot_sha256):
+def weapon_eligibility_summary(snapshot_sha256, now=None):
     rows = {}
     exact_map = {}
     for index in range(222):
@@ -113,7 +112,7 @@ def weapon_eligibility_summary(snapshot_sha256):
         "non_weapons": [f"NonWeapon {index}" for index in range(8)],
     }
     return build_weapon_cash_eligibility_summary(
-        catalogue_data, audit, now=datetime.now(UTC)
+        catalogue_data, audit, now=now or datetime.now(UTC)
     )
 
 
@@ -123,7 +122,10 @@ class RobaseDashboardPayloadTests(IsolatedDataTestCase):
         source = dashboard.read_text(encoding="utf-8")
         self.assertIn("Eligible weapons", source)
         self.assertIn("Exact 214-weapon map", source)
-        self.assertIn('weaponEligibility.eligibleCount)+"/"+number(weaponEligibility.weaponCount)', source)
+        self.assertIn(
+            'weaponEligibility.eligibleCount)+"/"+number(weaponEligibility.weaponCount)',
+            source,
+        )
         self.assertNotIn("Eligible catalogue entries", source)
 
     def test_exports_only_validated_weapon_eligibility_counts(self):
@@ -132,7 +134,8 @@ class RobaseDashboardPayloadTests(IsolatedDataTestCase):
             prices = root / "prices.json"
             prices.write_text(json.dumps(catalogue()), encoding="utf-8")
             eligibility = root / "weapon_cash_eligibility.json"
-            summary = weapon_eligibility_summary(hashlib.sha256(prices.read_bytes()).hexdigest())
+            snapshot_hash = hashlib.sha256(prices.read_bytes()).hexdigest()
+            summary = weapon_eligibility_summary(snapshot_hash)
             eligibility.write_text(json.dumps(summary), encoding="utf-8")
             payload = build_dashboard_data(
                 root / "missing.sqlite3", prices, eligibility
@@ -157,7 +160,7 @@ class RobaseDashboardPayloadTests(IsolatedDataTestCase):
         serialized = json.dumps(payload, ensure_ascii=False)
         self.assertNotIn("source_snapshot_sha256", serialized)
         self.assertNotIn("fingerprint", serialized)
-        self.assertNotIn("weapon-0", serialized)
+        self.assertNotIn("Weapon 0", serialized)
 
     def test_missing_or_stale_weapon_eligibility_is_unavailable_not_zero(self):
         with tempfile.TemporaryDirectory() as tmp:
@@ -170,6 +173,35 @@ class RobaseDashboardPayloadTests(IsolatedDataTestCase):
         self.assertIsNone(payload["weaponEligibility"]["eligibleCount"])
         self.assertEqual(payload["weaponEligibility"]["weaponCount"], 214)
 
+    def test_rejects_stale_or_mismatched_weapon_eligibility(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            prices = root / "prices.json"
+            prices.write_text(json.dumps(catalogue()), encoding="utf-8")
+            current_hash = hashlib.sha256(prices.read_bytes()).hexdigest()
+            stale = root / "stale.json"
+            stale.write_text(
+                json.dumps(
+                    weapon_eligibility_summary(
+                        current_hash, now=datetime.now(UTC) - timedelta(hours=37)
+                    )
+                ),
+                encoding="utf-8",
+            )
+            mismatched = root / "mismatched.json"
+            mismatched.write_text(
+                json.dumps(weapon_eligibility_summary("a" * 64)),
+                encoding="utf-8",
+            )
+            stale_payload = build_dashboard_data(root / "missing.sqlite3", prices, stale)
+            mismatched_payload = build_dashboard_data(
+                root / "missing.sqlite3", prices, mismatched
+            )
+
+        self.assertFalse(stale_payload["weaponEligibility"]["available"])
+        self.assertFalse(mismatched_payload["weaponEligibility"]["available"])
+        self.assertIsNone(stale_payload["weaponEligibility"]["eligibleCount"])
+        self.assertIsNone(mismatched_payload["weaponEligibility"]["eligibleCount"])
     def test_uses_only_chroma_market_price_and_sales_7d(self):
         with tempfile.TemporaryDirectory() as tmp:
             path = Path(tmp) / "prices.json"
