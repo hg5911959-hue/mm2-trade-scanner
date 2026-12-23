@@ -6,6 +6,28 @@ import tempfile
 from pathlib import Path
 
 
+def _fsync_parent_directory(path: Path) -> None:
+    """Best-effort fsync of the containing directory after an atomic rename.
+
+    Flushing the file contents alone does not make the new directory entry
+    durable across a sudden host crash. Some platforms/filesystems do not allow
+    opening or syncing directories, so retain the existing atomic-write
+    behavior when directory fsync is unsupported.
+    """
+    flags = os.O_RDONLY | getattr(os, "O_DIRECTORY", 0)
+    try:
+        descriptor = os.open(path.parent, flags)
+    except OSError:
+        return
+    try:
+        try:
+            os.fsync(descriptor)
+        except OSError:
+            pass
+    finally:
+        os.close(descriptor)
+
+
 def atomic_write_text(path, content):
     """Atomically write text through a unique same-directory temporary file."""
     path = Path(path)
@@ -19,6 +41,7 @@ def atomic_write_text(path, content):
             handle.flush()
             os.fsync(handle.fileno())
         os.replace(temporary, path)
+        _fsync_parent_directory(path)
     finally:
         if os.path.exists(temporary):
             os.unlink(temporary)
