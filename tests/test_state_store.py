@@ -67,10 +67,17 @@ class AtomicStateStoreTests(IsolatedDataTestCase):
     def test_atomic_write_keeps_atomic_behavior_when_directory_open_is_unsupported(self):
         with tempfile.TemporaryDirectory() as directory:
             target = Path(directory) / "scanner-state.json"
+            real_open = os.open
+            directory_flag = getattr(os, "O_DIRECTORY", 0)
+
+            def open_file_but_reject_directory(path, flags, *args, **kwargs):
+                if directory_flag and flags & directory_flag:
+                    raise OSError("directory open unsupported")
+                return real_open(path, flags, *args, **kwargs)
 
             with patch(
                 "tools.state_store.os.open",
-                side_effect=OSError("directory open unsupported"),
+                side_effect=open_file_but_reject_directory,
             ):
                 atomic_write_text(target, "state\n")
 
