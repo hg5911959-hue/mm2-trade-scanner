@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import argparse
+import hashlib
 import json
 import math
 import sqlite3
@@ -187,9 +188,28 @@ def _robase_dashboard_payload(catalogue_path: str | Path) -> tuple[dict[str, Any
     }
     return summary, clean
 
-def _weapon_eligibility_payload(path: str | Path) -> dict[str, Any]:
+def _weapon_eligibility_payload(
+    path: str | Path,
+    robase_path: str | Path,
+) -> dict[str, Any]:
     summary = load_weapon_cash_eligibility_summary(path)
     if summary is None:
+        return {
+            "available": False, "weaponCount": 214, "eligibleCount": None,
+            "ineligibleCount": None, "nonWeaponCount": 8, "reasonCounts": {},
+            "generatedAt": None,
+        }
+    try:
+        current_snapshot_hash = hashlib.sha256(
+            Path(robase_path).read_bytes()
+        ).hexdigest()
+    except OSError:
+        return {
+            "available": False, "weaponCount": 214, "eligibleCount": None,
+            "ineligibleCount": None, "nonWeaponCount": 8, "reasonCounts": {},
+            "generatedAt": None,
+        }
+    if summary["source_snapshot_sha256"] != current_snapshot_hash:
         return {
             "available": False, "weaponCount": 214, "eligibleCount": None,
             "ineligibleCount": None, "nonWeaponCount": 8, "reasonCounts": {},
@@ -214,8 +234,10 @@ def build_dashboard_data(
     path = Path(db_path)
     generated = datetime.now(UTC).isoformat()
     robase_summary, robase_items = _robase_dashboard_payload(robase_path or "data/robase_prices.json")
+    robase_snapshot_path = robase_path or "data/robase_prices.json"
     weapon_eligibility = _weapon_eligibility_payload(
-        weapon_eligibility_path or "data/weapon_cash_eligibility.json"
+        weapon_eligibility_path or "data/weapon_cash_eligibility.json",
+        robase_snapshot_path,
     )
     empty = {
         "generatedAt": generated,
