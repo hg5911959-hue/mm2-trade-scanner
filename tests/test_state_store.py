@@ -37,3 +37,45 @@ class AtomicStateStoreTests(IsolatedDataTestCase):
                 sorted(path.name for path in Path(directory).iterdir()),
                 [target.name],
             )
+
+    def test_atomic_write_keeps_atomic_behavior_when_directory_fsync_is_unsupported(self):
+        with tempfile.TemporaryDirectory() as directory:
+            target = Path(directory) / "scanner-state.json"
+            real_fsync = os.fsync
+            calls = 0
+
+            def fsync_file_then_reject_directory(descriptor):
+                nonlocal calls
+                calls += 1
+                if calls == 1:
+                    return real_fsync(descriptor)
+                raise OSError("directory fsync unsupported")
+
+            with patch(
+                "tools.state_store.os.fsync",
+                side_effect=fsync_file_then_reject_directory,
+            ):
+                atomic_write_text(target, "durable file contents\n")
+
+            self.assertEqual(target.read_text(encoding="utf-8"), "durable file contents\n")
+            self.assertEqual(calls, 2)
+            self.assertEqual(
+                sorted(path.name for path in Path(directory).iterdir()),
+                [target.name],
+            )
+
+    def test_atomic_write_keeps_atomic_behavior_when_directory_open_is_unsupported(self):
+        with tempfile.TemporaryDirectory() as directory:
+            target = Path(directory) / "scanner-state.json"
+
+            with patch(
+                "tools.state_store.os.open",
+                side_effect=OSError("directory open unsupported"),
+            ):
+                atomic_write_text(target, "state\n")
+
+            self.assertEqual(target.read_text(encoding="utf-8"), "state\n")
+            self.assertEqual(
+                sorted(path.name for path in Path(directory).iterdir()),
+                [target.name],
+            )
