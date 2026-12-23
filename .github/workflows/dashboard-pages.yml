@@ -53,6 +53,17 @@ jobs:
             echo "State branch not found; publishing an empty dashboard until the first scan."
           fi
 
+      - name: Restore dedicated Chroma 7D price snapshot
+        run: |
+          set -euo pipefail
+          if git fetch --no-tags origin refs/heads/robase-prices:refs/remotes/origin/robase-prices >/dev/null 2>&1 \
+            && git cat-file -e refs/remotes/origin/robase-prices:data/robase_prices.json 2>/dev/null; then
+            git show refs/remotes/origin/robase-prices:data/robase_prices.json > data/robase_prices.json
+            echo "Restored dedicated Chroma.gg 7D snapshot for public dashboard export."
+          else
+            echo "::warning::Dedicated Chroma.gg 7D snapshot is unavailable; dashboard will show price data as unavailable."
+          fi
+
       - name: Export public dashboard data
         run: |
           python tools/export_dashboard.py --database data/public_dashboard_history.sqlite3 --output public/dashboard-data.json
