@@ -85,7 +85,7 @@ class ScannerConfigTests(IsolatedDataTestCase):
     def test_rblxvalue_daily_request_limit_is_bounded_and_validated(self):
         self.assertEqual(
             ScannerConfig.from_env({"RBLXVALUE_DAILY_REQUEST_LIMIT": "100"}).rblxvalue_daily_request_limit,
-            60,
+            30,
         )
         self.assertEqual(
             ScannerConfig.from_env({"RBLXVALUE_DAILY_REQUEST_LIMIT": "0"}).rblxvalue_daily_request_limit,
