@@ -3,6 +3,8 @@ import hashlib
 import json
 import tempfile
 import sqlite3
+import subprocess
+import sys
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
@@ -202,6 +204,29 @@ class RobaseDashboardPayloadTests(IsolatedDataTestCase):
         self.assertFalse(mismatched_payload["weaponEligibility"]["available"])
         self.assertIsNone(stale_payload["weaponEligibility"]["eligibleCount"])
         self.assertIsNone(mismatched_payload["weaponEligibility"]["eligibleCount"])
+    def test_dashboard_export_runs_as_a_standalone_script(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            prices = root / "prices.json"
+            prices.write_text(json.dumps(catalogue()), encoding="utf-8")
+            eligibility = root / "weapon_cash_eligibility.json"
+            eligibility.write_text("{}", encoding="utf-8")
+            output = root / "dashboard-data.json"
+            repo_root = Path(__file__).resolve().parents[1]
+            result = subprocess.run(
+                [
+                    sys.executable, str(repo_root / "tools" / "export_dashboard.py"),
+                    "--database", str(root / "missing.sqlite3"),
+                    "--output", str(output),
+                    "--robase-catalogue", str(prices),
+                    "--weapon-eligibility", str(eligibility),
+                ],
+                cwd=repo_root, capture_output=True, text=True, check=False,
+            )
+            self.assertEqual(result.returncode, 0, msg=result.stderr)
+            self.assertTrue(output.is_file())
+            payload = json.loads(output.read_text(encoding="utf-8"))
+            self.assertFalse(payload["weaponEligibility"]["available"])
     def test_uses_only_chroma_market_price_and_sales_7d(self):
         with tempfile.TemporaryDirectory() as tmp:
             path = Path(tmp) / "prices.json"
