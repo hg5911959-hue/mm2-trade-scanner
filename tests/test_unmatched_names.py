@@ -117,12 +117,13 @@ class UnmatchedNameRegistryTests(IsolatedDataTestCase):
     def test_scan_maintenance_clears_names_now_resolved_by_exact_tradable_weapon_mapping(self):
         data_dir = Path("data")
         data_dir.mkdir(parents=True, exist_ok=True)
+        recent_seen_at = (datetime.now(timezone.utc) - timedelta(days=1)).isoformat()
         registry = {
-            "gingerscope": {"name": "Gingerscope", "last_seen_at": "2026-12-09T07:00:00+00:00"},
-            "orange-seer": {"name": "Orange Seer", "last_seen_at": "2026-12-09T07:00:00+00:00"},
-            "pet-name": {"name": "Pet Name", "last_seen_at": "2026-12-09T07:00:00+00:00"},
-            "not-tradable": {"name": "Not Tradable", "last_seen_at": "2026-12-09T07:00:00+00:00"},
-            "still-unknown": {"name": "Still Unknown", "last_seen_at": "2026-12-09T07:00:00+00:00"},
+            "gingerscope": {"name": "Gingerscope", "last_seen_at": recent_seen_at},
+            "orange-seer": {"name": "Orange Seer", "last_seen_at": recent_seen_at},
+            "pet-name": {"name": "Pet Name", "last_seen_at": recent_seen_at},
+            "not-tradable": {"name": "Not Tradable", "last_seen_at": recent_seen_at},
+            "still-unknown": {"name": "Still Unknown", "last_seen_at": recent_seen_at},
         }
         scanner.atomic_write_text(
             scanner.UNMATCHED_FILE,
