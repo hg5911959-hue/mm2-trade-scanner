@@ -1,11 +1,11 @@
-"""Pure throttled warning policy for the RBLXValue normal request budget.
+"""Pure warning policy for 30 routine and 30 reserved RBLXValue requests.
 
-The collector may use up to 60 requests per rolling 24 hours, including retries. This module
+Routine collection never spends the 30-request emergency reserve. This module
 uses only a caller-supplied ledger count; it performs no I/O or API requests.
 """
 from __future__ import annotations
 
-DEFAULT_LIMIT = 60
+DEFAULT_LIMIT = 30
 DEFAULT_HARD_LIMIT = 60
 DEFAULT_THRESHOLD_PERCENT = 80
 BUCKET_STEP_PERCENT = 10
