@@ -114,9 +114,9 @@ class BudgetWarningNotifierTests(IsolatedDataTestCase):
             load_rolling_request_count(self.ledger, now=NOW)
 
     def test_warning_message_shows_usage_and_remaining_hard_cap_capacity(self):
-        message = build_warning_message(36)
-        self.assertIn("36/30 normal requests (100%)", message)
-        self.assertIn("Emergency reserve remaining: <b>24/30</b>", message)
+        message = build_warning_message(39)
+        self.assertIn("39/30 normal requests (100%)", message)
+        self.assertIn("Emergency reserve remaining: <b>21/30</b>", message)
         self.assertIn("zero live value API requests", message)
 
     def test_80_percent_warning_persists_pending_before_sending_and_sent_after(self):
