@@ -40,7 +40,7 @@
     <section class="grid" aria-label="Market summary">
       <div class="metric"><div class="label">Tracked public listings</div><div class="value" id="listings">—</div><div class="hint">Recently observed</div></div>
       <div class="metric"><div class="label">Qualified USD opportunities</div><div class="value" id="opportunities">—</div><div class="hint">Last 7 days</div></div>
-      <div class="metric"><div class="label">Eligible catalogue entries</div><div class="value" id="items">—</div><div class="hint">3+ completed Chroma.gg sales · 7d · catalogue rows, not weapon count</div></div>
+      <div class="metric"><div class="label">Eligible weapons</div><div class="value" id="items">—</div><div class="hint" id="items-hint">Exact 214-weapon map · 3+ completed Chroma.gg sales · 7d</div></div>
       <div class="metric"><div class="label">Chroma sales · 7d</div><div class="value" id="crosschecked">—</div><div class="hint">Completed sales volume</div></div>
     </section>
 
@@ -197,7 +197,9 @@
       const s=data.summary||{};
       $("listings").textContent=s.historyAvailable ? number(s.trackedListings) : "Unavailable";
       $("opportunities").textContent=s.historyAvailable ? number(s.opportunities7d) : "Not retained";
-      $("items").textContent=number((data.robaseSummary||{}).cashEligibleItemCount);
+      const weaponEligibility=data.weaponEligibility||{};
+      $("items").textContent=weaponEligibility.available ? number(weaponEligibility.eligibleCount)+"/"+number(weaponEligibility.weaponCount) : "Unavailable";
+      $("items-hint").textContent=weaponEligibility.available ? number(weaponEligibility.ineligibleCount)+" ineligible · "+number(weaponEligibility.nonWeaponCount)+" non-weapons excluded" : "Weapon-only eligibility summary unavailable";
       $("crosschecked").textContent=number((data.robaseSummary||{}).totalSold7d);
       $("status").textContent="Market data loaded";
       $("updated").textContent="Snapshot: "+date(s.latestSnapshot)+" · Exported: "+date(data.generatedAt);
