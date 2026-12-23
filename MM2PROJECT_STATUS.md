@@ -606,3 +606,33 @@ The operational limits remain unchanged: 30-second polling can miss a post that 
 - Exact-head CI [#51408361243](https://github.com/hg5911959-hue/mm2-trade-scanner/actions/runs/51408361243) passed **1,230 tests twice** and all static checks.
 - Scheduler dashboard publication now polls the actual Pages workflow run and requires `completed:success`; dispatch acceptance alone no longer produces a green dashboard job. The scanner continuation remains independent.
 - Runtime verification is pending in queued scheduler run [#51408910777](https://github.com/hg5911959-hue/mm2-trade-scanner/actions/runs/51408910777). The currently active chain predates PR #444, so its dashboard job still uses the prior dispatch-only behavior.
+
+
+## Verified production and safety checkpoint — 2026-12-23 19:50 UTC
+
+### Dashboard dispatch and deployment reliability
+- PR #445 merged as `161db07c0de906936d3c3cc3b1db51cffa922f3a`. Root cause: the scheduler passed unsupported `--arg` / `--argjson` flags to `gh api --jq`, silently preventing run discovery. The query now interpolates the validated prior run ID and main SHA into supported `--jq` syntax, and tests forbid the unsupported flags.
+- PR #445 exact-head CI [#51415813914](https://github.com/hg5911959-hue/mm2-trade-scanner/actions/runs/51415813914) passed **1,230 tests twice** and all static checks. Main CI after merge [#51416453039](https://github.com/hg5911959-hue/mm2-trade-scanner/actions/runs/51416453039) also passed.
+- Runtime verification is now successful, not merely inferred from dispatch acceptance: scheduler [#51418922164](https://github.com/hg5911959-hue/mm2-trade-scanner/actions/runs/51418922164) tracked Pages run [#51421296834](https://github.com/hg5911959-hue/mm2-trade-scanner/actions/runs/51421296834) and logged `verified successful Pages build and deployment`. The next scheduler [#51421334998](https://github.com/hg5911959-hue/mm2-trade-scanner/actions/runs/51421334998) independently tracked Pages run [#51423155087](https://github.com/hg5911959-hue/mm2-trade-scanner/actions/runs/51423155087) and also completed successfully.
+- Both latest dashboard builds verified `tracked_items=198 eligible_weapons=187`; latest Pages deployment [#51423155087](https://github.com/hg5911959-hue/mm2-trade-scanner/actions/runs/51423155087) succeeded. Public dashboard: [MM2 Market Intelligence](https://hg5911959-hue.github.io/mm2-trade-scanner/).
+
+### RBLXValue request-budget protection restored
+- PR #446 merged as `d22305f070e2cdd6ff735621f162283ba1a32aaa`.
+- Routine collector is now hard-clamped to **30 requests per rolling 24 hours**; **30 requests remain reserved** for explicitly approved exceptional checks; absolute hard ceiling remains **60**. Workflow environment, scanner configuration, guard constants, and Telegram budget-warning text all agree.
+- PR #446 exact-head CI [#51418372768](https://github.com/hg5911959-hue/mm2-trade-scanner/actions/runs/51418372768) passed **1,233 tests twice**, and ROBASE pricing tests [#51418372834](https://github.com/hg5911959-hue/mm2-trade-scanner/actions/runs/51418372834) passed. Main CI after merge [#51418921793](https://github.com/hg5911959-hue/mm2-trade-scanner/actions/runs/51418921793) passed **1,233 tests twice**, dashboard JS validation, Ruff, Ruff F, stricter typed-module Ruff, and mypy.
+- The durable request ledger was not reset, rewritten, or manually spent. At 19:46 UTC it retained 39 timestamp entries, of which 26 were still within the rolling 24-hour window (13 had naturally expired). The stored legacy `limit:60` metadata remains untouched; current code enforces the 30-request routine cap. Cash scanner live RBLXValue requests remain **zero**.
+- The next routine history collection can use only the normal budget. It may check `/meta`; if a complete paginated refresh cannot fit under 30, pagination is refused. The reserve is not automatically consumed.
+
+### Verified live scanner runs
+- Fresh Chroma.gg 7D refresh [#51418985058](https://github.com/hg5911959-hue/mm2-trade-scanner/actions/runs/51418985058) succeeded: **222/222** item pages verified, 0 page failures, 198 catalogue rows with a positive cash price, 193 catalogue rows meeting the three-sale floor.
+- Scheduler [#51418922164](https://github.com/hg5911959-hue/mm2-trade-scanner/actions/runs/51418922164) completed all jobs, including 16/16 scan cycles, durable persistence, watchdog, verified dashboard deployment, and continuation. It delivered two Cash alerts accepted by Telegram: message IDs **14370** and **14371**, estimated conservative profits **$3.39** and **$2.95**. Both alert IDs were persisted; no blind resend.
+- Follow-on chain [#51421334998](https://github.com/hg5911959-hue/mm2-trade-scanner/actions/runs/51421334998) also completed every job, including 16/16 scan cycles and verified dashboard deployment. It delivered two more accepted Cash alerts: message IDs **14372** and **14373**, estimated conservative profits **$7.04** and **$2.52**. Both alert IDs were persisted.
+- The latest persisted daily metrics after that chain: **1,242 scan cycles, 81 accepted trade-alert sends, 0 scan failures, 0 live RBLXValue requests**. Last successful scan: `2026-12-23T19:48:14.128050Z`.
+- Latest eligibility sidecar matches the dedicated price snapshot: **187/214 weapons eligible**, 27 held ineligible. Identity mapping remains 214/214; eight non-weapons excluded; no raw duplicate feed records; no pending recheck backlog.
+- Eight uncertain Telegram deliveries remain quarantined with eight matching contexts. They were not cleared or resent. The earlier unknown BloxSwaps IDs remain unguessed unless the refreshed catalogue proves their identities.
+
+### Current operational continuation and remaining limits
+- The next ten-minute scanner chain [#51423354130](https://github.com/hg5911959-hue/mm2-trade-scanner/actions/runs/51423354130) was in progress at this checkpoint; the completed chain above remains green.
+- Independent Cloudflare Worker scheduling is still not deployed. GitHub-side watchdog coverage is improved, but cannot guarantee wake-up if GitHub starts no workflow.
+- Finite feed pagination and 30-second polling do not establish a mathematical zero-miss guarantee. Incomplete pagination remains fail-closed.
+- Keep all trading rules unchanged: Chroma.gg Price (7d) only for Cash, at least three completed sales, at least $2 conservative profit, same-offer Supreme non-loss, received-side Stability floor, missing Stability fails closed, zero live RBLXValue calls in Cash mode, and all uncertain-delivery protections.
