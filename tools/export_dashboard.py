@@ -15,7 +15,7 @@ if __package__:
     from .weapon_cash_eligibility import load_weapon_cash_eligibility_summary
 else:
     sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-    from tools.weapon_cash_eligibility import load_weapon_cash_eligibility_summary
+    from tools.weapon_cash_eligibility import load_weapon_cash_eligibility_summary  # noqa: E402
 
 
 def _decode_json(value: str | None, fallback: Any) -> Any:
