@@ -112,6 +112,25 @@ class RobaseRefreshSchedulerWatchdogTests(IsolatedDataTestCase):
         self.assertIn("'mm2-trade-scanner-v2'", core)
         self.assertNotIn("group: mm2-trade-scanner\n", live)
 
+    def test_scheduler_runs_watchdog_and_publishes_dashboard_after_scan(self):
+        scheduler = (ROOT / ".github/workflows/scan-scheduler.yml").read_text(encoding="utf-8")
+        watchdog_job = scheduler.split("  watchdog:\n", 1)[1].split("  publish-dashboard:\n", 1)[0]
+        dashboard_job = scheduler.split("  publish-dashboard:\n", 1)[1]
+
+        self.assertIn("needs: [scan, refresh-robase-prices]", watchdog_job)
+        self.assertIn("if: always()", watchdog_job)
+        self.assertIn("uses: ./.github/workflows/watchdog.yml", watchdog_job)
+        self.assertIn("TELEGRAM_BOT_TOKEN", watchdog_job)
+        self.assertIn("TELEGRAM_CHAT_ID", watchdog_job)
+
+        self.assertIn("needs: [scan, refresh-robase-prices]", dashboard_job)
+        self.assertIn("needs.scan.result == 'success'", dashboard_job)
+        self.assertIn("actions: write", dashboard_job)
+        self.assertIn(".github/workflows/dashboard-pages.yml", dashboard_job)
+        self.assertIn("actions/workflows/$workflow_id/dispatches", dashboard_job)
+        dashboard_workflow = (ROOT / ".github/workflows/dashboard-pages.yml").read_text(encoding="utf-8")
+        self.assertIn("workflow_dispatch:", dashboard_workflow)
+
     def test_stale_scan_recovery_uses_force_cancel_when_normal_cancel_fails(self):
         scheduler = (ROOT / ".github/workflows/scan-scheduler.yml").read_text(encoding="utf-8")
         refresh_job = scheduler.split("  refresh-robase-prices:", 1)[1].split("  continue-scan-loop:", 1)[0]
