@@ -326,6 +326,38 @@ jobs:
       TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
       TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
 
+  publish-dashboard:
+    name: Publish dashboard after successful scan
+    needs: [scan, refresh-robase-prices]
+    if: >-
+      ${{ always() &&
+        needs.scan.result == 'success' &&
+        needs.refresh-robase-prices.result == 'success'
+      }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    permissions:
+      actions: write
+      contents: read
+    steps:
+      - name: Dispatch dashboard publication
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          workflow_id="$(gh api "/repos/$GITHUB_REPOSITORY/actions/workflows" --jq '.workflows[] | select(.path == ".github/workflows/dashboard-pages.yml") | .id' 2>/dev/null || true)"
+          if [ -z "$workflow_id" ]; then
+            echo "::error::Could not resolve dashboard workflow; dashboard publication was not dispatched."
+            exit 1
+          fi
+          workflow_state="$(gh api "/repos/$GITHUB_REPOSITORY/actions/workflows/$workflow_id" --jq '.state' 2>/dev/null || echo unknown)"
+          if [ "$workflow_state" != "active" ]; then
+            echo "::warning::Dashboard workflow state is '$workflow_state'; automatic publication skipped."
+            exit 0
+          fi
+          gh api --method POST "/repos/$GITHUB_REPOSITORY/actions/workflows/$workflow_id/dispatches" -f ref=main
+          echo "[dashboard] publication dispatched after successful scan and durable-state persistence."
+
   continue-scan-loop:
     name: Continue the ten-minute scan loop
     needs: [scan, refresh-robase-prices]
