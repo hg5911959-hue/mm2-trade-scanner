@@ -2,14 +2,14 @@ from __future__ import annotations
 
 import os
 import tempfile
-import unittest
 from pathlib import Path
 from unittest.mock import patch
 
+from test_support import IsolatedDataTestCase
 from tools.state_store import atomic_write_text
 
 
-class AtomicStateStoreTests(unittest.TestCase):
+class AtomicStateStoreTests(IsolatedDataTestCase):
     def test_atomic_write_flushes_file_and_parent_directory(self):
         with tempfile.TemporaryDirectory() as directory:
             target = Path(directory) / "nested" / "scanner-state.json"
@@ -37,7 +37,3 @@ class AtomicStateStoreTests(unittest.TestCase):
                 sorted(path.name for path in Path(directory).iterdir()),
                 [target.name],
             )
-
-
-if __name__ == "__main__":
-    unittest.main()
