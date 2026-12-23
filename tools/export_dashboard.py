@@ -6,6 +6,7 @@ import hashlib
 import json
 import math
 import sqlite3
+import sys
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from typing import Any
@@ -13,7 +14,8 @@ from typing import Any
 if __package__:
     from .weapon_cash_eligibility import load_weapon_cash_eligibility_summary
 else:
-    from weapon_cash_eligibility import load_weapon_cash_eligibility_summary
+    sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+    from tools.weapon_cash_eligibility import load_weapon_cash_eligibility_summary
 
 
 def _decode_json(value: str | None, fallback: Any) -> Any:
