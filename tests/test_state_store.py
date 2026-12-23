@@ -47,7 +47,7 @@ class AtomicStateStoreTests(IsolatedDataTestCase):
                 atomic_write_text(target, "durable file contents\n")
 
             self.assertEqual(target.read_text(encoding="utf-8"), "durable file contents\n")
-            self.assertEqual(calls, 1)
+            self.assertEqual(calls, 2)
             self.assertEqual(sorted(path.name for path in Path(directory).iterdir()), [target.name])
 
     def test_atomic_write_keeps_atomic_behavior_when_directory_open_is_unsupported(self):
@@ -77,7 +77,7 @@ class AtomicStateStoreTests(IsolatedDataTestCase):
                 nonlocal calls
                 calls += 1
                 real_close(descriptor)
-                if calls == 1:
+                if calls == 2:
                     raise OSError("directory close reported an error")
 
             with patch("tools.state_store.os.close", side_effect=close_directory_then_raise):
