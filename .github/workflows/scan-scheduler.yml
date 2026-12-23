@@ -314,6 +314,18 @@ jobs:
           echo "::error::Timed out waiting for the Chroma 7D snapshot; live scan withheld rather than marking unpriced listings as processed."
 
 
+  watchdog:
+    name: Check scanner health after every scan attempt
+    needs: [scan, refresh-robase-prices]
+    if: always()
+    permissions:
+      actions: read
+      contents: read
+    uses: ./.github/workflows/watchdog.yml
+    secrets:
+      TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+      TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+
   continue-scan-loop:
     name: Continue the ten-minute scan loop
     needs: [scan, refresh-robase-prices]
