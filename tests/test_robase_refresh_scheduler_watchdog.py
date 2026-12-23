@@ -125,9 +125,14 @@ class RobaseRefreshSchedulerWatchdogTests(IsolatedDataTestCase):
 
         self.assertIn("needs: [scan, refresh-robase-prices]", dashboard_job)
         self.assertIn("needs.scan.result == 'success'", dashboard_job)
+        self.assertIn("timeout-minutes: 8", dashboard_job)
         self.assertIn("actions: write", dashboard_job)
         self.assertIn(".github/workflows/dashboard-pages.yml", dashboard_job)
         self.assertIn("actions/workflows/$workflow_id/dispatches", dashboard_job)
+        self.assertIn("actions/workflows/$workflow_id/runs?event=workflow_dispatch", dashboard_job)
+        self.assertIn("head_sha == $sha", dashboard_job)
+        self.assertIn("completed:success", dashboard_job)
+        self.assertIn("Timed out waiting for dashboard workflow", dashboard_job)
         dashboard_workflow = (ROOT / ".github/workflows/dashboard-pages.yml").read_text(encoding="utf-8")
         self.assertIn("workflow_dispatch:", dashboard_workflow)
 
