@@ -524,3 +524,34 @@ The operational limits remain unchanged: 30-second polling can miss a post that 
 - Post-merge main test run [#51213759915](https://github.com/hg5911959-hue/mm2-trade-scanner/actions/runs/51213759915) and main live scheduler run [#51213759865](https://github.com/hg5911959-hue/mm2-trade-scanner/actions/runs/51213759865) were queued/in progress at checkpoint time; do not treat either as completed evidence until their final conclusions are checked.
 - Manual production chain [#51210434152](https://github.com/hg5911959-hue/mm2-trade-scanner/actions/runs/51210434152) passed the fresh Chroma 7D and offline RBLXValue preflights, restored durable state and both required snapshots, and reached the BloxSwaps scanner step. Its scan step was still running at checkpoint time; no successful scan or Telegram delivery is claimed here.
 - Earlier scheduled live run [#51192266452](https://github.com/hg5911959-hue/mm2-trade-scanner/actions/runs/51192266452) passed its refresh preflight but failed while restoring the dedicated Chroma 7D snapshot; the scanner correctly skipped execution and persisted the failed-scan checkpoint. This remains a separate production-path issue to investigate; no stale-price scan was allowed.
+
+
+## Verified maintenance checkpoint — 2026-12-23 12:20 UTC
+
+### Merged watchdog and scheduler reliability fixes
+- PR #439 merged: `b9da51e5c3867f038824a6379cb2a49f60643118`. The watchdog rechecks active scanner workflows immediately before sending a stale-success alert, closing the active-run visibility race.
+- PR #440 merged: `e043fb4d8409ce48e6ab99de8d196dc91228494b`. Watchdog active-run grace is now 45 minutes, covering the maximum 18-minute price preflight + 20-minute scan + 5-minute persistence window.
+- PR #441 merged: `1334d0d8205b8b6edd30f9691a3f1f9ef5e13c49`. The live scheduler now runs the reusable watchdog after each scan attempt and directly dispatches dashboard publication after a successful scan and durable-state persistence. The standalone watchdog schedule and workflow_run hooks remain as backups.
+- PR #441 exact-head CI run `51330018250` passed: 1,226 tests twice, dashboard JS validation, Cloudflare fallback scheduler tests, repository Ruff, Ruff F checks, stricter typed-module Ruff, and mypy.
+- The standalone watchdog workflow had no recorded run after 10:45 UTC despite remaining active. The direct in-chain watchdog job is intended to remove dependence on that missing workflow_run/schedule delivery; verify its first live execution after the current price refresh completes.
+
+### Test and dashboard maintenance
+- Fixed a time-dependent unmatched-name test fixture: timestamps now remain inside the 14-day registry retention window. Commit `8de04298ab6a2ff1299a55ff72ddc1eb191a5167`; CI `51325365460` passed.
+- Fixed dashboard export to restore `data/robase_prices.json` from the dedicated `robase-prices` branch before export; the state branch intentionally no longer carries that duplicate snapshot. Commit `d95dd572f2073d5d98e11e444d26e0e17da0db76`; dashboard build/deploy run `51325755711` succeeded and reported 198 priced catalogue rows.
+- Main CI after the dashboard change, run `51325755571`, passed 1,225 tests twice plus dashboard JS, Cloudflare scheduler tests, Ruff, and mypy.
+- Main CI after PR #440, run `51327773774`, also passed 1,225 tests twice plus the same static checks.
+
+### Latest live scan and data
+- Price refresh run `51324855691` succeeded and published a complete 222-item snapshot at `2026-12-23T12:01:09Z`.
+- Snapshot audit: 222/222 pages verified; 198 rows have a Chroma.gg 7D price; 193 catalogue rows meet the 3-sale sample floor; 5 priced rows have only one sale and remain ineligible; 24 rows have zero 7-day sales and no price. No missing prices were guessed.
+- Live scan run `51324778676` completed successfully: 15/15 cycles, full pagination (37–39 pages / 740–780 posts per cycle), 214/214 weapon identities mapped, 8 non-weapons excluded, zero duplicate raw feed records, zero qualified opportunities, zero Telegram alerts, and zero live RBLXValue requests.
+- Durable state persisted successfully; `last_successful_scan.json` records `2026-12-23T12:09:10.125605Z`. Daily metrics then showed 730 scans, 41 alerts sent, and 0 scan failures.
+- The seven uncertain Telegram delivery IDs and all seven matching contexts remain intact. No blind resend or ledger clearing occurred.
+- Offline RBLXValue snapshot: 214 Supreme values, 212 Stability values, two missing Stability values fail closed. RBLXValue rolling-24h ledger remains 26/60 requests; preserve the 30-request reserve and make no manual/live requests.
+
+### Current in-progress operations at checkpoint
+- Main scheduler run `51328826322` is continuing its ten-minute chain after a successful scan and persistence.
+- A new Chroma refresh `51330546348` is in progress. The next scheduler run `51330488954` is waiting because the oldest item-page timestamp in the prior snapshot had aged beyond the 25-minute preflight gate. This is the intended fail-closed behavior; do not scan against that aging snapshot.
+- Main CI run `51330488908` is in progress after PR #441 merge.
+- Once the refresh completes, verify the next scan run contains both new jobs: `Check scanner health after every scan attempt` and `Publish dashboard after successful scan`. Then verify the direct watchdog and dashboard dispatch jobs succeed.
+- No known code change is permitted to weaken the 3-sale floor, Chroma.gg 7D-only cash basis, fail-closed Stability handling, zero-live-RBLXValue cash scan rule, or uncertain Telegram delivery protection.
