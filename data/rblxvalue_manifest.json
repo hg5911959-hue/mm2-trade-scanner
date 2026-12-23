@@ -9,9 +9,9 @@
     "attribution": "Supreme Values (supremevalues.com)"
   },
   "source_attribution": "Supreme Values (supremevalues.com)",
-  "dataset_last_updated": "2026-12-22 12:02:28",
-  "last_snapshot_date": "2026-12-22",
-  "last_fetched_at_utc": "2026-12-22T19:20:30.923525+00:00",
+  "dataset_last_updated": "2026-12-23 00:02:29",
+  "last_snapshot_date": "2026-12-23",
+  "last_fetched_at_utc": "2026-12-23T06:05:14.467665+00:00",
   "scheduled_runs_per_day": 2,
   "scheduled_utc_times": [
     "12:15",
@@ -22,18 +22,18 @@
     "01:15 (next day)"
   ],
   "expected_weapons": 214,
-  "history_rows": 11128,
+  "history_rows": 11342,
   "snapshot_counts": {
     "weapons": 214,
     "exactly_mapped": 214,
     "explicit_verified_aliases": 9,
-    "matched": 164,
-    "matched_missing_blended_value": 50,
+    "matched": 162,
+    "matched_missing_blended_value": 52,
     "matched_missing_supreme_value": 0,
     "missing": 0,
     "ambiguous": 0,
     "unsupported_category_or_type": 0,
-    "with_blended_value": 164,
+    "with_blended_value": 162,
     "with_supreme_value": 214,
     "with_stability": 212
   },
