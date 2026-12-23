@@ -77,7 +77,7 @@ class AtomicStateStoreTests(IsolatedDataTestCase):
                 nonlocal calls
                 calls += 1
                 real_close(descriptor)
-                if calls == 2:
+                if calls == 1:
                     raise OSError("directory close reported an error")
 
             with patch("tools.state_store.os.close", side_effect=close_directory_then_raise):
