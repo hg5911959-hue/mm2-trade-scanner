@@ -84,4 +84,4 @@ class AtomicStateStoreTests(IsolatedDataTestCase):
                 atomic_write_text(target, "state remains committed\n")
 
             self.assertEqual(target.read_text(encoding="utf-8"), "state remains committed\n")
-            self.assertEqual(calls, 2)
+            self.assertEqual(calls, 1)
