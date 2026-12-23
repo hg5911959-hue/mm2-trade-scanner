@@ -43,8 +43,9 @@ class RblxValueGuardTests(IsolatedDataTestCase):
                                   budget_path=self.budget, block_path=self.block)
         state = json.loads(self.budget.read_text())
         self.assertEqual(len(state["request_timestamps_epoch"]), guard.DAILY_REQUEST_LIMIT)
+        self.assertEqual(guard.DAILY_REQUEST_LIMIT, 30)
+        self.assertEqual(guard.HARD_DAILY_REQUEST_LIMIT, 60)
         self.assertEqual(guard.RESERVED_REQUEST_CAPACITY, 30)
-        self.assertEqual(len(state["request_timestamps_epoch"]), guard.DAILY_REQUEST_LIMIT)
 
     def test_existing_usage_above_normal_cap_blocks_without_spending_reserve(self):
         now = 1_800_000_000
