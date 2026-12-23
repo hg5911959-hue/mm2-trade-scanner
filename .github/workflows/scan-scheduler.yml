@@ -469,12 +469,12 @@ jobs:
         needs.refresh-robase-prices.result == 'success'
       }}
     runs-on: ubuntu-latest
-    timeout-minutes: 2
+    timeout-minutes: 8
     permissions:
       actions: write
       contents: read
     steps:
-      - name: Dispatch dashboard publication
+      - name: Dispatch and verify dashboard publication
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
@@ -486,8 +486,38 @@ jobs:
           fi
           workflow_state="$(gh api "/repos/$GITHUB_REPOSITORY/actions/workflows/$workflow_id" --jq '.state' 2>/dev/null || echo unknown)"
           if [ "$workflow_state" != "active" ]; then
-            echo "::warning::Dashboard workflow state is '$workflow_state'; automatic publication skipped."
-            exit 0
+            echo "::error::Dashboard workflow state is '$workflow_state'; publication cannot be verified."
+            exit 1
           fi
+          expected_sha="$(gh api "/repos/$GITHUB_REPOSITORY/commits/main" --jq '.sha')"
+          previous_run_id="$(gh api "/repos/$GITHUB_REPOSITORY/actions/workflows/$workflow_id/runs?event=workflow_dispatch&per_page=1" --jq '.workflow_runs[0].id // 0')"
+          deadline=$((SECONDS + 360))
           gh api --method POST "/repos/$GITHUB_REPOSITORY/actions/workflows/$workflow_id/dispatches" -f ref=main
-          echo "[dashboard] publication dispatched after successful scan and durable-state persistence."
+          echo "[dashboard] dispatched; waiting for workflow run on $expected_sha (previous run $previous_run_id)."
+          dashboard_run_id=""
+          while [ "$SECONDS" -lt "$deadline" ]; do
+            dashboard_run_id="$(gh api "/repos/$GITHUB_REPOSITORY/actions/workflows/$workflow_id/runs?event=workflow_dispatch&per_page=20" --jq --arg sha "$expected_sha" --argjson previous "$previous_run_id" '.workflow_runs | map(select(.id > $previous and .head_sha == $sha and .head_branch == "main")) | sort_by(.id) | last | .id // empty' 2>/dev/null || true)"
+            if [ -n "$dashboard_run_id" ]; then
+              break
+            fi
+            sleep 5
+          done
+          if [ -z "$dashboard_run_id" ]; then
+            echo "::error::Dashboard workflow dispatch was accepted but no matching run appeared."
+            exit 1
+          fi
+          echo "[dashboard] tracking workflow run $dashboard_run_id."
+          while [ "$SECONDS" -lt "$deadline" ]; do
+            run_state="$(gh api "/repos/$GITHUB_REPOSITORY/actions/runs/$dashboard_run_id" --jq '(.status // "unknown") + ":" + (.conclusion // "")' 2>/dev/null || echo unknown:)"
+            if [ "$run_state" = "completed:success" ]; then
+              echo "[dashboard] verified successful Pages build and deployment: run $dashboard_run_id."
+              exit 0
+            fi
+            if [[ "$run_state" == completed:* ]]; then
+              echo "::error::Dashboard workflow $dashboard_run_id completed with $run_state."
+              exit 1
+            fi
+            sleep 10
+          done
+          echo "::error::Timed out waiting for dashboard workflow $dashboard_run_id to deploy."
+          exit 1
