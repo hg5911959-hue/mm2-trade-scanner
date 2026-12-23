@@ -25,7 +25,13 @@ def _fsync_parent_directory(path: Path) -> None:
         except OSError:
             pass
     finally:
-        os.close(descriptor)
+        try:
+            os.close(descriptor)
+        except OSError:
+            # Directory syncing is a best-effort durability enhancement; a
+            # close error must not turn a completed atomic replacement into
+            # an apparent scanner-state write failure.
+            pass
 
 
 def atomic_write_text(path, content):
