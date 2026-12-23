@@ -177,9 +177,9 @@ class WatchdogActiveRunGraceTests(IsolatedDataTestCase):
         self.assertEqual(active_lookup.call_count, 2)
         send.assert_not_called()
 
-    def test_suppresses_alert_while_scan_and_state_persistence_can_still_be_running(self):
-        self.assertTrue(watchdog.should_suppress_stale_success(26.9, {"id": 1}))
-        self.assertFalse(watchdog.should_suppress_stale_success(27, {"id": 1}))
+    def test_suppresses_alert_for_the_full_refresh_scan_and_persistence_window(self):
+        self.assertTrue(watchdog.should_suppress_stale_success(44.9, {"id": 1}))
+        self.assertFalse(watchdog.should_suppress_stale_success(45, {"id": 1}))
 
     def test_does_not_suppress_when_no_active_scan_exists(self):
         self.assertFalse(watchdog.should_suppress_stale_success(None, None))
