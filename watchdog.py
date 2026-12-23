@@ -8,8 +8,10 @@ from urllib.request import Request
 import scanner
 
 
-# A scan may run for 20 minutes, followed by a 5-minute state-persistence job.
-ACTIVE_RUN_GRACE_MINUTES = 27
+# The live scheduler can spend up to 18 minutes waiting for a fresh price
+# snapshot, followed by a 20-minute scan and a 5-minute state-persistence job.
+# Keep the full workflow active window below the 45-minute watchdog grace.
+ACTIVE_RUN_GRACE_MINUTES = 45
 SCAN_WORKFLOW_FILES = ("scan-scheduler.yml", "scan.yml")
 
 
