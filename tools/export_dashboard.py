@@ -320,6 +320,7 @@ def build_dashboard_data(
         "priceHistory": [],
         "robaseSummary": robase_summary,
         "robaseItems": robase_items,
+        "weaponEligibility": weapon_eligibility,
     }
 
 
