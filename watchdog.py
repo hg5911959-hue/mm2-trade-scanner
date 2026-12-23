@@ -133,6 +133,17 @@ def main():
         f"completed_at={run.get('completed_at') or run.get('updated_at') or 'unknown'}"
     )
     if should_alert(age):
+        # GitHub's workflow-runs API can briefly omit a just-started scan from
+        # the first active-run listing. Recheck immediately before alerting so
+        # a scan that became visible during the success lookup is not reported
+        # as missing.
+        active_age, active_run = latest_active_scan_age_minutes(token)
+        if should_suppress_stale_success(active_age, active_run):
+            print(
+                f"[watchdog] Scan job appeared during stale check "
+                f"({active_age:.1f} minutes); suppressing stale-success alert."
+            )
+            return
         scanner.send_telegram(
             "MM2 TRADE SCANNER WATCHDOG\n"
             f"No successful scan for {age:.0f} minutes.\n"
