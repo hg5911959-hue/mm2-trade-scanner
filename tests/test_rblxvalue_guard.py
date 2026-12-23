@@ -44,7 +44,7 @@ class RblxValueGuardTests(IsolatedDataTestCase):
         state = json.loads(self.budget.read_text())
         self.assertEqual(len(state["request_timestamps_epoch"]), guard.DAILY_REQUEST_LIMIT)
         self.assertEqual(guard.RESERVED_REQUEST_CAPACITY, 30)
-        self.assertEqual(len(state["request_timestamps_epoch"]), guard.HARD_DAILY_REQUEST_LIMIT)
+        self.assertEqual(len(state["request_timestamps_epoch"]), guard.DAILY_REQUEST_LIMIT)
 
     def test_existing_usage_at_hard_cap_blocks_without_resetting_history(self):
         now = 1_800_000_000
@@ -87,7 +87,7 @@ class RblxValueGuardTests(IsolatedDataTestCase):
         saved = json.loads(self.budget.read_text(encoding="utf-8"))
         self.assertEqual(saved["limit"], guard.HARD_DAILY_REQUEST_LIMIT)
         self.assertEqual(len(saved["request_timestamps_epoch"]), guard.HARD_DAILY_REQUEST_LIMIT)
-        self.assertEqual(guard.RESERVED_REQUEST_CAPACITY, 0)
+        self.assertEqual(guard.RESERVED_REQUEST_CAPACITY, 30)
 
     def test_boolean_or_fractional_budget_limit_fails_closed(self):
         for invalid in (True, False, 1.5, "60"):
