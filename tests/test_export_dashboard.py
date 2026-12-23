@@ -223,11 +223,10 @@ class RobaseDashboardPayloadTests(IsolatedDataTestCase):
                 ],
                 cwd=repo_root, capture_output=True, text=True, check=False,
             )
-
-        self.assertEqual(result.returncode, 0, msg=result.stderr)
-        self.assertTrue(output.is_file())
-        payload = json.loads(output.read_text(encoding="utf-8"))
-        self.assertFalse(payload["weaponEligibility"]["available"])
+            self.assertEqual(result.returncode, 0, msg=result.stderr)
+            self.assertTrue(output.is_file())
+            payload = json.loads(output.read_text(encoding="utf-8"))
+            self.assertFalse(payload["weaponEligibility"]["available"])
     def test_uses_only_chroma_market_price_and_sales_7d(self):
         with tempfile.TemporaryDirectory() as tmp:
             path = Path(tmp) / "prices.json"
