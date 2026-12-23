@@ -1,4 +1,5 @@
 import unittest
+import hashlib
 import json
 import tempfile
 import sqlite3
@@ -71,7 +72,7 @@ def catalogue():
 
 
 
-def weapon_eligibility_summary():
+def weapon_eligibility_summary(snapshot_sha256):
     rows = {}
     exact_map = {}
     for index in range(222):
@@ -101,7 +102,7 @@ def weapon_eligibility_summary():
         "expected_count": 222,
         "row_count": 222,
         "items_by_slug": rows,
-        "snapshot_sha256": "a" * 64,
+        "snapshot_sha256": snapshot_sha256,
     }
     audit = {
         "expected": 214,
@@ -131,7 +132,7 @@ class RobaseDashboardPayloadTests(IsolatedDataTestCase):
             prices = root / "prices.json"
             prices.write_text(json.dumps(catalogue()), encoding="utf-8")
             eligibility = root / "weapon_cash_eligibility.json"
-            summary = weapon_eligibility_summary()
+            summary = weapon_eligibility_summary(hashlib.sha256(prices.read_bytes()).hexdigest())
             eligibility.write_text(json.dumps(summary), encoding="utf-8")
             payload = build_dashboard_data(
                 root / "missing.sqlite3", prices, eligibility
@@ -397,7 +398,7 @@ class RobaseDashboardPayloadTests(IsolatedDataTestCase):
             })
             eligibility = root / "weapon_cash_eligibility.json"
             eligibility.write_text(
-                json.dumps(weapon_eligibility_summary()), encoding="utf-8"
+                json.dumps(weapon_eligibility_summary(hashlib.sha256(prices.read_bytes()).hexdigest())), encoding="utf-8"
             )
             payload = build_dashboard_data(database, prices, eligibility)
 
