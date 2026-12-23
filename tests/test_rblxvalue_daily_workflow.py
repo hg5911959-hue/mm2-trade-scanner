@@ -36,6 +36,7 @@ class RBLXValueDailyWorkflowBudgetTests(IsolatedDataTestCase):
         self.assertIn("request_workflows", self.workflow[restore:fetch])
         self.assertIn('"limit": 30', self.workflow[restore:fetch])
         self.assertIn('RBLXVALUE_DAILY_REQUEST_LIMIT: "30"', self.workflow)
+        self.assertNotIn('RBLXVALUE_DAILY_REQUEST_LIMIT: "60"', self.workflow)
 
     def test_every_http_attempt_is_reserved_before_network_io(self):
         reserve = self.collector.index("rblxvalue_guard.reserve_request(")
