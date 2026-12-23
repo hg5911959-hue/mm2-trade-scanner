@@ -395,9 +395,15 @@ class RobaseDashboardPayloadTests(IsolatedDataTestCase):
                 "margin": 25.0,
                 "manual_review": False,
             })
-            payload = build_dashboard_data(database, prices)
+            eligibility = root / "weapon_cash_eligibility.json"
+            eligibility.write_text(
+                json.dumps(weapon_eligibility_summary()), encoding="utf-8"
+            )
+            payload = build_dashboard_data(database, prices, eligibility)
 
         self.assertTrue(payload["summary"]["historyAvailable"])
+        self.assertTrue(payload["weaponEligibility"]["available"])
+        self.assertEqual(payload["weaponEligibility"]["eligibleCount"], 211)
         self.assertEqual(payload["summary"]["trackedListings"], 1)
         self.assertEqual(payload["summary"]["opportunities7d"], 1)
         self.assertEqual(payload["opportunities"][0]["profit"], 2.5)
