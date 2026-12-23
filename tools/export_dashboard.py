@@ -10,7 +10,10 @@ from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from typing import Any
 
-from tools.weapon_cash_eligibility import load_weapon_cash_eligibility_summary
+if __package__:
+    from .weapon_cash_eligibility import load_weapon_cash_eligibility_summary
+else:
+    from weapon_cash_eligibility import load_weapon_cash_eligibility_summary
 
 
 def _decode_json(value: str | None, fallback: Any) -> Any:
