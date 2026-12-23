@@ -158,6 +158,25 @@ class WatchdogPollingWindowTests(IsolatedDataTestCase):
 
 
 class WatchdogActiveRunGraceTests(IsolatedDataTestCase):
+    def test_rechecks_active_scan_before_sending_stale_alert(self):
+        active = {"id": 456, "created_at": datetime.now(timezone.utc).isoformat()}
+        with patch.dict(os.environ, {"GITHUB_TOKEN": "test-token"}), patch(
+            "watchdog.latest_active_scan_age_minutes",
+            side_effect=[(None, None), (0.5, active)],
+        ) as active_lookup, patch(
+            "watchdog.latest_success_age_minutes",
+            return_value=(20.3, {
+                "id": 123,
+                "event": "schedule",
+                "head_branch": "main",
+                "completed_at": "2026-12-23T00:00:00Z",
+                "html_url": "https://github.com/example/run/123",
+            }),
+        ), patch("watchdog.scanner.send_telegram") as send:
+            watchdog.main()
+        self.assertEqual(active_lookup.call_count, 2)
+        send.assert_not_called()
+
     def test_suppresses_alert_while_scan_and_state_persistence_can_still_be_running(self):
         self.assertTrue(watchdog.should_suppress_stale_success(26.9, {"id": 1}))
         self.assertFalse(watchdog.should_suppress_stale_success(27, {"id": 1}))
