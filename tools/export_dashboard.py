@@ -2,12 +2,15 @@
 from __future__ import annotations
 
 import argparse
+import hashlib
 import json
 import math
 import sqlite3
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from typing import Any
+
+from tools.weapon_cash_eligibility import load_weapon_cash_eligibility_summary
 
 
 def _decode_json(value: str | None, fallback: Any) -> Any:
@@ -185,10 +188,57 @@ def _robase_dashboard_payload(catalogue_path: str | Path) -> tuple[dict[str, Any
     }
     return summary, clean
 
-def build_dashboard_data(db_path: str | Path, robase_path: str | Path | None = None) -> dict[str, Any]:
+def _weapon_eligibility_payload(
+    path: str | Path,
+    robase_path: str | Path,
+) -> dict[str, Any]:
+    summary = load_weapon_cash_eligibility_summary(path)
+    if summary is None:
+        return {
+            "available": False, "weaponCount": 214, "eligibleCount": None,
+            "ineligibleCount": None, "nonWeaponCount": 8, "reasonCounts": {},
+            "generatedAt": None,
+        }
+    try:
+        current_snapshot_hash = hashlib.sha256(
+            Path(robase_path).read_bytes()
+        ).hexdigest()
+    except OSError:
+        return {
+            "available": False, "weaponCount": 214, "eligibleCount": None,
+            "ineligibleCount": None, "nonWeaponCount": 8, "reasonCounts": {},
+            "generatedAt": None,
+        }
+    if summary["source_snapshot_sha256"] != current_snapshot_hash:
+        return {
+            "available": False, "weaponCount": 214, "eligibleCount": None,
+            "ineligibleCount": None, "nonWeaponCount": 8, "reasonCounts": {},
+            "generatedAt": None,
+        }
+    return {
+        "available": True,
+        "weaponCount": summary["weapon_count"],
+        "eligibleCount": summary["eligible_count"],
+        "ineligibleCount": summary["ineligible_count"],
+        "nonWeaponCount": summary["non_weapon_count"],
+        "reasonCounts": dict(summary["reason_counts"]),
+        "generatedAt": summary["generated_at_utc"],
+    }
+
+
+def build_dashboard_data(
+    db_path: str | Path,
+    robase_path: str | Path | None = None,
+    weapon_eligibility_path: str | Path | None = None,
+) -> dict[str, Any]:
     path = Path(db_path)
     generated = datetime.now(UTC).isoformat()
     robase_summary, robase_items = _robase_dashboard_payload(robase_path or "data/robase_prices.json")
+    robase_snapshot_path = robase_path or "data/robase_prices.json"
+    weapon_eligibility = _weapon_eligibility_payload(
+        weapon_eligibility_path or "data/weapon_cash_eligibility.json",
+        robase_snapshot_path,
+    )
     empty = {
         "generatedAt": generated,
         "summary": {
@@ -202,6 +252,7 @@ def build_dashboard_data(db_path: str | Path, robase_path: str | Path | None = N
         "priceHistory": [],
         "robaseSummary": robase_summary,
         "robaseItems": robase_items,
+        "weaponEligibility": weapon_eligibility,
     }
     if not path.exists():
         return empty
@@ -291,6 +342,7 @@ def build_dashboard_data(db_path: str | Path, robase_path: str | Path | None = N
         "priceHistory": [],
         "robaseSummary": robase_summary,
         "robaseItems": robase_items,
+        "weaponEligibility": weapon_eligibility,
     }
 
 
@@ -299,10 +351,11 @@ def main() -> None:
     parser.add_argument("--database", default="data/public_dashboard_history.sqlite3")
     parser.add_argument("--output", default="public/dashboard-data.json")
     parser.add_argument("--robase-catalogue", default="data/robase_prices.json")
+    parser.add_argument("--weapon-eligibility", default="data/weapon_cash_eligibility.json")
     args = parser.parse_args()
     output = Path(args.output)
     output.parent.mkdir(parents=True, exist_ok=True)
-    payload = build_dashboard_data(args.database, args.robase_catalogue)
+    payload = build_dashboard_data(args.database, args.robase_catalogue, args.weapon_eligibility)
     temporary = output.with_name(output.name + ".tmp")
     temporary.write_text(json.dumps(payload, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     temporary.replace(output)
@@ -310,6 +363,7 @@ def main() -> None:
         f"[dashboard-export] listings={payload['summary']['trackedListings']} "
         f"opportunities={payload['summary']['opportunities7d']} "
         f"tracked_items={payload['summary']['trackedItems']} "
+        f"eligible_weapons={payload['weaponEligibility']['eligibleCount']} "
         f"discord_private_records=excluded output={output}"
     )
 
