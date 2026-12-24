@@ -28,9 +28,11 @@
     1798092634.7702034,
     1798092637.0510492,
     1798092639.4195867,
-    1798092641.7075102
+    1798092641.7075102,
+    1798137866.8014164
   ],
   "request_workflows": [
+    "RBLXValue Daily Weapon History",
     "RBLXValue Daily Weapon History",
     "RBLXValue Daily Weapon History",
     "RBLXValue Daily Weapon History",
@@ -59,7 +61,7 @@
     "RBLXValue Daily Weapon History"
   ],
   "request_counts_by_workflow": {
-    "RBLXValue Daily Weapon History": 26
+    "RBLXValue Daily Weapon History": 27
   },
-  "updated_at_utc": "2026-12-24T06:10:41.707510+00:00"
+  "updated_at_utc": "2026-12-24T18:44:26.801416+00:00"
 }
