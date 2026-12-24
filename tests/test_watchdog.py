@@ -9,6 +9,9 @@ from unittest.mock import patch
 import watchdog
 
 
+TEST_REPOSITORY_ROOT = Path(__file__).resolve().parents[1]
+
+
 class WatchdogRepositoryTests(IsolatedDataTestCase):
     def test_active_run_lookup_checks_running_and_queued_scans(self):
         now = datetime.now(timezone.utc).isoformat().replace("+00:00", "Z")
@@ -146,7 +149,7 @@ class WatchdogRepositoryTests(IsolatedDataTestCase):
 
 class WatchdogPollingWindowTests(IsolatedDataTestCase):
     def test_workflow_run_checks_out_current_mainline_watchdog_code(self):
-        workflow = (Path(__file__).resolve().parents[1] / ".github/workflows/watchdog.yml").read_text(encoding="utf-8")
+        workflow = (TEST_REPOSITORY_ROOT / ".github/workflows/watchdog.yml").read_text(encoding="utf-8")
         self.assertRegex(
             workflow,
             r"(?ms)- name: Check out current mainline watchdog code\n"
