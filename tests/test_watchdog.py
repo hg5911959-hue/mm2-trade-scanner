@@ -146,15 +146,17 @@ class WatchdogRepositoryTests(IsolatedDataTestCase):
 class WatchdogPollingWindowTests(IsolatedDataTestCase):
     def test_stale_threshold_matches_faster_scan_schedule(self):
         self.assertFalse(watchdog.should_alert(19.9))
-        self.assertTrue(watchdog.should_alert(20))
-        self.assertTrue(watchdog.should_alert(24.9))
-        self.assertFalse(watchdog.should_alert(25))
-
-    def test_stale_alert_retries_after_active_run_suppression(self):
+        self.assertFalse(watchdog.should_alert(20))
+        self.assertFalse(watchdog.should_alert(24.9))
+        self.assertFalse(watchdog.should_alert(29.9))
         self.assertTrue(watchdog.should_alert(30))
         self.assertTrue(watchdog.should_alert(34.9))
         self.assertFalse(watchdog.should_alert(35))
+
+    def test_stale_alert_retries_after_active_run_suppression(self):
         self.assertTrue(watchdog.should_alert(60))
+        self.assertTrue(watchdog.should_alert(64.9))
+        self.assertFalse(watchdog.should_alert(65))
 
 
 class WatchdogActiveRunGraceTests(IsolatedDataTestCase):
@@ -165,7 +167,7 @@ class WatchdogActiveRunGraceTests(IsolatedDataTestCase):
             side_effect=[(None, None), (0.5, active)],
         ) as active_lookup, patch(
             "watchdog.latest_success_age_minutes",
-            return_value=(20.3, {
+            return_value=(30.3, {
                 "id": 123,
                 "event": "schedule",
                 "head_branch": "main",
@@ -187,4 +189,3 @@ class WatchdogActiveRunGraceTests(IsolatedDataTestCase):
 
 if __name__ == "__main__":
     unittest.main()
-
