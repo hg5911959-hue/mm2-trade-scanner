@@ -146,7 +146,7 @@ class WatchdogRepositoryTests(IsolatedDataTestCase):
 
 class WatchdogPollingWindowTests(IsolatedDataTestCase):
     def test_workflow_run_checks_out_current_mainline_watchdog_code(self):
-        workflow = Path(".github/workflows/watchdog.yml").read_text(encoding="utf-8")
+        workflow = (Path(__file__).resolve().parents[1] / ".github/workflows/watchdog.yml").read_text(encoding="utf-8")
         self.assertRegex(
             workflow,
             r"(?ms)- name: Check out current mainline watchdog code\n"
