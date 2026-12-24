@@ -8,6 +8,9 @@ from urllib.request import Request
 import scanner
 
 
+# Recovery dispatch is eligible at 25 minutes and the watchdog polls every
+# five minutes. Alert at 30 minutes so the recovery check gets its first chance.
+STALE_ALERT_THRESHOLD_MINUTES = 30
 # The live scheduler can spend up to 18 minutes waiting for a fresh price
 # snapshot, followed by a 20-minute scan and a 5-minute state-persistence job.
 # Keep the full workflow active window below the 45-minute watchdog grace.
@@ -15,8 +18,8 @@ ACTIVE_RUN_GRACE_MINUTES = 45
 SCAN_WORKFLOW_FILES = ("scan-scheduler.yml", "scan.yml")
 
 
-def should_alert(age, threshold=20, interval=5, reminder=30):
-    """Alert at the threshold, then every reminder window while scans stay stale."""
+def should_alert(age, threshold=STALE_ALERT_THRESHOLD_MINUTES, interval=5, reminder=30):
+    """Alert after the recovery window, then every reminder window while stale."""
     return (
         threshold <= age < threshold + interval
         or (age >= reminder and age % reminder < interval)
