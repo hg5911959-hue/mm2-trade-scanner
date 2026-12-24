@@ -989,9 +989,12 @@ class ReliabilityTests(IsolatedDataTestCase):
 
     def test_watchdog_should_alert_windows(self):
         self.assertFalse(watchdog.should_alert(19))
-        self.assertTrue(watchdog.should_alert(20))
-        self.assertTrue(watchdog.should_alert(24))
-        self.assertFalse(watchdog.should_alert(25))
+        self.assertFalse(watchdog.should_alert(20))
+        self.assertFalse(watchdog.should_alert(24))
+        self.assertFalse(watchdog.should_alert(29))
+        self.assertTrue(watchdog.should_alert(30))
+        self.assertTrue(watchdog.should_alert(34))
+        self.assertFalse(watchdog.should_alert(35))
         self.assertTrue(watchdog.should_alert(360))
         self.assertFalse(watchdog.should_alert(380))
 
