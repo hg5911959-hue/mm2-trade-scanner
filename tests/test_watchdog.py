@@ -149,9 +149,9 @@ class WatchdogPollingWindowTests(IsolatedDataTestCase):
         workflow = Path(".github/workflows/watchdog.yml").read_text(encoding="utf-8")
         self.assertRegex(
             workflow,
-            r"(?ms)- name: Check out current mainline watchdog code\\n"
-            r"\\s+uses: actions/checkout@[^\\n]+\\n"
-            r"\\s+with:\\n\\s+ref: main(?:\\n|$)",
+            r"(?ms)- name: Check out current mainline watchdog code\n"
+            r"\s+uses: actions/checkout@[^\n]+\n"
+            r"\s+with:\n\s+ref: main(?:\n|$)",
         )
 
     def test_stale_threshold_matches_faster_scan_schedule(self):
