@@ -1,6 +1,7 @@
 import json
 import os
 import unittest
+from pathlib import Path
 from test_support import IsolatedDataTestCase
 from datetime import datetime, timezone
 from unittest.mock import patch
@@ -144,6 +145,15 @@ class WatchdogRepositoryTests(IsolatedDataTestCase):
 
 
 class WatchdogPollingWindowTests(IsolatedDataTestCase):
+    def test_workflow_run_checks_out_current_mainline_watchdog_code(self):
+        workflow = Path(".github/workflows/watchdog.yml").read_text(encoding="utf-8")
+        self.assertRegex(
+            workflow,
+            r"(?ms)- name: Check out current mainline watchdog code\\n"
+            r"\\s+uses: actions/checkout@[^\\n]+\\n"
+            r"\\s+with:\\n\\s+ref: main(?:\\n|$)",
+        )
+
     def test_stale_threshold_matches_faster_scan_schedule(self):
         self.assertFalse(watchdog.should_alert(19.9))
         self.assertFalse(watchdog.should_alert(20))
