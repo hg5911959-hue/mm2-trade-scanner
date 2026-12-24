@@ -636,3 +636,14 @@ The operational limits remain unchanged: 30-second polling can miss a post that 
 - Independent Cloudflare Worker scheduling is still not deployed. GitHub-side watchdog coverage is improved, but cannot guarantee wake-up if GitHub starts no workflow.
 - Finite feed pagination and 30-second polling do not establish a mathematical zero-miss guarantee. Incomplete pagination remains fail-closed.
 - Keep all trading rules unchanged: Chroma.gg Price (7d) only for Cash, at least three completed sales, at least $2 conservative profit, same-offer Supreme non-loss, received-side Stability floor, missing Stability fails closed, zero live RBLXValue calls in Cash mode, and all uncertain-delivery protections.
+
+
+## Watchdog recovery-window alignment — 2026-12-24 02:06 Algeria / 01:06 UTC
+
+- The stale-success alert threshold is now **30 minutes**, aligned after the scanner scheduler's automatic recovery eligibility at 25 minutes. This leaves one five-minute watchdog polling interval for recovery to begin before the user-facing stale alert.
+- Active or queued scan suppression remains **45 minutes** to cover the configured Chroma refresh, scanner runtime, and state persistence window. Recovery cooldowns and manual-disable safeguards were not changed.
+- Updated both tests/test_watchdog.py and the legacy watchdog assertions in tests/test_parser.py so the full suite agrees on the 30-minute threshold and five-minute alert window.
+- Main commits: 53ef8d3 (watchdog threshold), fc424c4 (dedicated tests), and 298aed9 (legacy regression test correction).
+- The first CI run exposed the stale legacy assertion (should_alert(20)); it failed as expected and was corrected. The subsequent main CI run [#51478853909](https://github.com/hg5911959-hue/mm2-trade-scanner/actions/runs/51478853909) passed **1,233 tests twice**, dashboard JavaScript, Cloudflare fallback scheduler tests, repository-wide Ruff, strict typed-module Ruff, and mypy. The test suite verified that data/ remained untouched.
+- Production scanner chain [#51476206118](https://github.com/hg5911959-hue/mm2-trade-scanner/actions/runs/51476206118) passed both freshness preflights and restored the durable state, Chroma 7D snapshot, and offline RBLXValue reference snapshot. Its BloxSwaps scan job was still running at this checkpoint; do not claim scan completion, state persistence, or Telegram delivery until the remaining jobs finish.
+- No cash eligibility, pricing, Supreme/Stability, RBLXValue request-budget, Telegram deduplication, or uncertain-delivery behavior was changed. All quarantined delivery state remains protected.
