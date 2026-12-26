@@ -1,18 +1,12 @@
 {
   "schema_version": 1,
   "last_warned": {
-    "utc_date": "2026-12-24",
-    "bucket": 90,
-    "sent_at_utc": "2026-12-24T18:44:58.689415+00:00",
-    "message_id": 14611,
-    "requests_used": 27
-  },
-  "pending": {
-    "status": "pending",
     "utc_date": "2026-12-26",
     "bucket": 90,
-    "requests_used": 27,
-    "attempted_at_utc": "2026-12-26T05:58:11.483060+00:00"
+    "sent_at_utc": "2026-12-26T05:58:11.483060+00:00",
+    "message_id": 14915,
+    "requests_used": 27
   },
+  "pending": null,
   "last_failure": null
 }
