@@ -188,6 +188,57 @@ jobs:
             exit 0
           fi
 
+          # Do not repeatedly dispatch a live scanner that its own preflight must reject.
+          # This is read-only: it checks the shared archive and never touches the API budget.
+          encoded="$RUNNER_TEMP/rblxvalue-latest.b64"
+          snapshot="$RUNNER_TEMP/rblxvalue-latest.json"
+          if ! gh api "/repos/$GITHUB_REPOSITORY/contents/data/rblxvalue_latest.json?ref=robase-daily-history" --jq '.content' > "$encoded"; then
+            echo "[recovery] offline RBLXValue snapshot unavailable; live scan dispatch suppressed."
+            exit 0
+          fi
+          if ! base64 --decode "$encoded" > "$snapshot" 2>/dev/null; then
+            echo "[recovery] offline RBLXValue snapshot could not be decoded; live scan dispatch suppressed."
+            exit 0
+          fi
+          if ! python - "$snapshot" <<'PY'
+          import json
+          import sys
+          from datetime import datetime, timezone
+          from pathlib import Path
+
+          try:
+              data = json.loads(Path(sys.argv[1]).read_text(encoding="utf-8"))
+              if not isinstance(data, dict) or data.get("schema_version") != 1:
+                  raise ValueError("unsupported snapshot schema")
+              if data.get("source") != "RBLXValue official API v2":
+                  raise ValueError("snapshot source is not the official API")
+              if data.get("expected_weapons") != 214:
+                  raise ValueError("snapshot does not cover exactly 214 weapons")
+              rows = data.get("items")
+              if not isinstance(rows, list) or len(rows) != 214:
+                  raise ValueError("snapshot does not contain exactly 214 weapon rows")
+              fields = data.get("source_fields") or {}
+              if fields.get("value_source_b") != (
+                  "Supreme Values (exclusive item-value source; used only for the non-loss "
+                  "eligibility gate, never for USD cash pricing or profit)"
+              ) or fields.get("stability") != "RBLXValue":
+                  raise ValueError("snapshot source attribution is invalid")
+              fetched_raw = str(data.get("fetched_at_utc") or "").strip()
+              fetched = datetime.fromisoformat(fetched_raw.replace("Z", "+00:00"))
+              if fetched.tzinfo is None or fetched.utcoffset() is None:
+                  raise ValueError("snapshot timestamp is not timezone-aware")
+              age = (datetime.now(timezone.utc) - fetched.astimezone(timezone.utc)).total_seconds()
+              if age < -300 or age > 36 * 60 * 60:
+                  raise ValueError(f"snapshot is stale or future-dated ({age:.0f}s)")
+          except (OSError, ValueError, TypeError, KeyError) as exc:
+              print(f"[recovery] offline RBLXValue snapshot is not safe for live scanning: {exc}")
+              raise SystemExit(1) from exc
+          PY
+          then
+            echo "[recovery] offline RBLXValue snapshot is stale or invalid; live scan dispatch suppressed."
+            exit 0
+          fi
+
           # Use the REST dispatch endpoint: unlike `gh workflow run`, this
           # does not require a checked-out local git repository in the runner.
           gh api --method POST \
