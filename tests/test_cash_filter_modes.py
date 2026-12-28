@@ -425,5 +425,45 @@ class DisabledScanIntegrationTests(IsolatedDataTestCase):
         self.assertNotRegex(sent[0].casefold(), r"cash|usd|\\$")
 
 
+class OfflineCashValuationSourceTests(IsolatedDataTestCase):
+    def test_live_cash_mode_loads_offline_supreme_snapshot_without_rblxvalue_requests(self):
+        from tools.scan_modes import ScanModes
+
+        modes = ScanModes(
+            daily_shadow_mode=False,
+            value_profit_shadow_mode=False,
+            dry_run=False,
+            testing_mode=False,
+            force_dry_run=False,
+        )
+        offline_values = {"Laser": {"variants": [{"value": 12, "stability": "Stable"}]}}
+        cash_catalog = {"items_by_slug": {}, "bloxswaps_exact_map": {}}
+        with contextlib.ExitStack() as stack:
+            stack.enter_context(patch.object(scanner, "CASH_FILTER", True))
+            snapshot_loader = stack.enter_context(patch.object(
+                scanner, "load_values_from_snapshot",
+                return_value=(offline_values, {
+                    "snapshot_date": "2026-12-27",
+                    "fetched_at_utc": "2026-12-27T12:00:00Z",
+                }),
+            ))
+            stack.enter_context(patch.object(
+                scanner, "api_get_json",
+                side_effect=AssertionError("cash mode must never make live RBLXValue requests"),
+            ))
+            stack.enter_context(patch.object(
+                scanner, "_load_cash_market_catalog", return_value=(cash_catalog, False)
+            ))
+            stack.enter_context(patch.object(
+                scanner, "load_telegram_market_info", return_value=({}, {"items": 1})
+            ))
+            result = scanner._load_scan_market_data(modes)
+
+        snapshot_loader.assert_called_once()
+        self.assertIs(result.values, offline_values)
+        self.assertIs(result.cash_catalog, cash_catalog)
+        self.assertEqual(result.supreme_snapshot_date, "2026-12-27")
+
+
 if __name__ == "__main__":
     unittest.main()
