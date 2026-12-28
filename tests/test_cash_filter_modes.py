@@ -464,6 +464,50 @@ class OfflineCashValuationSourceTests(IsolatedDataTestCase):
         self.assertIs(result.cash_catalog, cash_catalog)
         self.assertEqual(result.supreme_snapshot_date, "2026-12-27")
 
+    def test_missing_informational_telegram_sidecar_does_not_block_live_cash_scan(self):
+        from tools.scan_modes import ScanModes
+
+        modes = ScanModes(
+            daily_shadow_mode=False,
+            value_profit_shadow_mode=False,
+            dry_run=False,
+            testing_mode=False,
+            force_dry_run=False,
+        )
+        offline_values = {"Laser": {"variants": [{"value": 12, "stability": "Stable"}]}}
+        cash_catalog = {"items_by_slug": {}, "bloxswaps_exact_map": {}}
+        with contextlib.ExitStack() as stack:
+            stack.enter_context(patch.object(scanner, "CASH_FILTER", True))
+            stack.enter_context(patch.object(
+                scanner, "load_values_from_snapshot",
+                return_value=(offline_values, {
+                    "snapshot_date": "2026-12-27",
+                    "fetched_at_utc": "2026-12-27T12:00:00Z",
+                }),
+            ))
+            stack.enter_context(patch.object(
+                scanner, "api_get_json",
+                side_effect=AssertionError("cash mode must never make live RBLXValue requests"),
+            ))
+            stack.enter_context(patch.object(
+                scanner, "_load_cash_market_catalog", return_value=(cash_catalog, False)
+            ))
+            stack.enter_context(patch.object(
+                scanner, "load_telegram_market_info",
+                side_effect=RuntimeError("optional informational archive unavailable"),
+            ))
+            output = io.StringIO()
+            with contextlib.redirect_stdout(output):
+                result = scanner._load_scan_market_data(modes)
+
+        self.assertIs(result.values, offline_values)
+        self.assertIs(result.cash_catalog, cash_catalog)
+        self.assertEqual(result.telegram_market_info, {})
+        self.assertIn(
+            "[telegram-market-info] unavailable; alerts continue unchanged; reason=RuntimeError",
+            output.getvalue(),
+        )
+
 
 if __name__ == "__main__":
     unittest.main()
