@@ -647,5 +647,19 @@ class WorkflowReliabilityTests(IsolatedDataTestCase):
             scheduler,
         )
 
+
+    def test_rblxvalue_ad_renewal_only_clears_confirmed_http_403_breaker(self):
+        workflow = (ROOT / ".github/workflows/rblxvalue-daily-history.yml").read_text(encoding="utf-8")
+        step = workflow.split(
+            "      - name: Clear HTTP 403 breaker after confirmed manual ad renewal", 1
+        )[1].split("      - name:", 1)[0]
+        self.assertIn("github.event_name == 'workflow_dispatch' && inputs.confirm_ad_renewal", step)
+        self.assertIn('state.get("schema_version") not in (2, 3)', step)
+        self.assertIn('state.get("reason") != "HTTP 403"', step)
+        self.assertIn('path.unlink()', step)
+        self.assertNotIn("rblxvalue_request_budget.json", step)
+        self.assertIn("Rolling request budget is preserved", step)
+
+
 if __name__ == "__main__":
     unittest.main()
