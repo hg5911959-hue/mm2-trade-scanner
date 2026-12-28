@@ -63,6 +63,8 @@ jobs:
       }}
     runs-on: ubuntu-latest
     timeout-minutes: 18
+    outputs:
+      rblx_snapshot_fresh: ${{ steps.rblx-snapshot-gate.outputs.fresh }}
     concurrency:
       group: robase-refresh-dispatch
       cancel-in-progress: false
@@ -121,6 +123,7 @@ jobs:
           done
 
       - name: Require a fresh offline RBLXValue Supreme snapshot before live scan
+        id: rblx-snapshot-gate
         env:
           GH_TOKEN: ${{ github.token }}
         shell: bash
@@ -180,6 +183,7 @@ jobs:
               "no live API request made."
           )
           PY
+          echo "fresh=true" >> "$GITHUB_OUTPUT"
 
       - name: Ensure a fresh published chromas.gg 7D snapshot is available
         env:
@@ -324,6 +328,7 @@ jobs:
           needs.scan.result == 'success' ||
           (
             needs.refresh-robase-prices.result == 'failure' &&
+            needs.refresh-robase-prices.outputs.rblx_snapshot_fresh == 'true' &&
             needs.scan.result == 'skipped'
           )
         ) &&
