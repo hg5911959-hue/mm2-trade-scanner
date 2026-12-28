@@ -186,6 +186,9 @@ class WorkflowReliabilityTests(IsolatedDataTestCase):
         self.assertIn("snapshot is older than 25 minutes", price_gate)
         self.assertIn("if check_snapshot 900; then", price_gate)
         self.assertIn("needs.refresh-robase-prices.result == 'failure'", scheduler)
+        self.assertIn("needs.refresh-robase-prices.outputs.rblx_snapshot_fresh == 'true'", scheduler)
+        self.assertIn("id: rblx-snapshot-gate", scheduler)
+        self.assertIn('echo "fresh=true" >> "$GITHUB_OUTPUT"', scheduler)
         self.assertIn("needs.scan.result == 'skipped'", scheduler)
 
     def test_public_dashboard_history_is_persisted_and_exported_separately(self):
