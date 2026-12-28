@@ -163,3 +163,24 @@ class RobaseRefreshSchedulerWatchdogTests(IsolatedDataTestCase):
         self.assertIn("refusing to dispatch another scan", continuation)
         self.assertIn("cancel endpoint failed; trying force-cancel", refresh_job)
         self.assertIn("cancel endpoint failed; trying force-cancel", continuation)
+
+    def test_watchdog_does_not_dispatch_live_scan_when_offline_rblx_snapshot_is_stale(self):
+        workflow = (ROOT / ".github/workflows/watchdog-scheduler.yml").read_text(encoding="utf-8")
+        recovery = workflow.split("  recover-stale-scan:", 1)[1].split(
+            "  recover-stale-rblxvalue-history:", 1
+        )[0]
+
+        self.assertIn(
+            "contents/data/rblxvalue_latest.json?ref=robase-daily-history",
+            recovery,
+        )
+        self.assertIn("schema_version", recovery)
+        self.assertIn("expected_weapons", recovery)
+        self.assertIn("fetched_at_utc", recovery)
+        self.assertIn("36 * 60 * 60", recovery)
+        self.assertIn("live scan dispatch suppressed", recovery)
+        self.assertLess(
+            recovery.index("offline RBLXValue snapshot unavailable"),
+            recovery.index("actions/workflows/$workflow_id/dispatches"),
+        )
+        self.assertNotIn("RBLXVALUE_API_KEY", recovery)
