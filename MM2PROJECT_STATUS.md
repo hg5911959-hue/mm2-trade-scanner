@@ -1,8 +1,19 @@
 # MM2 Market Intelligence — canonical resume checkpoint
 
-**Updated:** 2026-12-16 11:27 Algeria / 2026-12-16 10:27 UTC
+**Updated:** 2026-12-28 01:34 Algeria / 00:34 UTC
 **Repository:** `hg5911959-hue/mm2-trade-scanner`  
-**Main SHA at this checkpoint:** `149a4eda9a4eebd304fabe9fd16d4f020136f8c6`
+**Main SHA before this checkpoint update:** `756127d2437f4043233f2012448a04e1be337bed`
+
+
+## Current operational state — 2026-12-28 00:34 UTC
+
+- **Scanner recovery is not verified.** Latest scheduled scan [#52195741011](https://github.com/hg5911959-hue/mm2-trade-scanner/actions/runs/52195741011) correctly failed closed at the RBLXValue offline-snapshot gate: the snapshot on `robase-daily-history` is still from `2026-12-26T05:57:24.966109Z`, has 214 mapped weapon rows, 214 Supreme values, and 212 Stability values, and is older than the 36-hour maximum. No Chroma refresh, live scan, or Telegram trade alert ran in that chain.
+- RBLXValue breaker state: schema-v3 HTTP 403, automatically blocked until `2026-12-28T06:04:33Z`. The user confirmed viewing the provider ad, but the manual `workflow_dispatch` with `confirm_ad_renewal=true` remains unexecuted. Do not clear the breaker outside that guarded workflow step.
+- Rolling request budget at last ledger inspection: 2 timestamps in the rolling 24-hour window; 28/30 normal requests remain. The 30-request hard reserve is untouched. Automatic recovery watchdog correctly refused a full refresh dispatch because it requires 30 available routine requests. Never reset or bypass the ledger.
+- The scheduler retry guard is live on main. It exposes `rblx_snapshot_fresh=true` only after the offline RBLXValue freshness gate passes, and requires that output before continuing a refresh-failure loop. Production run #52195741011 confirms the stale snapshot is still rejected; the guard prevents futile retry chaining.
+- The main CI run [#52195673983](https://github.com/hg5911959-hue/mm2-trade-scanner/actions/runs/52195673983) passed on commit `756127d`; run [#52195328224](https://github.com/hg5911959-hue/mm2-trade-scanner/actions/runs/52195328224) also passed 1,234 tests twice plus Ruff, mypy, dashboard JavaScript, and Cloudflare fallback scheduler checks.
+- **Watchdog checkout fix is now production-verified.** Workflow-run watchdog [#52195424255](https://github.com/hg5911959-hue/mm2-trade-scanner/actions/runs/52195424255) executed `.github/workflows/watchdog.yml@refs/heads/main` at commit `52610b4`, not the upstream scanner's old SHA. It correctly detected the last successful scan was 393.6 minutes old and sent a stale-scan alert. This was a genuine prolonged scan outage, not the earlier false positive caused by the 20-minute threshold and stale checkout.
+- No trade valuation gates, Chroma 7D price rules, Supreme non-loss rules, Stability floor, Telegram deduplication, or uncertain-delivery records were modified by the scheduler retry fix or this documentation update.
 
 ## Non-regression rules
 
@@ -13,7 +24,7 @@
 - RBLXValue cap: at most 60 HTTP attempts per rolling 24h across all workflows, including retries. No reserve is subtracted. Never reset the ledger or bypass its persisted count.
 - Never guess missing, expired, unmapped, unsupported, or under-sampled prices. Exact catalogue: 222 items (214 weapons; 8 non-weapons excluded).
 - Qualified Cash alerts are immediate and individual.
-- Preserve every persisted uncertain Telegram delivery and its context; never clear or blind-resend. The current durable state branch contains seven quarantined IDs and their contexts; preserve all seven until individually verified.
+- Preserve every persisted uncertain Telegram delivery and its context; never clear or blind-resend. The latest verified production checkpoint records nine quarantined Telegram deliveries; preserve all nine until individually verified.
 - Preserve exact identity, quantities, dedupe, pagination, and failed-scan safeguards.
 - No secrets in repo, workflow YAML, URLs, logs, or chat. No paid services. Do not deliberately break a live scan.
 
