@@ -114,7 +114,7 @@ class RblxValueGuardTests(IsolatedDataTestCase):
         saved = json.loads(self.budget.read_text(encoding="utf-8"))
         self.assertEqual(saved["limit"], guard.HARD_DAILY_REQUEST_LIMIT)
         self.assertEqual(len(saved["request_timestamps_epoch"]), guard.HARD_DAILY_REQUEST_LIMIT)
-        self.assertEqual(guard.RESERVED_REQUEST_CAPACITY, 30)
+        self.assertEqual(guard.RESERVED_REQUEST_CAPACITY, 0)
 
     def test_boolean_or_fractional_budget_limit_fails_closed(self):
         for invalid in (True, False, 1.5, "60"):
