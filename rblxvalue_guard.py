@@ -18,8 +18,10 @@ from tools.scanner_config import CONFIG
 BUDGET_FILE = Path("data/rblxvalue_request_budget.json")
 BLOCK_FILE = Path("data/api_key_blocked.json")
 HARD_DAILY_REQUEST_LIMIT = 60
-RESERVED_REQUEST_CAPACITY = 30
-NORMAL_DAILY_REQUEST_LIMIT = HARD_DAILY_REQUEST_LIMIT - RESERVED_REQUEST_CAPACITY
+# The owner-approved routine rolling 24-hour budget now uses the full 60 requests.
+# No hidden reserve remains; the hard cap and routine cap are the same.
+RESERVED_REQUEST_CAPACITY = 0
+NORMAL_DAILY_REQUEST_LIMIT = HARD_DAILY_REQUEST_LIMIT
 DAILY_REQUEST_LIMIT = min(
     NORMAL_DAILY_REQUEST_LIMIT,
     CONFIG.rblxvalue_daily_request_limit,
