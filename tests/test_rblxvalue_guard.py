@@ -43,11 +43,11 @@ class RblxValueGuardTests(IsolatedDataTestCase):
                                   budget_path=self.budget, block_path=self.block)
         state = json.loads(self.budget.read_text())
         self.assertEqual(len(state["request_timestamps_epoch"]), guard.DAILY_REQUEST_LIMIT)
-        self.assertEqual(guard.DAILY_REQUEST_LIMIT, 30)
+        self.assertEqual(guard.DAILY_REQUEST_LIMIT, 60)
         self.assertEqual(guard.HARD_DAILY_REQUEST_LIMIT, 60)
-        self.assertEqual(guard.RESERVED_REQUEST_CAPACITY, 30)
+        self.assertEqual(guard.RESERVED_REQUEST_CAPACITY, 0)
 
-    def test_existing_usage_above_normal_cap_blocks_without_spending_reserve(self):
+    def test_existing_usage_below_60_request_cap_allows_collection_without_resetting_history(self):
         now = 1_800_000_000
         timestamps = [now - 1000 + index for index in range(39)]
         workflows = ["RBLXValue Daily Weapon History"] * len(timestamps)
@@ -61,16 +61,17 @@ class RblxValueGuardTests(IsolatedDataTestCase):
             "updated_at_utc": time.strftime("%Y-%m-%dT%H:%M:%S+00:00", time.gmtime(now)),
         }), encoding="utf-8")
 
-        with self.assertRaises(guard.RblxValueBudgetExceeded):
-            guard.reserve_request(
-                now=now, key="rbx_test_key", budget_path=self.budget, block_path=self.block,
-            )
+        count = guard.reserve_request(
+            now=now, key="rbx_test_key", budget_path=self.budget, block_path=self.block,
+        )
 
         saved = json.loads(self.budget.read_text(encoding="utf-8"))
-        self.assertEqual(saved["request_timestamps_epoch"], timestamps)
-        self.assertEqual(saved["request_workflows"], workflows)
-        self.assertEqual(saved["limit"], guard.DAILY_REQUEST_LIMIT)
-        self.assertEqual(guard.RESERVED_REQUEST_CAPACITY, 30)
+        self.assertEqual(count, 40)
+        self.assertEqual(saved["request_timestamps_epoch"][:-1], timestamps)
+        self.assertEqual(saved["request_workflows"][:-1], workflows)
+        self.assertEqual(saved["limit"], 60)
+        self.assertEqual(len(saved["request_timestamps_epoch"]), 40)
+        self.assertEqual(guard.RESERVED_REQUEST_CAPACITY, 0)
 
     def test_existing_usage_at_hard_cap_blocks_without_resetting_history(self):
         now = 1_800_000_000
