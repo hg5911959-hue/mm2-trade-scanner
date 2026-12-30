@@ -1,11 +1,10 @@
-"""Pure warning policy for 30 routine and 30 reserved RBLXValue requests.
+"""Pure warning policy for the 60-request rolling RBLXValue API cap.
 
-Routine collection never spends the 30-request emergency reserve. This module
-uses only a caller-supplied ledger count; it performs no I/O or API requests.
+This module uses only a caller-supplied ledger count; it performs no I/O or API requests.
 """
 from __future__ import annotations
 
-DEFAULT_LIMIT = 30
+DEFAULT_LIMIT = 60
 DEFAULT_HARD_LIMIT = 60
 DEFAULT_THRESHOLD_PERCENT = 80
 BUCKET_STEP_PERCENT = 10
@@ -39,7 +38,7 @@ def budget_state(requests_used, *, limit=DEFAULT_LIMIT, hard_limit=DEFAULT_HARD_
 
     percent_used = min(100, requests_used * 100 // limit)
     remaining = max(0, limit - requests_used)
-    reserve_remaining = max(0, hard_limit - max(limit, requests_used))
+    reserve_remaining = max(0, hard_limit - max(limit, requests_used))  # 0 with the current 60/60 policy
     if requests_used >= limit:
         state = "exhausted"
     elif percent_used >= DEFAULT_THRESHOLD_PERCENT:
