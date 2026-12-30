@@ -74,7 +74,7 @@ class BudgetWarningNotifierTests(IsolatedDataTestCase):
                     load_rolling_request_count(self.ledger, now=NOW)
 
     def test_100_percent_warning_persists_and_is_not_resent_after_restart(self):
-        self.write_ledger([NOW.timestamp() - index for index in range(60)], limit=30)
+        self.write_ledger([NOW.timestamp() - index for index in range(60)], limit=60)
         sent = []
 
         def send(_token, _chat, message):
@@ -282,7 +282,7 @@ class BudgetWarningNotifierTests(IsolatedDataTestCase):
                 "status": "pending",
                 "utc_date": NOW.date().isoformat(),
                 "bucket": 80,
-                "requests_used": 24,
+                "requests_used": 48,
                 "attempted_at_utc": NOW.isoformat(),
             },
             "last_failure": None,
