@@ -140,15 +140,13 @@ def build_warning_message(requests_used: int) -> str:
     if info["state"] == "invalid":
         raise ValueError("cannot compose a warning from an invalid request count")
     return (
-        "⚠️ <b>RBLXValue request budget warning</b>\n\n"
-        f"Rolling 24-hour usage: <b>{requests_used}/30 normal requests ({info['percent_used']}%)</b>\n"
-        f"Normal requests remaining: <b>{info['remaining']}</b>\n"
-        f"Emergency reserve remaining: <b>{info['reserve_remaining']}/30</b>\n"
-        "Hard ceiling: <b>60 attempts</b> (retries included). The 30-request reserve "
-        "is never used by routine collection.\n\n"
-        "Routine collection pauses at 30 requests; only an explicitly approved "
-        "exceptional check may use the reserve. The Cash scanner continues using "
-        "the offline RBLXValue snapshot and makes zero live value API requests."
+        "⚠️ <b>RBLXValue request budget warning</b>\\n\\n"
+        f"Rolling 24-hour usage: <b>{requests_used}/{info['limit']} requests ({info['percent_used']}%)</b>\\n"
+        f"Requests remaining: <b>{info['remaining']}</b>\\n"
+        f"Hard ceiling: <b>{info['hard_limit']} attempts</b> (retries included).\\n\\n"
+        "Routine collection pauses at 60 requests in the rolling 24-hour window. "
+        "The Cash scanner continues using the offline RBLXValue snapshot and makes "
+        "zero live value API requests."
     )
 
 def send_telegram_message(token: str, chat_id: str, message: str) -> dict:
