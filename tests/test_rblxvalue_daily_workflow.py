@@ -16,13 +16,16 @@ class RBLXValueDailyWorkflowBudgetTests(IsolatedDataTestCase):
         cls.workflow = WORKFLOW.read_text(encoding="utf-8")
         cls.collector = COLLECTOR.read_text(encoding="utf-8")
 
-    def test_schedule_keeps_twice_daily_collection_after_source_updates(self):
+    def test_schedule_polls_metadata_every_six_hours_and_only_paginates_new_source_versions(self):
         schedule = self.workflow.split("on:", 1)[1].split("permissions:", 1)[0]
-        self.assertIn('- cron: "15 12 * * *"', schedule)
-        self.assertIn('- cron: "15 0 * * *"', schedule)
-        self.assertNotIn('cron: "30 11,23 * * *"', schedule)
-        self.assertIn('"scheduled_utc_times":["12:15","00:15"]', self.workflow)
-        self.assertIn('"scheduled_algeria_times":["13:15","01:15 (next day)"]', self.workflow)
+        self.assertIn('- cron: "15 */6 * * *"', schedule)
+        self.assertNotIn('cron: "15 12 * * *"', schedule)
+        self.assertNotIn('cron: "15 0 * * *"', schedule)
+        self.assertIn('"scheduled_runs_per_day":4', self.workflow)
+        self.assertIn('"scheduled_utc_times":["00:15","06:15","12:15","18:15"]', self.workflow)
+        self.assertIn('"scheduled_algeria_times":["01:15","07:15","13:15","19:15"]', self.workflow)
+        self.assertIn("source unchanged", self.collector)
+        self.assertIn("skipping item pagination", self.collector)
 
     def test_budget_is_restored_and_validated_before_any_api_request(self):
         restore = self.workflow.index("- name: Restore and validate rolling RBLXValue request budget")
