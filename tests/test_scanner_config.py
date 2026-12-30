@@ -12,7 +12,7 @@ class ScannerConfigTests(IsolatedDataTestCase):
         self.assertEqual(config.bloxswaps_url, "https://bloxswaps.com/trade-mm2?trade-type=P2P")
         self.assertEqual(config.max_feed_pages, 1000)
         self.assertEqual(config.max_alerts_per_run, 0)
-        self.assertEqual(config.rblxvalue_daily_request_limit, 30)
+        self.assertEqual(config.rblxvalue_daily_request_limit, 60)
         self.assertEqual(config.max_alerts_per_scan, 0)
         self.assertEqual(config.max_alerts_per_session, 0)
         self.assertEqual(config.scan_duration_seconds, 0)
@@ -25,9 +25,9 @@ class ScannerConfigTests(IsolatedDataTestCase):
         self.assertEqual(config.default_values_ttl_seconds, 12 * 60 * 60)
         self.assertEqual(config.values_ttl_seconds, 12 * 60 * 60)
 
-    def test_rblxvalue_routine_limit_cannot_be_raised_into_reserved_capacity(self):
+    def test_rblxvalue_routine_limit_can_use_the_full_60_request_cap(self):
         config = ScannerConfig.from_env({"RBLXVALUE_DAILY_REQUEST_LIMIT": "60"})
-        self.assertEqual(config.rblxvalue_daily_request_limit, 30)
+        self.assertEqual(config.rblxvalue_daily_request_limit, 60)
 
     def test_cash_mode_uses_its_existing_default_values_ttl(self):
         config = ScannerConfig.from_env({"CASH_FILTER": "true"})
@@ -85,7 +85,7 @@ class ScannerConfigTests(IsolatedDataTestCase):
     def test_rblxvalue_daily_request_limit_is_bounded_and_validated(self):
         self.assertEqual(
             ScannerConfig.from_env({"RBLXVALUE_DAILY_REQUEST_LIMIT": "100"}).rblxvalue_daily_request_limit,
-            30,
+            60,
         )
         self.assertEqual(
             ScannerConfig.from_env({"RBLXVALUE_DAILY_REQUEST_LIMIT": "0"}).rblxvalue_daily_request_limit,
