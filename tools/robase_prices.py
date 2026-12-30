@@ -16,6 +16,7 @@ import threading
 import time
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from datetime import datetime, timezone
+from html import unescape
 from html.parser import HTMLParser
 from pathlib import Path
 from urllib.error import HTTPError, URLError
@@ -471,7 +472,9 @@ def _parse_jina_item_detail(url: str, document: str, fetched_at_utc: str, cached
     about_marker = re.search(r"(?i)#{1,6}\s+About\s+", markdown)
     if not about_marker:
         raise ValueError(f"Jina Reader page omitted canonical ROBASE identity: {slug}")
-    about_tail = markdown[about_marker.end():].lstrip()
+    # Jina may preserve HTML entities in headings/text; decode before matching
+    # cached display names such as "<3" so identity validation stays exact.
+    about_tail = unescape(markdown[about_marker.end():]).lstrip()
     if cached_name:
         if not about_tail.casefold().startswith(cached_name.casefold()):
             raise ValueError(f"Jina Reader item name mismatch for cached slug: {slug}")
