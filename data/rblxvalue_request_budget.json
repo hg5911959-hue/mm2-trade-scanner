@@ -3,8 +3,8 @@
   "window": "rolling_24_hours",
   "limit": 60,
   "request_timestamps_epoch": [
-    1798746936.2311475,
-    1798786990.3460152
+    1798786990.3460152,
+    1798833364.1261928
   ],
   "request_workflows": [
     "RBLXValue Daily Weapon History",
@@ -13,5 +13,5 @@
   "request_counts_by_workflow": {
     "RBLXValue Daily Weapon History": 2
   },
-  "updated_at_utc": "2027-01-01T07:03:10.346015+00:00"
+  "updated_at_utc": "2027-01-01T19:56:04.126193+00:00"
 }
