@@ -17547,3 +17547,1287 @@ xenoknife,1055,Xenoknife,2026-12-26,4,6.3574
 xenoshot,1056,Xenoshot,2026-12-26,4,6.878
 xmas,57,Xmas,2026-12-26,4,0.52915
 yellow-seer,6,Yellow Seer,2026-12-26,26,0.2185
+alienbeam,1058,Alienbeam,2026-12-27,2,29.9345
+america,5,America,2026-12-27,2,0.285
+amerilaser,186,Amerilaser,2026-12-27,19,0.5054
+australis,994,Australis,2026-12-27,1,1.938
+bat,628,Bat,2026-12-27,46,2.869
+battleaxe,177,BattleAxe,2026-12-27,0,
+battleaxe-ii,93,BattleAxe II,2026-12-27,8,0.60705
+batwing,143,Batwing,2026-12-27,6,1.159
+bauble,996,Bauble,2026-12-27,2,15.41375
+beachy,1131,Beachy,2026-12-27,354,1.0526
+bioblade,61,Bioblade,2026-12-27,16,0.3382
+blaster,94,Blaster,2026-12-27,9,0.418
+blizzard,1090,Blizzard,2026-12-27,3,4.75
+blood,4,Blood,2026-12-27,4,0.228
+bloom,1024,Bloom,2026-12-27,12,6.44765
+blossom,675,Blossom,2026-12-27,2,18.658
+blue-seer,21,Blue Seer,2026-12-27,12,0.28595
+boneblade,81,Boneblade,2026-12-27,14,0.32395
+borealis,995,Borealis,2026-12-27,5,2.2211
+candleflame,342,Candleflame,2026-12-27,6,0.7201
+candy,66,Candy,2026-12-27,22,2.7588
+cane-562,562,Cane,2026-12-27,0,
+celestial,999,Celestial,2026-12-27,4,34.1259
+chill,182,Chill,2026-12-27,12,0.41135
+chroma-alienbeam,1067,Chroma Alienbeam,2026-12-27,0,
+chroma-bauble,1001,Chroma Bauble,2026-12-27,0,
+chroma-beachy,1141,Chroma Beachy,2026-12-27,1,14.155
+chroma-blizzard,1100,Chroma Blizzard,2026-12-27,0,
+chroma-boneblade,223,Chroma Boneblade,2026-12-27,10,0.46455
+chroma-candleflame,323,Chroma Candleflame,2026-12-27,7,0.836
+chroma-constellation,1013,Chroma Constellation,2026-12-27,0,
+chroma-cookiecane,672,Chroma Cookiecane,2026-12-27,1,0.855
+chroma-darkbringer,219,Chroma Darkbringer,2026-12-27,14,1.29105
+chroma-deathshard,214,Chroma Deathshard,2026-12-27,5,0.7524
+chroma-elderwood-blade,639,Chroma Elderwood Blade,2026-12-27,5,0.8455
+chroma-emberbow,1170,Chroma Emberbow,2026-12-27,1,89.2905
+chroma-emberscythe,1172,Chroma Emberscythe,2026-12-27,1,109.2405
+chroma-embersickle,1166,Chroma Embersickle,2026-12-27,5,18.7131
+chroma-evergreen,939,Chroma Evergreen,2026-12-27,0,
+chroma-evergun,935,Chroma Evergun,2026-12-27,0,
+chroma-fang,146,Chroma Fang,2026-12-27,5,0.874
+chroma-gemstone,180,Chroma Gemstone,2026-12-27,5,0.8037
+chroma-gingerblade,178,Chroma Gingerblade,2026-12-27,5,0.551
+chroma-heart-wand,1123,Chroma Heart Wand,2026-12-27,2,59.84525
+chroma-heat,179,Chroma Heat,2026-12-27,14,0.62225
+chroma-icecream,1145,Chroma Icecream,2026-12-27,3,20.07635
+chroma-immortal,1162,Chroma Immortal,2026-12-27,0,
+chroma-laser,217,Chroma Laser,2026-12-27,4,1.12575
+chroma-lightbringer,157,Chroma Lightbringer,2026-12-27,9,1.50385
+chroma-luger,29,Chroma Luger,2026-12-27,18,1.14665
+chroma-mortal,1171,Chroma Mortal,2026-12-27,1,17.1
+chroma-ornament,1105,Chroma Ornament,2026-12-27,0,
+chroma-raygun,1078,Chroma Raygun,2026-12-27,0,
+chroma-sands,1142,Chroma Sands,2026-12-27,2,12.8155
+chroma-saw,221,Chroma Saw,2026-12-27,3,0.60515
+chroma-seer,222,Chroma Seer,2026-12-27,3,0.74765
+chroma-shark,231,Chroma Shark,2026-12-27,2,0.87875
+chroma-slasher,218,Chroma Slasher,2026-12-27,8,0.7847
+chroma-snow-dagger,1089,Chroma Snow Dagger,2026-12-27,0,
+chroma-snowcannon,1108,Chroma Snowcannon,2026-12-27,0,
+chroma-snowstorm,1109,Chroma Snowstorm,2026-12-27,0,
+chroma-sunrise,1053,Chroma Sunrise,2026-12-27,0,
+chroma-sunset,1034,Chroma Sunset,2026-12-27,0,
+chroma-sweet,1122,Chroma Sweet,2026-12-27,1,30.7705
+chroma-swirly-gun,422,Chroma Swirly Gun,2026-12-27,1,0.95
+chroma-tides,236,Chroma Tides,2026-12-27,10,0.57475
+chroma-travelers-gun,910,Chroma Traveler's Gun,2026-12-27,0,
+chroma-treat,1124,Chroma Treat,2026-12-27,0,
+chroma-vampires-gun,993,Chroma Vampire's Gun,2026-12-27,0,
+chroma-watergun,968,Chroma Watergun,2026-12-27,3,33.56065
+clockwork,156,Clockwork,2026-12-27,16,0.3173
+constellation,1002,Constellation,2026-12-27,0,
+cookieblade,62,Cookieblade,2026-12-27,9,0.40945
+cookiecane,660,Cookiecane,2026-12-27,0,
+corrupt,230,Corrupt,2026-12-27,1,5.4435
+cotton-candy,394,Cotton Candy,2026-12-27,0,
+cowboy,3,Cowboy,2026-12-27,1,0.2755
+cowboy-1150,1150,Cowboy,2026-12-27,0,
+darkbringer,190,Darkbringer,2026-12-27,7,0.77235
+darkshot,891,Darkshot,2026-12-27,1,25.65
+darksword,894,Darksword,2026-12-27,1,23.75
+deathshard,52,Deathshard,2026-12-27,5,0.4294
+eggblade,45,Eggblade,2026-12-27,8,0.3781
+elderwood-blade,622,Elderwood Blade,2026-12-27,4,0.64125
+elderwood-revolver,147,Elderwood Revolver,2026-12-27,20,0.80465
+elderwood-scythe,71,Elderwood Scythe,2026-12-27,13,0.7999
+emberbow,1156,Emberbow,2026-12-27,16,8.8312
+emberscythe,1160,Emberscythe,2026-12-27,1,10.203
+embersickle,1159,Embersickle,2026-12-27,156,1.8202
+eternal,41,Eternal,2026-12-27,7,0.41515
+eternal-ii,42,Eternal II,2026-12-27,11,0.2831
+eternal-iii,43,Eternal III,2026-12-27,23,0.3173
+eternal-iv,44,Eternal IV,2026-12-27,15,0.34105
+eternalcane,181,Eternalcane,2026-12-27,22,0.2964
+evergreen,933,Evergreen,2026-12-27,1,47.7185
+evergun,925,Evergun,2026-12-27,1,49.4
+fang,191,Fang,2026-12-27,24,0.3382
+flames,53,Flames,2026-12-27,12,0.3116
+flora,1023,Flora,2026-12-27,5,6.555
+flowerwood,943,Flowerwood,2026-12-27,4,4.5714
+flowerwood-gun,944,Flowerwood Gun,2026-12-27,3,4.61035
+frostbite,58,Frostbite,2026-12-27,8,0.456
+frostsaber,82,Frostsaber,2026-12-27,35,0.30685
+gemstone,95,Gemstone,2026-12-27,14,0.4294
+ghost,155,Ghost,2026-12-27,5,0.2261
+ghost-1149,1149,Ghost,2026-12-27,0,
+ghostblade,55,Ghostblade,2026-12-27,17,0.2926
+ginger-luger,108,Ginger Luger,2026-12-27,8,0.66025
+gingerblade,85,Gingerblade,2026-12-27,8,0.36195
+gingermint,669,Gingermint,2026-12-27,3,0.418
+gingerscope,917,Gingerscope,2026-12-27,1,271.225
+glitch1,268,Glitch1,2026-12-27,0,
+glitch2,640,Glitch2,2026-12-27,0,
+golden,2,Golden,2026-12-27,1,0.285
+golden-1146,1146,Golden,2026-12-27,0,
+green-luger,70,Green Luger,2026-12-27,20,0.49495
+hallowgun,101,Hallowgun,2026-12-27,25,0.4256
+hallows-blade,68,Hallow's Blade,2026-12-27,14,0.48165
+hallows-edge,69,Hallow's Edge,2026-12-27,9,0.53105
+hallowscythe,100,Hallowscythe,2026-12-27,10,0.68305
+handsaw,144,Handsaw,2026-12-27,7,0.41895
+harvester,375,Harvester,2026-12-27,47,5.5784
+heart-wand,1114,Heart Wand,2026-12-27,23,5.75035
+heartblade,63,Heartblade,2026-12-27,11,1.2027
+heat,96,Heat,2026-12-27,42,0.29925
+ice-dragon,46,Ice Dragon,2026-12-27,11,0.4788
+ice-shard,54,Ice Shard,2026-12-27,6,0.51775
+icebeam,83,Icebeam,2026-12-27,10,0.6346
+iceblaster,149,Iceblaster,2026-12-27,10,0.77425
+icebreaker,145,Icebreaker,2026-12-27,33,1.4174
+icecream,1132,Icecream,2026-12-27,389,1.70145
+iceflake,51,Iceflake,2026-12-27,9,0.36765
+icepiercer,658,Icepiercer,2026-12-27,26,4.57615
+icewing,26,Icewing,2026-12-27,23,0.5282
+immortal,1154,Immortal,2026-12-27,18,1.81925
+jd,102,JD,2026-12-27,0,
+jinglegun,150,Jinglegun,2026-12-27,4,0.35625
+laser,73,Laser,2026-12-27,0,
+laser-1148,1148,Laser,2026-12-27,0,
+laser-86,86,Laser,2026-12-27,10,0.6612
+latte,914,Latte,2026-12-27,0,
+latte-915,915,Latte,2026-12-27,0,
+lightbringer,72,Lightbringer,2026-12-27,9,0.741
+logchopper,34,Logchopper,2026-12-27,15,0.6289
+luger,138,Luger,2026-12-27,51,0.70775
+lugercane,105,Lugercane,2026-12-27,15,0.46075
+makeshift,618,Makeshift,2026-12-27,8,0.6384
+minty,33,Minty,2026-12-27,7,0.3648
+mortal,1153,Mortal,2026-12-27,29,1.71285
+nebula,65,Nebula,2026-12-27,12,0.37715
+nightblade,87,Nightblade,2026-12-27,10,0.6118
+ocean,698,Ocean,2026-12-27,10,3.82185
+old-glory,22,Old Glory,2026-12-27,12,0.34485
+orange-seer,88,Orange Seer,2026-12-27,18,0.2679
+ornament,1091,Ornament,2026-12-27,6,1.23785
+pearl,950,Pearl,2026-12-27,4,1.7765
+pearlshine,951,Pearlshine,2026-12-27,3,1.97885
+peppermint,80,Peppermint,2026-12-27,8,0.4693
+phantom,624,Phantom,2026-12-27,3,0.703
+phaser,74,Phaser,2026-12-27,1,0.4275
+phaser-1151,1151,Phaser,2026-12-27,0,
+pixel,47,Pixel,2026-12-27,20,0.5833
+plasmabeam,148,Plasmabeam,2026-12-27,12,0.5472
+plasmablade,137,Plasmablade,2026-12-27,18,0.3686
+prince,75,Prince,2026-12-27,3,0.2375
+prince-1152,1152,Prince,2026-12-27,0,
+prismatic,50,Prismatic,2026-12-27,12,0.3325
+pumpking,89,Pumpking,2026-12-27,12,0.3325
+purple-seer,64,Purple Seer,2026-12-27,15,0.2755
+rainbow,686,Rainbow,2026-12-27,4,7.0205
+rainbow-gun,693,Rainbow Gun,2026-12-27,5,6.9445
+raygun,1057,Raygun,2026-12-27,9,26.73585
+red-luger,23,Red Luger,2026-12-27,43,0.9006
+red-seer,49,Red Seer,2026-12-27,22,0.2641
+sakura,674,Sakura,2026-12-27,2,16.91
+sands,1130,Sands,2026-12-27,319,1.0526
+saw,92,Saw,2026-12-27,9,0.35815
+seer,84,Seer,2026-12-27,59,0.23275
+shadow,76,Shadow,2026-12-27,2,0.38
+shadow-1147,1147,Shadow,2026-12-27,0,
+shark,97,Shark,2026-12-27,7,0.494
+slasher,139,Slasher,2026-12-27,5,0.399
+snow-dagger,1087,Snow Dagger,2026-12-27,2,4.4935
+snowcannon,1086,Snowcannon,2026-12-27,14,14.32695
+snowflake,91,Snowflake,2026-12-27,9,0.44935
+snowstorm,1088,Snowstorm,2026-12-27,4,5.76365
+soul,969,Soul,2026-12-27,7,9.6273
+spectre,625,Spectre,2026-12-27,3,0.703
+spider,48,Spider,2026-12-27,7,0.35815
+spirit,973,Spirit,2026-12-27,4,8.0275
+splitter,77,Splitter,2026-12-27,5,0.2109
+sugar,67,Sugar,2026-12-27,11,0.80465
+sunrise,1039,Sunrise,2026-12-27,4,13.08435
+sunset,1042,Sunset,2026-12-27,20,10.28375
+sweet,1115,Sweet,2026-12-27,11,3.6328
+swirly-axe,273,Swirly Axe,2026-12-27,6,0.84265
+swirly-blade,392,Swirly Blade,2026-12-27,3,0.35815
+swirly-gun,353,Swirly Gun,2026-12-27,7,0.70585
+tides,140,Tides,2026-12-27,9,0.3686
+travelers-axe,895,Traveler's Axe,2026-12-27,1,104.3955
+travelers-gun,886,Traveler's Gun,2026-12-27,1,65.2555
+treat,1113,Treat,2026-12-27,14,3.60905
+turkey,912,Turkey,2026-12-27,4,30.70875
+vampires-axe,986,Vampire's Axe,2026-12-27,9,20.00605
+vampires-edge,56,Vampire's Edge,2026-12-27,17,0.40945
+vampires-gun,987,Vampire's Gun,2026-12-27,8,22.933
+virtual,151,Virtual,2026-12-27,30,0.304
+watergun,959,Watergun,2026-12-27,7,2.4662
+waves,702,Waves,2026-12-27,15,3.69455
+winters-edge,90,Winter's Edge,2026-12-27,6,0.53865
+xenoknife,1055,Xenoknife,2026-12-27,8,6.8723
+xenoshot,1056,Xenoshot,2026-12-27,7,6.7412
+xmas,57,Xmas,2026-12-27,7,0.54245
+yellow-seer,6,Yellow Seer,2026-12-27,42,0.2413
+alienbeam,1058,Alienbeam,2026-12-28,0,
+america,5,America,2026-12-28,1,0.475
+amerilaser,186,Amerilaser,2026-12-28,4,0.5035
+australis,994,Australis,2026-12-28,1,2.375
+bat,628,Bat,2026-12-28,20,2.8253
+battleaxe,177,BattleAxe,2026-12-28,1,0.475
+battleaxe-ii,93,BattleAxe II,2026-12-28,6,0.54625
+batwing,143,Batwing,2026-12-28,8,1.07825
+bauble,996,Bauble,2026-12-28,2,13.81775
+beachy,1131,Beachy,2026-12-28,20,1.32335
+bioblade,61,Bioblade,2026-12-28,3,0.34485
+blaster,94,Blaster,2026-12-28,7,0.41135
+blizzard,1090,Blizzard,2026-12-28,7,4.61035
+blood,4,Blood,2026-12-28,1,0.228
+bloom,1024,Bloom,2026-12-28,4,6.4809
+blossom,675,Blossom,2026-12-28,3,18.62
+blue-seer,21,Blue Seer,2026-12-28,5,0.2451
+boneblade,81,Boneblade,2026-12-28,14,0.3572
+borealis,995,Borealis,2026-12-28,3,2.3465
+candleflame,342,Candleflame,2026-12-28,2,0.627
+candy,66,Candy,2026-12-28,23,2.755
+cane-562,562,Cane,2026-12-28,0,
+celestial,999,Celestial,2026-12-28,4,33.4875
+chill,182,Chill,2026-12-28,8,0.3515
+chroma-alienbeam,1067,Chroma Alienbeam,2026-12-28,0,
+chroma-bauble,1001,Chroma Bauble,2026-12-28,0,
+chroma-beachy,1141,Chroma Beachy,2026-12-28,3,18.19915
+chroma-blizzard,1100,Chroma Blizzard,2026-12-28,0,
+chroma-boneblade,223,Chroma Boneblade,2026-12-28,6,0.551
+chroma-candleflame,323,Chroma Candleflame,2026-12-28,13,1.00795
+chroma-constellation,1013,Chroma Constellation,2026-12-28,0,
+chroma-cookiecane,672,Chroma Cookiecane,2026-12-28,3,0.90535
+chroma-darkbringer,219,Chroma Darkbringer,2026-12-28,1,1.2825
+chroma-deathshard,214,Chroma Deathshard,2026-12-28,6,0.7429
+chroma-elderwood-blade,639,Chroma Elderwood Blade,2026-12-28,1,0.8455
+chroma-emberbow,1170,Chroma Emberbow,2026-12-28,0,
+chroma-emberscythe,1172,Chroma Emberscythe,2026-12-28,0,
+chroma-embersickle,1166,Chroma Embersickle,2026-12-28,0,
+chroma-evergreen,939,Chroma Evergreen,2026-12-28,0,
+chroma-evergun,935,Chroma Evergun,2026-12-28,0,
+chroma-fang,146,Chroma Fang,2026-12-28,1,0.836
+chroma-gemstone,180,Chroma Gemstone,2026-12-28,8,0.80465
+chroma-gingerblade,178,Chroma Gingerblade,2026-12-28,5,0.5548
+chroma-heart-wand,1123,Chroma Heart Wand,2026-12-28,1,51.3
+chroma-heat,179,Chroma Heat,2026-12-28,6,0.6251
+chroma-icecream,1145,Chroma Icecream,2026-12-28,1,23.275
+chroma-immortal,1162,Chroma Immortal,2026-12-28,0,
+chroma-laser,217,Chroma Laser,2026-12-28,5,1.1343
+chroma-lightbringer,157,Chroma Lightbringer,2026-12-28,3,1.558
+chroma-luger,29,Chroma Luger,2026-12-28,7,1.15995
+chroma-mortal,1171,Chroma Mortal,2026-12-28,0,
+chroma-ornament,1105,Chroma Ornament,2026-12-28,0,
+chroma-raygun,1078,Chroma Raygun,2026-12-28,0,
+chroma-sands,1142,Chroma Sands,2026-12-28,1,14.2405
+chroma-saw,221,Chroma Saw,2026-12-28,1,0.5985
+chroma-seer,222,Chroma Seer,2026-12-28,4,0.722
+chroma-shark,231,Chroma Shark,2026-12-28,1,0.836
+chroma-slasher,218,Chroma Slasher,2026-12-28,3,0.779
+chroma-snow-dagger,1089,Chroma Snow Dagger,2026-12-28,0,
+chroma-snowcannon,1108,Chroma Snowcannon,2026-12-28,0,
+chroma-snowstorm,1109,Chroma Snowstorm,2026-12-28,0,
+chroma-sunrise,1053,Chroma Sunrise,2026-12-28,0,
+chroma-sunset,1034,Chroma Sunset,2026-12-28,0,
+chroma-sweet,1122,Chroma Sweet,2026-12-28,1,31.35
+chroma-swirly-gun,422,Chroma Swirly Gun,2026-12-28,3,0.95285
+chroma-tides,236,Chroma Tides,2026-12-28,5,0.5852
+chroma-travelers-gun,910,Chroma Traveler's Gun,2026-12-28,0,
+chroma-treat,1124,Chroma Treat,2026-12-28,1,25.65
+chroma-vampires-gun,993,Chroma Vampire's Gun,2026-12-28,0,
+chroma-watergun,968,Chroma Watergun,2026-12-28,1,32.49
+clockwork,156,Clockwork,2026-12-28,10,0.30115
+constellation,1002,Constellation,2026-12-28,3,37.582
+cookieblade,62,Cookieblade,2026-12-28,5,0.3515
+cookiecane,660,Cookiecane,2026-12-28,0,
+corrupt,230,Corrupt,2026-12-28,4,5.4245
+cotton-candy,394,Cotton Candy,2026-12-28,0,
+cowboy,3,Cowboy,2026-12-28,1,0.2375
+cowboy-1150,1150,Cowboy,2026-12-28,0,
+darkbringer,190,Darkbringer,2026-12-28,0,
+darkshot,891,Darkshot,2026-12-28,3,24.81115
+darksword,894,Darksword,2026-12-28,2,24.1015
+deathshard,52,Deathshard,2026-12-28,0,
+eggblade,45,Eggblade,2026-12-28,6,0.3154
+elderwood-blade,622,Elderwood Blade,2026-12-28,9,0.6593
+elderwood-revolver,147,Elderwood Revolver,2026-12-28,7,0.7733
+elderwood-scythe,71,Elderwood Scythe,2026-12-28,9,0.81415
+emberbow,1156,Emberbow,2026-12-28,16,8.1605
+emberscythe,1160,Emberscythe,2026-12-28,7,9.633
+embersickle,1159,Embersickle,2026-12-28,155,1.8107
+eternal,41,Eternal,2026-12-28,5,0.3952
+eternal-ii,42,Eternal II,2026-12-28,10,0.3895
+eternal-iii,43,Eternal III,2026-12-28,14,0.31065
+eternal-iv,44,Eternal IV,2026-12-28,9,0.361
+eternalcane,181,Eternalcane,2026-12-28,6,0.2869
+evergreen,933,Evergreen,2026-12-28,1,46.075
+evergun,925,Evergun,2026-12-28,3,54.1025
+fang,191,Fang,2026-12-28,13,0.3116
+flames,53,Flames,2026-12-28,10,0.3135
+flora,1023,Flora,2026-12-28,1,7.6
+flowerwood,943,Flowerwood,2026-12-28,2,3.8
+flowerwood-gun,944,Flowerwood Gun,2026-12-28,0,
+frostbite,58,Frostbite,2026-12-28,4,0.46075
+frostsaber,82,Frostsaber,2026-12-28,9,0.3325
+gemstone,95,Gemstone,2026-12-28,6,0.3895
+ghost,155,Ghost,2026-12-28,7,0.22705
+ghost-1149,1149,Ghost,2026-12-28,0,
+ghostblade,55,Ghostblade,2026-12-28,12,0.37715
+ginger-luger,108,Ginger Luger,2026-12-28,5,0.646
+gingerblade,85,Gingerblade,2026-12-28,1,0.3705
+gingermint,669,Gingermint,2026-12-28,5,0.4123
+gingerscope,917,Gingerscope,2026-12-28,0,
+glitch1,268,Glitch1,2026-12-28,0,
+glitch2,640,Glitch2,2026-12-28,0,
+golden,2,Golden,2026-12-28,1,0.2375
+golden-1146,1146,Golden,2026-12-28,0,
+green-luger,70,Green Luger,2026-12-28,26,0.51015
+hallowgun,101,Hallowgun,2026-12-28,6,0.47215
+hallows-blade,68,Hallow's Blade,2026-12-28,6,0.33915
+hallows-edge,69,Hallow's Edge,2026-12-28,9,0.43795
+hallowscythe,100,Hallowscythe,2026-12-28,7,0.6783
+handsaw,144,Handsaw,2026-12-28,4,0.3534
+harvester,375,Harvester,2026-12-28,21,5.5594
+heart-wand,1114,Heart Wand,2026-12-28,13,5.52615
+heartblade,63,Heartblade,2026-12-28,29,1.2692
+heat,96,Heat,2026-12-28,12,0.30875
+ice-dragon,46,Ice Dragon,2026-12-28,4,0.39425
+ice-shard,54,Ice Shard,2026-12-28,3,0.475
+icebeam,83,Icebeam,2026-12-28,3,0.6365
+iceblaster,149,Iceblaster,2026-12-28,13,0.7448
+icebreaker,145,Icebreaker,2026-12-28,18,1.33095
+icecream,1132,Icecream,2026-12-28,238,1.7917
+iceflake,51,Iceflake,2026-12-28,6,0.3876
+icepiercer,658,Icepiercer,2026-12-28,12,4.46785
+icewing,26,Icewing,2026-12-28,46,0.51775
+immortal,1154,Immortal,2026-12-28,6,1.9095
+jd,102,JD,2026-12-28,0,
+jinglegun,150,Jinglegun,2026-12-28,5,0.3705
+laser,73,Laser,2026-12-28,1,0.304
+laser-1148,1148,Laser,2026-12-28,0,
+laser-86,86,Laser,2026-12-28,7,0.63745
+latte,914,Latte,2026-12-28,0,
+latte-915,915,Latte,2026-12-28,0,
+lightbringer,72,Lightbringer,2026-12-28,2,0.67925
+logchopper,34,Logchopper,2026-12-28,6,0.55385
+luger,138,Luger,2026-12-28,3,0.646
+lugercane,105,Lugercane,2026-12-28,2,0.53675
+makeshift,618,Makeshift,2026-12-28,14,0.65075
+minty,33,Minty,2026-12-28,1,0.3705
+mortal,1153,Mortal,2026-12-28,18,1.8259
+nebula,65,Nebula,2026-12-28,2,0.36575
+nightblade,87,Nightblade,2026-12-28,56,0.63555
+ocean,698,Ocean,2026-12-28,4,3.6955
+old-glory,22,Old Glory,2026-12-28,3,0.33535
+orange-seer,88,Orange Seer,2026-12-28,3,0.22135
+ornament,1091,Ornament,2026-12-28,9,1.235
+pearl,950,Pearl,2026-12-28,2,1.58175
+pearlshine,951,Pearlshine,2026-12-28,3,1.97885
+peppermint,80,Peppermint,2026-12-28,7,0.32015
+phantom,624,Phantom,2026-12-28,3,0.69065
+phaser,74,Phaser,2026-12-28,1,0.361
+phaser-1151,1151,Phaser,2026-12-28,0,
+pixel,47,Pixel,2026-12-28,4,0.5681
+plasmabeam,148,Plasmabeam,2026-12-28,5,0.5662
+plasmablade,137,Plasmablade,2026-12-28,5,0.3667
+prince,75,Prince,2026-12-28,2,0.228
+prince-1152,1152,Prince,2026-12-28,0,
+prismatic,50,Prismatic,2026-12-28,8,0.2907
+pumpking,89,Pumpking,2026-12-28,5,0.3306
+purple-seer,64,Purple Seer,2026-12-28,5,0.3097
+rainbow,686,Rainbow,2026-12-28,1,5.89
+rainbow-gun,693,Rainbow Gun,2026-12-28,1,5.89
+raygun,1057,Raygun,2026-12-28,1,30.4
+red-luger,23,Red Luger,2026-12-28,20,0.83695
+red-seer,49,Red Seer,2026-12-28,5,0.2622
+sakura,674,Sakura,2026-12-28,0,
+sands,1130,Sands,2026-12-28,20,1.3889
+saw,92,Saw,2026-12-28,4,0.26125
+seer,84,Seer,2026-12-28,7,0.29355
+shadow,76,Shadow,2026-12-28,2,0.38
+shadow-1147,1147,Shadow,2026-12-28,0,
+shark,97,Shark,2026-12-28,6,0.475
+slasher,139,Slasher,2026-12-28,1,0.3705
+snow-dagger,1087,Snow Dagger,2026-12-28,3,4.25885
+snowcannon,1086,Snowcannon,2026-12-28,7,14.8618
+snowflake,91,Snowflake,2026-12-28,4,0.44935
+snowstorm,1088,Snowstorm,2026-12-28,3,4.54385
+soul,969,Soul,2026-12-28,3,9.46865
+spectre,625,Spectre,2026-12-28,3,0.703
+spider,48,Spider,2026-12-28,9,0.31065
+spirit,973,Spirit,2026-12-28,5,8.2346
+splitter,77,Splitter,2026-12-28,1,0.228
+sugar,67,Sugar,2026-12-28,1,0.76
+sunrise,1039,Sunrise,2026-12-28,5,13.2335
+sunset,1042,Sunset,2026-12-28,5,9.7641
+sweet,1115,Sweet,2026-12-28,6,3.51975
+swirly-axe,273,Swirly Axe,2026-12-28,4,0.8246
+swirly-blade,392,Swirly Blade,2026-12-28,3,0.33535
+swirly-gun,353,Swirly Gun,2026-12-28,1,0.475
+tides,140,Tides,2026-12-28,6,0.28785
+travelers-axe,895,Traveler's Axe,2026-12-28,0,
+travelers-gun,886,Traveler's Gun,2026-12-28,1,72.1905
+treat,1113,Treat,2026-12-28,9,3.47035
+turkey,912,Turkey,2026-12-28,0,
+vampires-axe,986,Vampire's Axe,2026-12-28,3,19.456
+vampires-edge,56,Vampire's Edge,2026-12-28,5,0.5225
+vampires-gun,987,Vampire's Gun,2026-12-28,4,23.0926
+virtual,151,Virtual,2026-12-28,3,0.31635
+watergun,959,Watergun,2026-12-28,7,2.28665
+waves,702,Waves,2026-12-28,4,3.62615
+winters-edge,90,Winter's Edge,2026-12-28,4,0.47215
+xenoknife,1055,Xenoknife,2026-12-28,4,6.45335
+xenoshot,1056,Xenoshot,2026-12-28,2,6.46
+xmas,57,Xmas,2026-12-28,1,0.399
+yellow-seer,6,Yellow Seer,2026-12-28,4,0.247
+alienbeam,1058,Alienbeam,2026-12-29,1,31.217
+america,5,America,2026-12-29,1,0.5605
+amerilaser,186,Amerilaser,2026-12-29,2,0.475
+australis,994,Australis,2026-12-29,111,1.75275
+bat,628,Bat,2026-12-29,21,2.7132
+battleaxe,177,BattleAxe,2026-12-29,2,0.4275
+battleaxe-ii,93,BattleAxe II,2026-12-29,2,0.59375
+batwing,143,Batwing,2026-12-29,7,1.06495
+bauble,996,Bauble,2026-12-29,1,14.25
+beachy,1131,Beachy,2026-12-29,146,1.07825
+bioblade,61,Bioblade,2026-12-29,4,0.3211
+blaster,94,Blaster,2026-12-29,6,0.41135
+blizzard,1090,Blizzard,2026-12-29,3,4.655
+blood,4,Blood,2026-12-29,1,0.228
+bloom,1024,Bloom,2026-12-29,2,6.365
+blossom,675,Blossom,2026-12-29,12,17.3793
+blue-seer,21,Blue Seer,2026-12-29,10,0.28405
+boneblade,81,Boneblade,2026-12-29,7,0.3705
+borealis,995,Borealis,2026-12-29,6,2.1261
+candleflame,342,Candleflame,2026-12-29,2,0.6175
+candy,66,Candy,2026-12-29,24,2.66285
+cane-562,562,Cane,2026-12-29,0,
+celestial,999,Celestial,2026-12-29,2,34.1905
+chill,182,Chill,2026-12-29,9,0.32205
+chroma-alienbeam,1067,Chroma Alienbeam,2026-12-29,0,
+chroma-bauble,1001,Chroma Bauble,2026-12-29,0,
+chroma-beachy,1141,Chroma Beachy,2026-12-29,1,11.8655
+chroma-blizzard,1100,Chroma Blizzard,2026-12-29,0,
+chroma-boneblade,223,Chroma Boneblade,2026-12-29,2,0.61275
+chroma-candleflame,323,Chroma Candleflame,2026-12-29,26,0.8569
+chroma-constellation,1013,Chroma Constellation,2026-12-29,0,
+chroma-cookiecane,672,Chroma Cookiecane,2026-12-29,4,0.855
+chroma-darkbringer,219,Chroma Darkbringer,2026-12-29,15,1.29485
+chroma-deathshard,214,Chroma Deathshard,2026-12-29,7,0.71915
+chroma-elderwood-blade,639,Chroma Elderwood Blade,2026-12-29,27,0.65075
+chroma-emberbow,1170,Chroma Emberbow,2026-12-29,0,
+chroma-emberscythe,1172,Chroma Emberscythe,2026-12-29,0,
+chroma-embersickle,1166,Chroma Embersickle,2026-12-29,2,18.525
+chroma-evergreen,939,Chroma Evergreen,2026-12-29,0,
+chroma-evergun,935,Chroma Evergun,2026-12-29,0,
+chroma-fang,146,Chroma Fang,2026-12-29,2,0.817
+chroma-gemstone,180,Chroma Gemstone,2026-12-29,2,0.7885
+chroma-gingerblade,178,Chroma Gingerblade,2026-12-29,3,0.57
+chroma-heart-wand,1123,Chroma Heart Wand,2026-12-29,0,
+chroma-heat,179,Chroma Heat,2026-12-29,1,0.627
+chroma-icecream,1145,Chroma Icecream,2026-12-29,1,23.7405
+chroma-immortal,1162,Chroma Immortal,2026-12-29,1,23.7405
+chroma-laser,217,Chroma Laser,2026-12-29,9,1.1666
+chroma-lightbringer,157,Chroma Lightbringer,2026-12-29,5,1.5295
+chroma-luger,29,Chroma Luger,2026-12-29,14,1.2312
+chroma-mortal,1171,Chroma Mortal,2026-12-29,0,
+chroma-ornament,1105,Chroma Ornament,2026-12-29,0,
+chroma-raygun,1078,Chroma Raygun,2026-12-29,0,
+chroma-sands,1142,Chroma Sands,2026-12-29,8,11.875
+chroma-saw,221,Chroma Saw,2026-12-29,2,0.589
+chroma-seer,222,Chroma Seer,2026-12-29,5,0.7144
+chroma-shark,231,Chroma Shark,2026-12-29,2,0.84075
+chroma-slasher,218,Chroma Slasher,2026-12-29,5,0.7448
+chroma-snow-dagger,1089,Chroma Snow Dagger,2026-12-29,0,
+chroma-snowcannon,1108,Chroma Snowcannon,2026-12-29,0,
+chroma-snowstorm,1109,Chroma Snowstorm,2026-12-29,0,
+chroma-sunrise,1053,Chroma Sunrise,2026-12-29,0,
+chroma-sunset,1034,Chroma Sunset,2026-12-29,0,
+chroma-sweet,1122,Chroma Sweet,2026-12-29,0,
+chroma-swirly-gun,422,Chroma Swirly Gun,2026-12-29,4,0.988
+chroma-tides,236,Chroma Tides,2026-12-29,4,0.6555
+chroma-travelers-gun,910,Chroma Traveler's Gun,2026-12-29,0,
+chroma-treat,1124,Chroma Treat,2026-12-29,1,25.6405
+chroma-vampires-gun,993,Chroma Vampire's Gun,2026-12-29,0,
+chroma-watergun,968,Chroma Watergun,2026-12-29,1,35.1405
+clockwork,156,Clockwork,2026-12-29,11,0.33155
+constellation,1002,Constellation,2026-12-29,0,
+cookieblade,62,Cookieblade,2026-12-29,6,0.36385
+cookiecane,660,Cookiecane,2026-12-29,0,
+corrupt,230,Corrupt,2026-12-29,4,4.864
+cotton-candy,394,Cotton Candy,2026-12-29,0,
+cowboy,3,Cowboy,2026-12-29,219,0.14345
+cowboy-1150,1150,Cowboy,2026-12-29,0,
+darkbringer,190,Darkbringer,2026-12-29,2,0.6935
+darkshot,891,Darkshot,2026-12-29,0,
+darksword,894,Darksword,2026-12-29,1,23.18
+deathshard,52,Deathshard,2026-12-29,0,
+eggblade,45,Eggblade,2026-12-29,5,0.3325
+elderwood-blade,622,Elderwood Blade,2026-12-29,6,0.64125
+elderwood-revolver,147,Elderwood Revolver,2026-12-29,6,0.77615
+elderwood-scythe,71,Elderwood Scythe,2026-12-29,9,0.8056
+emberbow,1156,Emberbow,2026-12-29,8,8.75045
+emberscythe,1160,Emberscythe,2026-12-29,3,9.17985
+embersickle,1159,Embersickle,2026-12-29,223,1.80975
+eternal,41,Eternal,2026-12-29,7,0.39995
+eternal-ii,42,Eternal II,2026-12-29,123,0.23655
+eternal-iii,43,Eternal III,2026-12-29,42,0.2318
+eternal-iv,44,Eternal IV,2026-12-29,7,0.3363
+eternalcane,181,Eternalcane,2026-12-29,2,0.304
+evergreen,933,Evergreen,2026-12-29,1,45.011
+evergun,925,Evergun,2026-12-29,2,52.098
+fang,191,Fang,2026-12-29,6,0.323
+flames,53,Flames,2026-12-29,8,0.3078
+flora,1023,Flora,2026-12-29,2,6.42675
+flowerwood,943,Flowerwood,2026-12-29,4,4.0584
+flowerwood-gun,944,Flowerwood Gun,2026-12-29,4,4.21325
+frostbite,58,Frostbite,2026-12-29,3,0.45315
+frostsaber,82,Frostsaber,2026-12-29,7,0.3287
+gemstone,95,Gemstone,2026-12-29,11,0.4218
+ghost,155,Ghost,2026-12-29,5,0.1976
+ghost-1149,1149,Ghost,2026-12-29,0,
+ghostblade,55,Ghostblade,2026-12-29,7,0.4085
+ginger-luger,108,Ginger Luger,2026-12-29,2,0.665
+gingerblade,85,Gingerblade,2026-12-29,10,0.36575
+gingermint,669,Gingermint,2026-12-29,1,0.3325
+gingerscope,917,Gingerscope,2026-12-29,0,
+glitch1,268,Glitch1,2026-12-29,0,
+glitch2,640,Glitch2,2026-12-29,0,
+golden,2,Golden,2026-12-29,0,
+golden-1146,1146,Golden,2026-12-29,0,
+green-luger,70,Green Luger,2026-12-29,10,0.5149
+hallowgun,101,Hallowgun,2026-12-29,53,0.3857
+hallows-blade,68,Hallow's Blade,2026-12-29,8,0.437
+hallows-edge,69,Hallow's Edge,2026-12-29,8,0.49305
+hallowscythe,100,Hallowscythe,2026-12-29,2,0.684
+handsaw,144,Handsaw,2026-12-29,14,0.2641
+harvester,375,Harvester,2026-12-29,29,5.5594
+heart-wand,1114,Heart Wand,2026-12-29,8,5.5632
+heartblade,63,Heartblade,2026-12-29,10,1.4307
+heat,96,Heat,2026-12-29,8,0.28405
+ice-dragon,46,Ice Dragon,2026-12-29,4,0.4104
+ice-shard,54,Ice Shard,2026-12-29,5,0.3496
+icebeam,83,Icebeam,2026-12-29,8,0.608
+iceblaster,149,Iceblaster,2026-12-29,10,0.7543
+icebreaker,145,Icebreaker,2026-12-29,30,1.42215
+icecream,1132,Icecream,2026-12-29,238,1.79075
+iceflake,51,Iceflake,2026-12-29,23,0.33345
+icepiercer,658,Icepiercer,2026-12-29,23,4.45075
+icewing,26,Icewing,2026-12-29,45,0.4313
+immortal,1154,Immortal,2026-12-29,11,1.8829
+jd,102,JD,2026-12-29,1,0.95
+jinglegun,150,Jinglegun,2026-12-29,3,0.36765
+laser,73,Laser,2026-12-29,1,0.38
+laser-1148,1148,Laser,2026-12-29,0,
+laser-86,86,Laser,2026-12-29,0,
+latte,914,Latte,2026-12-29,3,3.47415
+latte-915,915,Latte,2026-12-29,3,3.47415
+lightbringer,72,Lightbringer,2026-12-29,48,0.64315
+logchopper,34,Logchopper,2026-12-29,2,0.4275
+luger,138,Luger,2026-12-29,35,0.70585
+lugercane,105,Lugercane,2026-12-29,2,0.38
+makeshift,618,Makeshift,2026-12-29,7,0.74955
+minty,33,Minty,2026-12-29,8,0.35245
+mortal,1153,Mortal,2026-12-29,149,1.6834
+nebula,65,Nebula,2026-12-29,4,0.3591
+nightblade,87,Nightblade,2026-12-29,2,0.627
+ocean,698,Ocean,2026-12-29,8,3.629
+old-glory,22,Old Glory,2026-12-29,5,0.3553
+orange-seer,88,Orange Seer,2026-12-29,16,0.2527
+ornament,1091,Ornament,2026-12-29,18,1.1856
+pearl,950,Pearl,2026-12-29,13,1.30625
+pearlshine,951,Pearlshine,2026-12-29,5,1.3015
+peppermint,80,Peppermint,2026-12-29,4,0.39425
+phantom,624,Phantom,2026-12-29,4,0.6916
+phaser,74,Phaser,2026-12-29,0,
+phaser-1151,1151,Phaser,2026-12-29,0,
+pixel,47,Pixel,2026-12-29,4,0.54435
+plasmabeam,148,Plasmabeam,2026-12-29,15,0.59185
+plasmablade,137,Plasmablade,2026-12-29,6,0.35625
+prince,75,Prince,2026-12-29,215,0.1444
+prince-1152,1152,Prince,2026-12-29,0,
+prismatic,50,Prismatic,2026-12-29,5,0.3382
+pumpking,89,Pumpking,2026-12-29,3,0.32965
+purple-seer,64,Purple Seer,2026-12-29,17,0.2736
+rainbow,686,Rainbow,2026-12-29,2,7.125
+rainbow-gun,693,Rainbow Gun,2026-12-29,3,7.08985
+raygun,1057,Raygun,2026-12-29,9,29.59155
+red-luger,23,Red Luger,2026-12-29,26,0.8531
+red-seer,49,Red Seer,2026-12-29,15,0.2831
+sakura,674,Sakura,2026-12-29,0,
+sands,1130,Sands,2026-12-29,15,1.50385
+saw,92,Saw,2026-12-29,17,0.3154
+seer,84,Seer,2026-12-29,9,0.27835
+shadow,76,Shadow,2026-12-29,2,0.342
+shadow-1147,1147,Shadow,2026-12-29,0,
+shark,97,Shark,2026-12-29,6,0.5016
+slasher,139,Slasher,2026-12-29,11,0.33725
+snow-dagger,1087,Snow Dagger,2026-12-29,3,4.25885
+snowcannon,1086,Snowcannon,2026-12-29,8,14.7763
+snowflake,91,Snowflake,2026-12-29,2,0.35625
+snowstorm,1088,Snowstorm,2026-12-29,4,4.47735
+soul,969,Soul,2026-12-29,2,8.892
+spectre,625,Spectre,2026-12-29,4,0.6821
+spider,48,Spider,2026-12-29,7,0.342
+spirit,973,Spirit,2026-12-29,2,8.36
+splitter,77,Splitter,2026-12-29,0,
+sugar,67,Sugar,2026-12-29,8,0.7847
+sunrise,1039,Sunrise,2026-12-29,2,13.129
+sunset,1042,Sunset,2026-12-29,3,10.65235
+sweet,1115,Sweet,2026-12-29,9,3.5302
+swirly-axe,273,Swirly Axe,2026-12-29,4,0.7315
+swirly-blade,392,Swirly Blade,2026-12-29,3,0.33535
+swirly-gun,353,Swirly Gun,2026-12-29,1,0.475
+tides,140,Tides,2026-12-29,4,0.342
+travelers-axe,895,Traveler's Axe,2026-12-29,1,94.9905
+travelers-gun,886,Traveler's Gun,2026-12-29,1,71.2405
+treat,1113,Treat,2026-12-29,9,3.648
+turkey,912,Turkey,2026-12-29,2,32.2525
+vampires-axe,986,Vampire's Axe,2026-12-29,5,18.5801
+vampires-edge,56,Vampire's Edge,2026-12-29,10,0.53295
+vampires-gun,987,Vampire's Gun,2026-12-29,3,22.23
+virtual,151,Virtual,2026-12-29,0,
+watergun,959,Watergun,2026-12-29,20,2.45575
+waves,702,Waves,2026-12-29,51,3.3839
+winters-edge,90,Winter's Edge,2026-12-29,6,0.4655
+xenoknife,1055,Xenoknife,2026-12-29,5,6.593
+xenoshot,1056,Xenoshot,2026-12-29,4,6.74025
+xmas,57,Xmas,2026-12-29,6,0.48925
+yellow-seer,6,Yellow Seer,2026-12-29,4,0.2261
+alienbeam,1058,Alienbeam,2026-12-30,7,29.47755
+america,5,America,2026-12-30,4,0.342
+amerilaser,186,Amerilaser,2026-12-30,18,0.551
+australis,994,Australis,2026-12-30,56,1.86865
+bat,628,Bat,2026-12-30,57,2.983
+battleaxe,177,BattleAxe,2026-12-30,1,0.57
+battleaxe-ii,93,BattleAxe II,2026-12-30,0,
+batwing,143,Batwing,2026-12-30,12,1.13335
+bauble,996,Bauble,2026-12-30,2,13.6325
+beachy,1131,Beachy,2026-12-30,16,1.3604
+bioblade,61,Bioblade,2026-12-30,8,0.5073
+blaster,94,Blaster,2026-12-30,9,0.4484
+blizzard,1090,Blizzard,2026-12-30,6,4.5999
+blood,4,Blood,2026-12-30,2,0.228
+bloom,1024,Bloom,2026-12-30,1,6.213
+blossom,675,Blossom,2026-12-30,0,
+blue-seer,21,Blue Seer,2026-12-30,20,0.28405
+boneblade,81,Boneblade,2026-12-30,17,0.3857
+borealis,995,Borealis,2026-12-30,42,1.995
+candleflame,342,Candleflame,2026-12-30,10,0.7676
+candy,66,Candy,2026-12-30,24,2.60205
+cane-562,562,Cane,2026-12-30,0,
+celestial,999,Celestial,2026-12-30,1,33.687
+chill,182,Chill,2026-12-30,23,0.32205
+chroma-alienbeam,1067,Chroma Alienbeam,2026-12-30,0,
+chroma-bauble,1001,Chroma Bauble,2026-12-30,0,
+chroma-beachy,1141,Chroma Beachy,2026-12-30,14,11.58335
+chroma-blizzard,1100,Chroma Blizzard,2026-12-30,0,
+chroma-boneblade,223,Chroma Boneblade,2026-12-30,10,0.5928
+chroma-candleflame,323,Chroma Candleflame,2026-12-30,50,0.7771
+chroma-constellation,1013,Chroma Constellation,2026-12-30,0,
+chroma-cookiecane,672,Chroma Cookiecane,2026-12-30,18,0.92055
+chroma-darkbringer,219,Chroma Darkbringer,2026-12-30,16,1.41645
+chroma-deathshard,214,Chroma Deathshard,2026-12-30,11,0.7562
+chroma-elderwood-blade,639,Chroma Elderwood Blade,2026-12-30,17,0.7011
+chroma-emberbow,1170,Chroma Emberbow,2026-12-30,0,
+chroma-emberscythe,1172,Chroma Emberscythe,2026-12-30,1,101.6405
+chroma-embersickle,1166,Chroma Embersickle,2026-12-30,12,18.4737
+chroma-evergreen,939,Chroma Evergreen,2026-12-30,0,
+chroma-evergun,935,Chroma Evergun,2026-12-30,0,
+chroma-fang,146,Chroma Fang,2026-12-30,9,0.74765
+chroma-gemstone,180,Chroma Gemstone,2026-12-30,8,0.9367
+chroma-gingerblade,178,Chroma Gingerblade,2026-12-30,14,0.6175
+chroma-heart-wand,1123,Chroma Heart Wand,2026-12-30,0,
+chroma-heat,179,Chroma Heat,2026-12-30,17,0.6327
+chroma-icecream,1145,Chroma Icecream,2026-12-30,13,19.95
+chroma-immortal,1162,Chroma Immortal,2026-12-30,0,
+chroma-laser,217,Chroma Laser,2026-12-30,5,1.2597
+chroma-lightbringer,157,Chroma Lightbringer,2026-12-30,6,1.6074
+chroma-luger,29,Chroma Luger,2026-12-30,12,1.33855
+chroma-mortal,1171,Chroma Mortal,2026-12-30,1,17.575
+chroma-ornament,1105,Chroma Ornament,2026-12-30,1,26.9705
+chroma-raygun,1078,Chroma Raygun,2026-12-30,0,
+chroma-sands,1142,Chroma Sands,2026-12-30,0,
+chroma-saw,221,Chroma Saw,2026-12-30,20,0.66215
+chroma-seer,222,Chroma Seer,2026-12-30,11,0.73815
+chroma-shark,231,Chroma Shark,2026-12-30,4,0.83885
+chroma-slasher,218,Chroma Slasher,2026-12-30,12,0.79135
+chroma-snow-dagger,1089,Chroma Snow Dagger,2026-12-30,1,26.6
+chroma-snowcannon,1108,Chroma Snowcannon,2026-12-30,1,132.9905
+chroma-snowstorm,1109,Chroma Snowstorm,2026-12-30,0,
+chroma-sunrise,1053,Chroma Sunrise,2026-12-30,0,
+chroma-sunset,1034,Chroma Sunset,2026-12-30,0,
+chroma-sweet,1122,Chroma Sweet,2026-12-30,3,27.28685
+chroma-swirly-gun,422,Chroma Swirly Gun,2026-12-30,22,0.8094
+chroma-tides,236,Chroma Tides,2026-12-30,15,0.73055
+chroma-travelers-gun,910,Chroma Traveler's Gun,2026-12-30,0,
+chroma-treat,1124,Chroma Treat,2026-12-30,2,28.5
+chroma-vampires-gun,993,Chroma Vampire's Gun,2026-12-30,0,
+chroma-watergun,968,Chroma Watergun,2026-12-30,1,35.1405
+clockwork,156,Clockwork,2026-12-30,17,0.3344
+constellation,1002,Constellation,2026-12-30,0,
+cookieblade,62,Cookieblade,2026-12-30,5,0.4807
+cookiecane,660,Cookiecane,2026-12-30,0,
+corrupt,230,Corrupt,2026-12-30,2,4.93525
+cotton-candy,394,Cotton Candy,2026-12-30,0,
+cowboy,3,Cowboy,2026-12-30,4,0.21185
+cowboy-1150,1150,Cowboy,2026-12-30,0,
+darkbringer,190,Darkbringer,2026-12-30,18,0.77235
+darkshot,891,Darkshot,2026-12-30,2,22.99
+darksword,894,Darksword,2026-12-30,0,
+deathshard,52,Deathshard,2026-12-30,4,0.4275
+eggblade,45,Eggblade,2026-12-30,9,0.4883
+elderwood-blade,622,Elderwood Blade,2026-12-30,20,0.6175
+elderwood-revolver,147,Elderwood Revolver,2026-12-30,17,0.8075
+elderwood-scythe,71,Elderwood Scythe,2026-12-30,10,0.8759
+emberbow,1156,Emberbow,2026-12-30,15,8.54905
+emberscythe,1160,Emberscythe,2026-12-30,12,8.98225
+embersickle,1159,Embersickle,2026-12-30,347,1.8183
+eternal,41,Eternal,2026-12-30,10,0.38
+eternal-ii,42,Eternal II,2026-12-30,13,0.31445
+eternal-iii,43,Eternal III,2026-12-30,5,0.494
+eternal-iv,44,Eternal IV,2026-12-30,20,0.37335
+eternalcane,181,Eternalcane,2026-12-30,5,0.323
+evergreen,933,Evergreen,2026-12-30,1,45.1155
+evergun,925,Evergun,2026-12-30,1,51.3
+fang,191,Fang,2026-12-30,20,0.3268
+flames,53,Flames,2026-12-30,17,0.3648
+flora,1023,Flora,2026-12-30,1,6.46
+flowerwood,943,Flowerwood,2026-12-30,0,
+flowerwood-gun,944,Flowerwood Gun,2026-12-30,3,4.18
+frostbite,58,Frostbite,2026-12-30,13,0.4883
+frostsaber,82,Frostsaber,2026-12-30,19,0.3629
+gemstone,95,Gemstone,2026-12-30,1,0.437
+ghost,155,Ghost,2026-12-30,113,0.19
+ghost-1149,1149,Ghost,2026-12-30,0,
+ghostblade,55,Ghostblade,2026-12-30,15,0.39235
+ginger-luger,108,Ginger Luger,2026-12-30,6,0.741
+gingerblade,85,Gingerblade,2026-12-30,12,0.37905
+gingermint,669,Gingermint,2026-12-30,6,0.49875
+gingerscope,917,Gingerscope,2026-12-30,1,266.0
+glitch1,268,Glitch1,2026-12-30,0,
+glitch2,640,Glitch2,2026-12-30,0,
+golden,2,Golden,2026-12-30,4,0.25935
+golden-1146,1146,Golden,2026-12-30,0,
+green-luger,70,Green Luger,2026-12-30,15,0.71535
+hallowgun,101,Hallowgun,2026-12-30,7,0.4655
+hallows-blade,68,Hallow's Blade,2026-12-30,11,0.5586
+hallows-edge,69,Hallow's Edge,2026-12-30,14,0.5453
+hallowscythe,100,Hallowscythe,2026-12-30,14,0.68685
+handsaw,144,Handsaw,2026-12-30,11,0.32205
+harvester,375,Harvester,2026-12-30,44,5.72755
+heart-wand,1114,Heart Wand,2026-12-30,13,5.5233
+heartblade,63,Heartblade,2026-12-30,10,1.43925
+heat,96,Heat,2026-12-30,19,0.3325
+ice-dragon,46,Ice Dragon,2026-12-30,15,0.4541
+ice-shard,54,Ice Shard,2026-12-30,5,0.5016
+icebeam,83,Icebeam,2026-12-30,28,0.62795
+iceblaster,149,Iceblaster,2026-12-30,10,0.76285
+icebreaker,145,Icebreaker,2026-12-30,27,1.46205
+icecream,1132,Icecream,2026-12-30,310,1.7936
+iceflake,51,Iceflake,2026-12-30,17,0.3572
+icepiercer,658,Icepiercer,2026-12-30,11,4.72815
+icewing,26,Icewing,2026-12-30,31,0.4959
+immortal,1154,Immortal,2026-12-30,4,2.08525
+jd,102,JD,2026-12-30,1,0.7885
+jinglegun,150,Jinglegun,2026-12-30,9,0.3705
+laser,73,Laser,2026-12-30,12,0.3002
+laser-1148,1148,Laser,2026-12-30,0,
+laser-86,86,Laser,2026-12-30,10,0.69065
+latte,914,Latte,2026-12-30,1,3.4105
+latte-915,915,Latte,2026-12-30,0,
+lightbringer,72,Lightbringer,2026-12-30,10,0.80085
+logchopper,34,Logchopper,2026-12-30,5,0.8075
+luger,138,Luger,2026-12-30,26,0.73435
+lugercane,105,Lugercane,2026-12-30,6,0.5491
+makeshift,618,Makeshift,2026-12-30,0,
+minty,33,Minty,2026-12-30,5,0.57
+mortal,1153,Mortal,2026-12-30,187,1.78505
+nebula,65,Nebula,2026-12-30,23,0.3781
+nightblade,87,Nightblade,2026-12-30,11,0.7011
+ocean,698,Ocean,2026-12-30,36,3.42
+old-glory,22,Old Glory,2026-12-30,4,0.36575
+orange-seer,88,Orange Seer,2026-12-30,22,0.25745
+ornament,1091,Ornament,2026-12-30,72,1.1685
+pearl,950,Pearl,2026-12-30,4,1.5599
+pearlshine,951,Pearlshine,2026-12-30,13,1.539
+peppermint,80,Peppermint,2026-12-30,15,0.56525
+phantom,624,Phantom,2026-12-30,9,0.77995
+phaser,74,Phaser,2026-12-30,6,0.4104
+phaser-1151,1151,Phaser,2026-12-30,0,
+pixel,47,Pixel,2026-12-30,6,0.6384
+plasmabeam,148,Plasmabeam,2026-12-30,35,0.6156
+plasmablade,137,Plasmablade,2026-12-30,32,0.3477
+prince,75,Prince,2026-12-30,9,0.2109
+prince-1152,1152,Prince,2026-12-30,0,
+prismatic,50,Prismatic,2026-12-30,23,0.37335
+pumpking,89,Pumpking,2026-12-30,6,0.54815
+purple-seer,64,Purple Seer,2026-12-30,17,0.2831
+rainbow,686,Rainbow,2026-12-30,1,7.0775
+rainbow-gun,693,Rainbow Gun,2026-12-30,2,7.0965
+raygun,1057,Raygun,2026-12-30,5,30.5881
+red-luger,23,Red Luger,2026-12-30,22,0.86355
+red-seer,49,Red Seer,2026-12-30,21,0.2831
+sakura,674,Sakura,2026-12-30,0,
+sands,1130,Sands,2026-12-30,4,1.49625
+saw,92,Saw,2026-12-30,5,0.3724
+seer,84,Seer,2026-12-30,15,0.28405
+shadow,76,Shadow,2026-12-30,1,0.38
+shadow-1147,1147,Shadow,2026-12-30,0,
+shark,97,Shark,2026-12-30,2,0.62225
+slasher,139,Slasher,2026-12-30,13,0.3325
+snow-dagger,1087,Snow Dagger,2026-12-30,8,4.34625
+snowcannon,1086,Snowcannon,2026-12-30,14,14.76205
+snowflake,91,Snowflake,2026-12-30,3,0.551
+snowstorm,1088,Snowstorm,2026-12-30,6,4.5676
+soul,969,Soul,2026-12-30,0,
+spectre,625,Spectre,2026-12-30,19,0.7391
+spider,48,Spider,2026-12-30,9,0.44365
+spirit,973,Spirit,2026-12-30,0,
+splitter,77,Splitter,2026-12-30,1,0.228
+sugar,67,Sugar,2026-12-30,16,0.82935
+sunrise,1039,Sunrise,2026-12-30,5,12.8288
+sunset,1042,Sunset,2026-12-30,7,11.4893
+sweet,1115,Sweet,2026-12-30,7,3.6252
+swirly-axe,273,Swirly Axe,2026-12-30,7,0.84265
+swirly-blade,392,Swirly Blade,2026-12-30,7,0.52535
+swirly-gun,353,Swirly Gun,2026-12-30,10,0.5776
+tides,140,Tides,2026-12-30,10,0.44175
+travelers-axe,895,Traveler's Axe,2026-12-30,0,
+travelers-gun,886,Traveler's Gun,2026-12-30,0,
+treat,1113,Treat,2026-12-30,7,3.5948
+turkey,912,Turkey,2026-12-30,2,32.24775
+vampires-axe,986,Vampire's Axe,2026-12-30,3,18.0215
+vampires-edge,56,Vampire's Edge,2026-12-30,16,0.57095
+vampires-gun,987,Vampire's Gun,2026-12-30,2,23.27025
+virtual,151,Virtual,2026-12-30,0,
+watergun,959,Watergun,2026-12-30,9,2.48045
+waves,702,Waves,2026-12-30,13,3.572
+winters-edge,90,Winter's Edge,2026-12-30,19,0.5415
+xenoknife,1055,Xenoknife,2026-12-30,2,6.27
+xenoshot,1056,Xenoshot,2026-12-30,7,6.27
+xmas,57,Xmas,2026-12-30,10,0.5282
+yellow-seer,6,Yellow Seer,2026-12-30,17,0.2945
+alienbeam,1058,Alienbeam,2026-12-31,2,29.83
+america,5,America,2026-12-31,3,0.304
+amerilaser,186,Amerilaser,2026-12-31,4,0.5415
+australis,994,Australis,2026-12-31,4,1.80215
+bat,628,Bat,2026-12-31,25,2.907
+battleaxe,177,BattleAxe,2026-12-31,4,0.49115
+battleaxe-ii,93,BattleAxe II,2026-12-31,4,0.64125
+batwing,143,Batwing,2026-12-31,14,1.14475
+bauble,996,Bauble,2026-12-31,0,
+beachy,1131,Beachy,2026-12-31,4,1.368
+bioblade,61,Bioblade,2026-12-31,6,0.5529
+blaster,94,Blaster,2026-12-31,9,0.49115
+blizzard,1090,Blizzard,2026-12-31,3,4.674
+blood,4,Blood,2026-12-31,2,0.228
+bloom,1024,Bloom,2026-12-31,13,6.0971
+blossom,675,Blossom,2026-12-31,1,18.05
+blue-seer,21,Blue Seer,2026-12-31,16,0.24985
+boneblade,81,Boneblade,2026-12-31,3,0.3135
+borealis,995,Borealis,2026-12-31,1,1.9
+candleflame,342,Candleflame,2026-12-31,0,
+candy,66,Candy,2026-12-31,19,2.66095
+cane-562,562,Cane,2026-12-31,0,
+celestial,999,Celestial,2026-12-31,4,30.99375
+chill,182,Chill,2026-12-31,11,0.32205
+chroma-alienbeam,1067,Chroma Alienbeam,2026-12-31,0,
+chroma-bauble,1001,Chroma Bauble,2026-12-31,0,
+chroma-beachy,1141,Chroma Beachy,2026-12-31,17,11.55675
+chroma-blizzard,1100,Chroma Blizzard,2026-12-31,0,
+chroma-boneblade,223,Chroma Boneblade,2026-12-31,8,0.7125
+chroma-candleflame,323,Chroma Candleflame,2026-12-31,7,1.0127
+chroma-constellation,1013,Chroma Constellation,2026-12-31,0,
+chroma-cookiecane,672,Chroma Cookiecane,2026-12-31,2,0.874
+chroma-darkbringer,219,Chroma Darkbringer,2026-12-31,10,1.64635
+chroma-deathshard,214,Chroma Deathshard,2026-12-31,2,0.72675
+chroma-elderwood-blade,639,Chroma Elderwood Blade,2026-12-31,13,0.70395
+chroma-emberbow,1170,Chroma Emberbow,2026-12-31,0,
+chroma-emberscythe,1172,Chroma Emberscythe,2026-12-31,0,
+chroma-embersickle,1166,Chroma Embersickle,2026-12-31,2,23.75
+chroma-evergreen,939,Chroma Evergreen,2026-12-31,0,
+chroma-evergun,935,Chroma Evergun,2026-12-31,0,
+chroma-fang,146,Chroma Fang,2026-12-31,3,0.85785
+chroma-gemstone,180,Chroma Gemstone,2026-12-31,3,0.874
+chroma-gingerblade,178,Chroma Gingerblade,2026-12-31,2,0.665
+chroma-heart-wand,1123,Chroma Heart Wand,2026-12-31,1,58.197
+chroma-heat,179,Chroma Heat,2026-12-31,6,0.646
+chroma-icecream,1145,Chroma Icecream,2026-12-31,2,20.89525
+chroma-immortal,1162,Chroma Immortal,2026-12-31,1,18.05
+chroma-laser,217,Chroma Laser,2026-12-31,5,1.444
+chroma-lightbringer,157,Chroma Lightbringer,2026-12-31,6,1.47725
+chroma-luger,29,Chroma Luger,2026-12-31,3,1.44115
+chroma-mortal,1171,Chroma Mortal,2026-12-31,2,18.981
+chroma-ornament,1105,Chroma Ornament,2026-12-31,0,
+chroma-raygun,1078,Chroma Raygun,2026-12-31,0,
+chroma-sands,1142,Chroma Sands,2026-12-31,2,18.94775
+chroma-saw,221,Chroma Saw,2026-12-31,3,0.646
+chroma-seer,222,Chroma Seer,2026-12-31,5,0.7315
+chroma-shark,231,Chroma Shark,2026-12-31,10,0.93195
+chroma-slasher,218,Chroma Slasher,2026-12-31,2,0.7695
+chroma-snow-dagger,1089,Chroma Snow Dagger,2026-12-31,0,
+chroma-snowcannon,1108,Chroma Snowcannon,2026-12-31,0,
+chroma-snowstorm,1109,Chroma Snowstorm,2026-12-31,0,
+chroma-sunrise,1053,Chroma Sunrise,2026-12-31,0,
+chroma-sunset,1034,Chroma Sunset,2026-12-31,0,
+chroma-sweet,1122,Chroma Sweet,2026-12-31,0,
+chroma-swirly-gun,422,Chroma Swirly Gun,2026-12-31,10,0.7676
+chroma-tides,236,Chroma Tides,2026-12-31,1,0.7315
+chroma-travelers-gun,910,Chroma Traveler's Gun,2026-12-31,0,
+chroma-treat,1124,Chroma Treat,2026-12-31,0,
+chroma-vampires-gun,993,Chroma Vampire's Gun,2026-12-31,0,
+chroma-watergun,968,Chroma Watergun,2026-12-31,0,
+clockwork,156,Clockwork,2026-12-31,10,0.30685
+constellation,1002,Constellation,2026-12-31,1,40.8405
+cookieblade,62,Cookieblade,2026-12-31,7,0.4807
+cookiecane,660,Cookiecane,2026-12-31,0,
+corrupt,230,Corrupt,2026-12-31,2,4.8355
+cotton-candy,394,Cotton Candy,2026-12-31,0,
+cowboy,3,Cowboy,2026-12-31,2,0.19
+cowboy-1150,1150,Cowboy,2026-12-31,0,
+darkbringer,190,Darkbringer,2026-12-31,6,0.94335
+darkshot,891,Darkshot,2026-12-31,6,25.6329
+darksword,894,Darksword,2026-12-31,4,20.78885
+deathshard,52,Deathshard,2026-12-31,5,0.532
+eggblade,45,Eggblade,2026-12-31,5,0.4826
+elderwood-blade,622,Elderwood Blade,2026-12-31,16,0.6156
+elderwood-revolver,147,Elderwood Revolver,2026-12-31,9,0.8056
+elderwood-scythe,71,Elderwood Scythe,2026-12-31,11,0.84835
+emberbow,1156,Emberbow,2026-12-31,7,8.39515
+emberscythe,1160,Emberscythe,2026-12-31,4,9.0231
+embersickle,1159,Embersickle,2026-12-31,45,1.81925
+eternal,41,Eternal,2026-12-31,13,0.54435
+eternal-ii,42,Eternal II,2026-12-31,7,0.31255
+eternal-iii,43,Eternal III,2026-12-31,8,0.42275
+eternal-iv,44,Eternal IV,2026-12-31,8,0.35245
+eternalcane,181,Eternalcane,2026-12-31,7,0.3002
+evergreen,933,Evergreen,2026-12-31,0,
+evergun,925,Evergun,2026-12-31,1,50.35
+fang,191,Fang,2026-12-31,9,0.32395
+flames,53,Flames,2026-12-31,4,0.37525
+flora,1023,Flora,2026-12-31,1,7.2675
+flowerwood,943,Flowerwood,2026-12-31,5,4.845
+flowerwood-gun,944,Flowerwood Gun,2026-12-31,1,4.085
+frostbite,58,Frostbite,2026-12-31,5,0.5643
+frostsaber,82,Frostsaber,2026-12-31,6,0.3496
+gemstone,95,Gemstone,2026-12-31,3,0.64885
+ghost,155,Ghost,2026-12-31,7,0.1957
+ghost-1149,1149,Ghost,2026-12-31,0,
+ghostblade,55,Ghostblade,2026-12-31,4,0.38
+ginger-luger,108,Ginger Luger,2026-12-31,6,0.6954
+gingerblade,85,Gingerblade,2026-12-31,1,0.3325
+gingermint,669,Gingermint,2026-12-31,2,0.475
+gingerscope,917,Gingerscope,2026-12-31,0,
+glitch1,268,Glitch1,2026-12-31,0,
+glitch2,640,Glitch2,2026-12-31,0,
+golden,2,Golden,2026-12-31,1,0.285
+golden-1146,1146,Golden,2026-12-31,0,
+green-luger,70,Green Luger,2026-12-31,8,0.79705
+hallowgun,101,Hallowgun,2026-12-31,45,0.4636
+hallows-blade,68,Hallow's Blade,2026-12-31,3,0.57
+hallows-edge,69,Hallow's Edge,2026-12-31,4,0.57
+hallowscythe,100,Hallowscythe,2026-12-31,4,0.8056
+handsaw,144,Handsaw,2026-12-31,19,0.3287
+harvester,375,Harvester,2026-12-31,16,5.7931
+heart-wand,1114,Heart Wand,2026-12-31,13,5.6031
+heartblade,63,Heartblade,2026-12-31,13,1.5599
+heat,96,Heat,2026-12-31,9,0.3249
+ice-dragon,46,Ice Dragon,2026-12-31,7,0.4522
+ice-shard,54,Ice Shard,2026-12-31,5,0.5415
+icebeam,83,Icebeam,2026-12-31,7,0.60895
+iceblaster,149,Iceblaster,2026-12-31,37,0.58425
+icebreaker,145,Icebreaker,2026-12-31,13,1.57035
+icecream,1132,Icecream,2026-12-31,162,1.7898
+iceflake,51,Iceflake,2026-12-31,6,0.36385
+icepiercer,658,Icepiercer,2026-12-31,4,4.65025
+icewing,26,Icewing,2026-12-31,9,0.45505
+immortal,1154,Immortal,2026-12-31,8,1.8772
+jd,102,JD,2026-12-31,0,
+jinglegun,150,Jinglegun,2026-12-31,7,0.46835
+laser,73,Laser,2026-12-31,1,0.304
+laser-1148,1148,Laser,2026-12-31,0,
+laser-86,86,Laser,2026-12-31,5,0.6821
+latte,914,Latte,2026-12-31,0,
+latte-915,915,Latte,2026-12-31,0,
+lightbringer,72,Lightbringer,2026-12-31,43,0.56905
+logchopper,34,Logchopper,2026-12-31,6,0.494
+luger,138,Luger,2026-12-31,26,0.67735
+lugercane,105,Lugercane,2026-12-31,9,0.55955
+makeshift,618,Makeshift,2026-12-31,2,0.6175
+minty,33,Minty,2026-12-31,2,0.47025
+mortal,1153,Mortal,2026-12-31,2,2.1375
+nebula,65,Nebula,2026-12-31,5,0.551
+nightblade,87,Nightblade,2026-12-31,5,0.7467
+ocean,698,Ocean,2026-12-31,48,3.42
+old-glory,22,Old Glory,2026-12-31,12,0.37145
+orange-seer,88,Orange Seer,2026-12-31,16,0.23465
+ornament,1091,Ornament,2026-12-31,12,1.2787
+pearl,950,Pearl,2026-12-31,1,1.8335
+pearlshine,951,Pearlshine,2026-12-31,0,
+peppermint,80,Peppermint,2026-12-31,1,0.38
+phantom,624,Phantom,2026-12-31,3,0.817
+phaser,74,Phaser,2026-12-31,6,0.40375
+phaser-1151,1151,Phaser,2026-12-31,0,
+pixel,47,Pixel,2026-12-31,1,0.6175
+plasmabeam,148,Plasmabeam,2026-12-31,7,0.58615
+plasmablade,137,Plasmablade,2026-12-31,5,0.3724
+prince,75,Prince,2026-12-31,4,0.19
+prince-1152,1152,Prince,2026-12-31,0,
+prismatic,50,Prismatic,2026-12-31,6,0.3306
+pumpking,89,Pumpking,2026-12-31,6,0.55575
+purple-seer,64,Purple Seer,2026-12-31,13,0.2831
+rainbow,686,Rainbow,2026-12-31,1,7.125
+rainbow-gun,693,Rainbow Gun,2026-12-31,1,7.125
+raygun,1057,Raygun,2026-12-31,2,30.4
+red-luger,23,Red Luger,2026-12-31,26,0.8816
+red-seer,49,Red Seer,2026-12-31,8,0.2793
+sakura,674,Sakura,2026-12-31,0,
+sands,1130,Sands,2026-12-31,3,1.33
+saw,92,Saw,2026-12-31,4,0.38
+seer,84,Seer,2026-12-31,11,0.28025
+shadow,76,Shadow,2026-12-31,4,0.4275
+shadow-1147,1147,Shadow,2026-12-31,1,0.285
+shark,97,Shark,2026-12-31,7,0.53865
+slasher,139,Slasher,2026-12-31,1,0.475
+snow-dagger,1087,Snow Dagger,2026-12-31,5,3.724
+snowcannon,1086,Snowcannon,2026-12-31,10,14.64235
+snowflake,91,Snowflake,2026-12-31,4,0.56715
+snowstorm,1088,Snowstorm,2026-12-31,2,4.43175
+soul,969,Soul,2026-12-31,1,8.265
+spectre,625,Spectre,2026-12-31,6,0.73815
+spider,48,Spider,2026-12-31,1,0.475
+spirit,973,Spirit,2026-12-31,2,7.59525
+splitter,77,Splitter,2026-12-31,2,0.228
+sugar,67,Sugar,2026-12-31,9,0.8531
+sunrise,1039,Sunrise,2026-12-31,2,12.464
+sunset,1042,Sunset,2026-12-31,4,11.7781
+sweet,1115,Sweet,2026-12-31,13,3.16065
+swirly-axe,273,Swirly Axe,2026-12-31,1,0.8455
+swirly-blade,392,Swirly Blade,2026-12-31,2,0.494
+swirly-gun,353,Swirly Gun,2026-12-31,1,0.608
+tides,140,Tides,2026-12-31,5,0.4655
+travelers-axe,895,Traveler's Axe,2026-12-31,0,
+travelers-gun,886,Traveler's Gun,2026-12-31,0,
+treat,1113,Treat,2026-12-31,14,3.34875
+turkey,912,Turkey,2026-12-31,2,31.559
+vampires-axe,986,Vampire's Axe,2026-12-31,7,18.01295
+vampires-edge,56,Vampire's Edge,2026-12-31,7,0.57855
+vampires-gun,987,Vampire's Gun,2026-12-31,1,24.7
+virtual,151,Virtual,2026-12-31,0,
+watergun,959,Watergun,2026-12-31,3,2.47665
+waves,702,Waves,2026-12-31,3,3.27085
+winters-edge,90,Winter's Edge,2026-12-31,8,0.5111
+xenoknife,1055,Xenoknife,2026-12-31,6,6.251
+xenoshot,1056,Xenoshot,2026-12-31,1,6.3555
+xmas,57,Xmas,2026-12-31,6,0.53485
+yellow-seer,6,Yellow Seer,2026-12-31,10,0.29545
+alienbeam,1058,Alienbeam,2027-01-01,0,
+america,5,America,2027-01-01,0,
+amerilaser,186,Amerilaser,2027-01-01,0,
+australis,994,Australis,2027-01-01,0,
+bat,628,Bat,2027-01-01,0,
+battleaxe,177,BattleAxe,2027-01-01,0,
+battleaxe-ii,93,BattleAxe II,2027-01-01,0,
+batwing,143,Batwing,2027-01-01,0,
+bauble,996,Bauble,2027-01-01,0,
+beachy,1131,Beachy,2027-01-01,0,
+bioblade,61,Bioblade,2027-01-01,0,
+blaster,94,Blaster,2027-01-01,0,
+blizzard,1090,Blizzard,2027-01-01,0,
+blood,4,Blood,2027-01-01,0,
+bloom,1024,Bloom,2027-01-01,0,
+blossom,675,Blossom,2027-01-01,0,
+blue-seer,21,Blue Seer,2027-01-01,0,
+boneblade,81,Boneblade,2027-01-01,0,
+borealis,995,Borealis,2027-01-01,0,
+candleflame,342,Candleflame,2027-01-01,0,
+candy,66,Candy,2027-01-01,0,
+cane-562,562,Cane,2027-01-01,0,
+celestial,999,Celestial,2027-01-01,0,
+chill,182,Chill,2027-01-01,0,
+chroma-alienbeam,1067,Chroma Alienbeam,2027-01-01,0,
+chroma-bauble,1001,Chroma Bauble,2027-01-01,0,
+chroma-beachy,1141,Chroma Beachy,2027-01-01,0,
+chroma-blizzard,1100,Chroma Blizzard,2027-01-01,0,
+chroma-boneblade,223,Chroma Boneblade,2027-01-01,0,
+chroma-candleflame,323,Chroma Candleflame,2027-01-01,0,
+chroma-constellation,1013,Chroma Constellation,2027-01-01,0,
+chroma-cookiecane,672,Chroma Cookiecane,2027-01-01,0,
+chroma-darkbringer,219,Chroma Darkbringer,2027-01-01,0,
+chroma-deathshard,214,Chroma Deathshard,2027-01-01,0,
+chroma-elderwood-blade,639,Chroma Elderwood Blade,2027-01-01,0,
+chroma-emberbow,1170,Chroma Emberbow,2027-01-01,0,
+chroma-emberscythe,1172,Chroma Emberscythe,2027-01-01,0,
+chroma-embersickle,1166,Chroma Embersickle,2027-01-01,0,
+chroma-evergreen,939,Chroma Evergreen,2027-01-01,0,
+chroma-evergun,935,Chroma Evergun,2027-01-01,0,
+chroma-fang,146,Chroma Fang,2027-01-01,0,
+chroma-gemstone,180,Chroma Gemstone,2027-01-01,0,
+chroma-gingerblade,178,Chroma Gingerblade,2027-01-01,0,
+chroma-heart-wand,1123,Chroma Heart Wand,2027-01-01,0,
+chroma-heat,179,Chroma Heat,2027-01-01,0,
+chroma-icecream,1145,Chroma Icecream,2027-01-01,0,
+chroma-immortal,1162,Chroma Immortal,2027-01-01,0,
+chroma-laser,217,Chroma Laser,2027-01-01,0,
+chroma-lightbringer,157,Chroma Lightbringer,2027-01-01,0,
+chroma-luger,29,Chroma Luger,2027-01-01,0,
+chroma-mortal,1171,Chroma Mortal,2027-01-01,0,
+chroma-ornament,1105,Chroma Ornament,2027-01-01,0,
+chroma-raygun,1078,Chroma Raygun,2027-01-01,0,
+chroma-sands,1142,Chroma Sands,2027-01-01,0,
+chroma-saw,221,Chroma Saw,2027-01-01,0,
+chroma-seer,222,Chroma Seer,2027-01-01,0,
+chroma-shark,231,Chroma Shark,2027-01-01,0,
+chroma-slasher,218,Chroma Slasher,2027-01-01,0,
+chroma-snow-dagger,1089,Chroma Snow Dagger,2027-01-01,0,
+chroma-snowcannon,1108,Chroma Snowcannon,2027-01-01,0,
+chroma-snowstorm,1109,Chroma Snowstorm,2027-01-01,0,
+chroma-sunrise,1053,Chroma Sunrise,2027-01-01,0,
+chroma-sunset,1034,Chroma Sunset,2027-01-01,0,
+chroma-sweet,1122,Chroma Sweet,2027-01-01,0,
+chroma-swirly-gun,422,Chroma Swirly Gun,2027-01-01,0,
+chroma-tides,236,Chroma Tides,2027-01-01,0,
+chroma-travelers-gun,910,Chroma Traveler's Gun,2027-01-01,0,
+chroma-treat,1124,Chroma Treat,2027-01-01,0,
+chroma-vampires-gun,993,Chroma Vampire's Gun,2027-01-01,0,
+chroma-watergun,968,Chroma Watergun,2027-01-01,0,
+clockwork,156,Clockwork,2027-01-01,0,
+constellation,1002,Constellation,2027-01-01,0,
+cookieblade,62,Cookieblade,2027-01-01,0,
+cookiecane,660,Cookiecane,2027-01-01,0,
+corrupt,230,Corrupt,2027-01-01,0,
+cotton-candy,394,Cotton Candy,2027-01-01,0,
+cowboy,3,Cowboy,2027-01-01,0,
+cowboy-1150,1150,Cowboy,2027-01-01,0,
+darkbringer,190,Darkbringer,2027-01-01,0,
+darkshot,891,Darkshot,2027-01-01,0,
+darksword,894,Darksword,2027-01-01,0,
+deathshard,52,Deathshard,2027-01-01,0,
+eggblade,45,Eggblade,2027-01-01,0,
+elderwood-blade,622,Elderwood Blade,2027-01-01,0,
+elderwood-revolver,147,Elderwood Revolver,2027-01-01,0,
+elderwood-scythe,71,Elderwood Scythe,2027-01-01,0,
+emberbow,1156,Emberbow,2027-01-01,0,
+emberscythe,1160,Emberscythe,2027-01-01,0,
+embersickle,1159,Embersickle,2027-01-01,0,
+eternal,41,Eternal,2027-01-01,0,
+eternal-ii,42,Eternal II,2027-01-01,0,
+eternal-iii,43,Eternal III,2027-01-01,0,
+eternal-iv,44,Eternal IV,2027-01-01,0,
+eternalcane,181,Eternalcane,2027-01-01,0,
+evergreen,933,Evergreen,2027-01-01,0,
+evergun,925,Evergun,2027-01-01,0,
+fang,191,Fang,2027-01-01,0,
+flames,53,Flames,2027-01-01,0,
+flora,1023,Flora,2027-01-01,0,
+flowerwood,943,Flowerwood,2027-01-01,0,
+flowerwood-gun,944,Flowerwood Gun,2027-01-01,0,
+frostbite,58,Frostbite,2027-01-01,0,
+frostsaber,82,Frostsaber,2027-01-01,0,
+gemstone,95,Gemstone,2027-01-01,0,
+ghost,155,Ghost,2027-01-01,0,
+ghost-1149,1149,Ghost,2027-01-01,0,
+ghostblade,55,Ghostblade,2027-01-01,0,
+ginger-luger,108,Ginger Luger,2027-01-01,0,
+gingerblade,85,Gingerblade,2027-01-01,0,
+gingermint,669,Gingermint,2027-01-01,0,
+gingerscope,917,Gingerscope,2027-01-01,0,
+glitch1,268,Glitch1,2027-01-01,0,
+glitch2,640,Glitch2,2027-01-01,0,
+golden,2,Golden,2027-01-01,0,
+golden-1146,1146,Golden,2027-01-01,0,
+green-luger,70,Green Luger,2027-01-01,0,
+hallowgun,101,Hallowgun,2027-01-01,0,
+hallows-blade,68,Hallow's Blade,2027-01-01,0,
+hallows-edge,69,Hallow's Edge,2027-01-01,0,
+hallowscythe,100,Hallowscythe,2027-01-01,0,
+handsaw,144,Handsaw,2027-01-01,0,
+harvester,375,Harvester,2027-01-01,0,
+heart-wand,1114,Heart Wand,2027-01-01,0,
+heartblade,63,Heartblade,2027-01-01,0,
+heat,96,Heat,2027-01-01,0,
+ice-dragon,46,Ice Dragon,2027-01-01,0,
+ice-shard,54,Ice Shard,2027-01-01,0,
+icebeam,83,Icebeam,2027-01-01,0,
+iceblaster,149,Iceblaster,2027-01-01,0,
+icebreaker,145,Icebreaker,2027-01-01,0,
+icecream,1132,Icecream,2027-01-01,0,
+iceflake,51,Iceflake,2027-01-01,0,
+icepiercer,658,Icepiercer,2027-01-01,0,
+icewing,26,Icewing,2027-01-01,0,
+immortal,1154,Immortal,2027-01-01,0,
+jd,102,JD,2027-01-01,0,
+jinglegun,150,Jinglegun,2027-01-01,0,
+laser,73,Laser,2027-01-01,0,
+laser-1148,1148,Laser,2027-01-01,0,
+laser-86,86,Laser,2027-01-01,0,
+latte,914,Latte,2027-01-01,0,
+latte-915,915,Latte,2027-01-01,0,
+lightbringer,72,Lightbringer,2027-01-01,0,
+logchopper,34,Logchopper,2027-01-01,0,
+luger,138,Luger,2027-01-01,0,
+lugercane,105,Lugercane,2027-01-01,0,
+makeshift,618,Makeshift,2027-01-01,0,
+minty,33,Minty,2027-01-01,0,
+mortal,1153,Mortal,2027-01-01,0,
+nebula,65,Nebula,2027-01-01,0,
+nightblade,87,Nightblade,2027-01-01,0,
+ocean,698,Ocean,2027-01-01,0,
+old-glory,22,Old Glory,2027-01-01,0,
+orange-seer,88,Orange Seer,2027-01-01,0,
+ornament,1091,Ornament,2027-01-01,0,
+pearl,950,Pearl,2027-01-01,0,
+pearlshine,951,Pearlshine,2027-01-01,0,
+peppermint,80,Peppermint,2027-01-01,0,
+phantom,624,Phantom,2027-01-01,0,
+phaser,74,Phaser,2027-01-01,0,
+phaser-1151,1151,Phaser,2027-01-01,0,
+pixel,47,Pixel,2027-01-01,0,
+plasmabeam,148,Plasmabeam,2027-01-01,0,
+plasmablade,137,Plasmablade,2027-01-01,0,
+prince,75,Prince,2027-01-01,0,
+prince-1152,1152,Prince,2027-01-01,0,
+prismatic,50,Prismatic,2027-01-01,0,
+pumpking,89,Pumpking,2027-01-01,0,
+purple-seer,64,Purple Seer,2027-01-01,0,
+rainbow,686,Rainbow,2027-01-01,0,
+rainbow-gun,693,Rainbow Gun,2027-01-01,0,
+raygun,1057,Raygun,2027-01-01,0,
+red-luger,23,Red Luger,2027-01-01,0,
+red-seer,49,Red Seer,2027-01-01,0,
+sakura,674,Sakura,2027-01-01,0,
+sands,1130,Sands,2027-01-01,0,
+saw,92,Saw,2027-01-01,0,
+seer,84,Seer,2027-01-01,0,
+shadow,76,Shadow,2027-01-01,0,
+shadow-1147,1147,Shadow,2027-01-01,0,
+shark,97,Shark,2027-01-01,0,
+slasher,139,Slasher,2027-01-01,0,
+snow-dagger,1087,Snow Dagger,2027-01-01,0,
+snowcannon,1086,Snowcannon,2027-01-01,0,
+snowflake,91,Snowflake,2027-01-01,0,
+snowstorm,1088,Snowstorm,2027-01-01,0,
+soul,969,Soul,2027-01-01,0,
+spectre,625,Spectre,2027-01-01,0,
+spider,48,Spider,2027-01-01,0,
+spirit,973,Spirit,2027-01-01,0,
+splitter,77,Splitter,2027-01-01,0,
+sugar,67,Sugar,2027-01-01,0,
+sunrise,1039,Sunrise,2027-01-01,0,
+sunset,1042,Sunset,2027-01-01,0,
+sweet,1115,Sweet,2027-01-01,0,
+swirly-axe,273,Swirly Axe,2027-01-01,0,
+swirly-blade,392,Swirly Blade,2027-01-01,0,
+swirly-gun,353,Swirly Gun,2027-01-01,0,
+tides,140,Tides,2027-01-01,0,
+travelers-axe,895,Traveler's Axe,2027-01-01,0,
+travelers-gun,886,Traveler's Gun,2027-01-01,0,
+treat,1113,Treat,2027-01-01,0,
+turkey,912,Turkey,2027-01-01,0,
+vampires-axe,986,Vampire's Axe,2027-01-01,0,
+vampires-edge,56,Vampire's Edge,2027-01-01,0,
+vampires-gun,987,Vampire's Gun,2027-01-01,0,
+virtual,151,Virtual,2027-01-01,0,
+watergun,959,Watergun,2027-01-01,0,
+waves,702,Waves,2027-01-01,0,
+winters-edge,90,Winter's Edge,2027-01-01,0,
+xenoknife,1055,Xenoknife,2027-01-01,0,
+xenoshot,1056,Xenoshot,2027-01-01,0,
+xmas,57,Xmas,2027-01-01,0,
+yellow-seer,6,Yellow Seer,2027-01-01,0,
